@@ -1,0 +1,38 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body { @apply bg-[#fbfbfd] text-[#1d1d1f] antialiased; letter-spacing: -0.011em; }
+  h1, h2, h3 { @apply font-semibold tracking-tight text-[#1d1d1f]; letter-spacing: -0.022em; }
+  a { @apply transition-colors duration-200; }
+  ::selection { background: #b3d7ff; }
+}
+
+@layer components {
+  /* Pill buttons */
+  .btn { @apply inline-flex items-center justify-center rounded-full bg-must-500 px-5 py-2 text-sm font-medium text-white transition duration-200 hover:bg-must-600 focus:outline-none focus-visible:ring-4 focus-visible:ring-must-500/30 disabled:cursor-not-allowed disabled:opacity-40; }
+  .btn-gold { @apply bg-must-500 text-white hover:bg-must-600; }
+  .btn-ghost { @apply bg-transparent text-must-500 ring-1 ring-inset ring-must-500/40 hover:bg-must-500/5; }
+  .btn-danger { @apply bg-red-600 text-white hover:bg-red-700; }
+  .btn-sm { @apply px-3 py-1 text-xs; }
+
+  /* Soft white surfaces, no hard borders */
+  .card { @apply rounded-3xl bg-white p-6 shadow-soft transition duration-300; }
+  a.card:hover, .card.hoverable:hover { @apply -translate-y-0.5 shadow-lift; }
+
+  .input { @apply block w-full rounded-xl border border-black/10 bg-white px-3.5 py-2.5 text-sm shadow-none transition focus:border-must-500 focus:outline-none focus:ring-4 focus:ring-must-500/15; }
+  .label { @apply mb-1.5 block text-sm font-medium text-neutral-700; }
+  .badge { @apply inline-block rounded-full bg-must-50 px-3 py-0.5 text-xs font-medium text-neutral-600; }
+  .th { @apply px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-neutral-500; }
+  .td { @apply px-4 py-3 text-sm align-top; }
+
+  .eyebrow { @apply text-sm font-medium text-must-500; }
+  .section-title { @apply text-3xl font-semibold tracking-tight sm:text-4xl; }
+}
+
+/* Gentle page fade-in */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+main { animation: fadeUp 0.5s ease-out both; }
+@media (prefers-reduced-motion: reduce) { main { animation: none; } html { scroll-behavior: auto; } }

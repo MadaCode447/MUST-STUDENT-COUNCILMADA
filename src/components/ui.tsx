@@ -1,0 +1,91 @@
+import type { ReactNode } from "react";
+
+export function Flash({ ok, error }: { ok?: string; error?: string }) {
+  if (!ok && !error) return null;
+  return (
+    <div role="status" className={`mb-4 rounded-lg border px-4 py-3 text-sm ${error ? "border-red-200 bg-red-50 text-red-800" : "border-green-200 bg-green-50 text-green-800"}`}>
+      {error ?? ok}
+    </div>
+  );
+}
+
+export function PageHeader({ title, sub, children }: { title: string; sub?: string; children?: ReactNode }) {
+  return (
+    <div className="bg-white">
+      <div className="mx-auto max-w-6xl px-4 pb-10 pt-14 sm:pt-20">
+        <h1 className="text-4xl font-semibold tracking-tight sm:text-6xl">{title}</h1>
+        {sub && <p className="mt-4 max-w-2xl text-lg leading-relaxed text-neutral-500 sm:text-xl">{sub}</p>}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export const Container = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
+  <div className={`mx-auto max-w-6xl px-4 py-12 ${className}`}>{children}</div>
+);
+
+export function Progress({ value, max }: { value: number; max: number }) {
+  const pct = Math.min(100, Math.round((value / Math.max(max, 1)) * 100));
+  return (
+    <div>
+      <div className="h-2 w-full overflow-hidden rounded-full bg-must-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+        <div className="h-full rounded-full bg-must-500 transition-all duration-700" style={{ width: `${pct}%` }} />
+      </div>
+      <p className="mt-1 text-xs text-slate-500">{pct}% of target</p>
+    </div>
+  );
+}
+
+export const DemoTag = () => <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-800">Demo</span>;
+
+export const Empty = ({ children }: { children: ReactNode }) => (
+  <p className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">{children}</p>
+);
+
+export function Field({ label, name, type = "text", defaultValue, required, placeholder, help }: {
+  label: string; name: string; type?: string; defaultValue?: string | number | null; required?: boolean; placeholder?: string; help?: string;
+}) {
+  return (
+    <div>
+      <label htmlFor={name} className="label">{label}{required && " *"}</label>
+      <input id={name} name={name} type={type} defaultValue={defaultValue ?? ""} required={required} placeholder={placeholder} className="input" />
+      {help && <p className="mt-1 text-xs text-slate-500">{help}</p>}
+    </div>
+  );
+}
+
+export function TextArea({ label, name, defaultValue, rows = 4, required }: { label: string; name: string; defaultValue?: string | null; rows?: number; required?: boolean }) {
+  return (
+    <div>
+      <label htmlFor={name} className="label">{label}{required && " *"}</label>
+      <textarea id={name} name={name} rows={rows} defaultValue={defaultValue ?? ""} required={required} className="input" />
+    </div>
+  );
+}
+
+export function Select({ label, name, options, defaultValue }: { label: string; name: string; options: [string, string][]; defaultValue?: string }) {
+  return (
+    <div>
+      <label htmlFor={name} className="label">{label}</label>
+      <select id={name} name={name} defaultValue={defaultValue} className="input">
+        {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+      </select>
+    </div>
+  );
+}
+
+export const Check = ({ label, name, defaultChecked }: { label: string; name: string; defaultChecked?: boolean }) => (
+  <label className="flex items-center gap-2 text-sm text-slate-700">
+    <input type="checkbox" name={name} defaultChecked={defaultChecked} className="h-4 w-4 rounded border-slate-300" /> {label}
+  </label>
+);
+
+export const FileField = ({ label, name, accept = "image/jpeg,image/png,image/webp" }: { label: string; name: string; accept?: string }) => (
+  <div>
+    <label htmlFor={name} className="label">{label}</label>
+    <input id={name} name={name} type="file" accept={accept} className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-must-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-must-700" />
+  </div>
+);
+
+export const enumOptions = (vals: string[]): [string, string][] => vals.map((v) => [v, v.replace(/_/g, " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase())]);

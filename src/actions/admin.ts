@@ -1,0 +1,423 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { Role } from "@prisma/client";
+import { db } from "@/lib/db";
+import { audit } from "@/lib/audit";
+import { requirePermission } from "@/lib/auth";
+import { notifyAll, notifyUsers } from "@/lib/notify";
+import { fileFrom, uploadFile } from "@/lib/storage";
+import { phaseOf } from "@/lib/elections";
+import { can } from "@/lib/permissions";
+import { go, parseLocal, randomCode, uniqueSlug } from "@/lib/utils";
+
+const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
+const opt = (fd: FormData, k: string) => s(fd, k) || null;
+const bool = (fd: FormData, k: string) => fd.get(k) === "on";
+
+/** Run an upload, converting thrown messages into a flash error on `back`. */
+async function upload(fd: FormData, name: string, kind: "image" | "document", back: string) {
+  try { return await uploadFile(fileFrom(fd, name), kind); }
+  catch (e) { go(back, { error: (e as Error).message }); }
+}
+
+// ───────────── Positions & officeholders ─────────────
+export async function savePositionAction(fd: FormData) {
+  const u = await requirePermission("positions.manage");
+  const id = Number(fd.get("id")) || null;
+  const title = s(fd, "title");
+  if (title.length < 3) go("/admin/positions", { error: "Title is required." });
+  const data = {
+    title, summary: s(fd, "summary"), responsibilities: s(fd, "responsibilities"),
+    category: s(fd, "category") as "EXECUTIVE", faculty: opt(fd, "faculty"),
+    displayOrder: Number(fd.get("displayOrder")) || 100, isActive: bool(fd, "isActive"),
+  };
+  if (id) await db.position.update({ where: { id }, data });
+  else await db.position.create({ data: { ...data, slug: uniqueSlug(title) } });
+  await audit(u.id, "POSITION_SAVED", "Position", String(id ?? title));
+  revalidatePath("/leadership");
+  go("/admin/positions", { ok: "Position saved." });
+}
+
+export async function deletePositionAction(fd: FormData) {
+  const u = await requirePermission("positions.manage");
+  const id = Number(fd.get("id"));
+  if (await db.electionPosition.count({ where: { positionId: id } })) go("/admin/positions", { error: "Used in an election. Deactivate it instead." });
+  await db.position.delete({ where: { id } });
+  await audit(u.id, "POSITION_DELETED", "Position", String(id));
+  revalidatePath("/leadership");
+  go("/admin/positions", { ok: "Position deleted." });
+}
+
+export async function saveOfficeholderAction(fd: FormData) {
+  const u = await requirePermission("positions.manage");
+  const back = "/admin/positions";
+  const positionId = Number(fd.get("positionId"));
+  const name = s(fd, "name");
+  if (!name || !s(fd, "termStart")) go(back, { error: "Name and term start are required." });
+  const photo = await upload(fd, "photo", "image", back);
+  const id = opt(fd, "id");
+  const data = {
+    positionId, name, bio: s(fd, "bio"), email: opt(fd, "email"), phone: opt(fd, "phone"),
+    contactApproved: bool(fd, "contactApproved"), featured: bool(fd, "featured"), isCurrent: bool(fd, "isCurrent"),
+    termStart: new Date(s(fd, "termStart")), termEnd: opt(fd, "termEnd") ? new Date(s(fd, "termEnd")) : null,
+    ...(photo ? { photoUrl: photo } : {}),
+  };
+  if (id) await db.officeholder.update({ where: { id }, data });
+  else await db.officeholder.create({ data });
+  await audit(u.id, "OFFICEHOLDER_SAVED", "Position", String(positionId));
+  revalidatePath("/leadership"); revalidatePath("/");
+  go(back, { ok: "Officeholder saved." });
+}
+
+export async function removeOfficeholderAction(fd: FormData) {
+  const u = await requirePermission("positions.manage");
+  await db.officeholder.delete({ where: { id: s(fd, "id") } });
+  await audit(u.id, "OFFICEHOLDER_REMOVED", "Officeholder", s(fd, "id"));
+  revalidatePath("/leadership");
+  go("/admin/positions", { ok: "Officeholder removed." });
+}
+
+// ───────────── Events ─────────────
+export async function saveEventAction(fd: FormData) {
+  const u = await requirePermission("events.manage");
+  const back = "/admin/events";
+  const title = s(fd, "title");
+  if (!title || !s(fd, "startsAt") || !s(fd, "endsAt")) go(back, { error: "Title, start and end are required." });
+  const startsAt = parseLocal(s(fd, "startsAt")), endsAt = parseLocal(s(fd, "endsAt"));
+  if (endsAt <= startsAt) go(back, { error: "End must be after start." });
+  const poster = await upload(fd, "poster", "image", back);
+  const id = opt(fd, "id");
+  const data = {
+    title, description: s(fd, "description"), venue: s(fd, "venue"), organizer: s(fd, "organizer"),
+    capacity: Number(fd.get("capacity")) || null, startsAt, endsAt,
+    status: s(fd, "status") as "DRAFT" | "PUBLISHED", ...(poster ? { posterUrl: poster } : {}),
+  };
+  const ev = id ? await db.event.update({ where: { id }, data }) : await db.event.create({ data: { ...data, slug: uniqueSlug(title) } });
+  await audit(u.id, "EVENT_SAVED", "Event", ev.id);
+  revalidatePath("/events");
+  go(back, { ok: "Event saved." });
+}
+
+export async function cancelEventAction(fd: FormData) {
+  const u = await requirePermission("events.manage");
+  const id = s(fd, "id"), reason = s(fd, "reason") || "No reason given.";
+  const ev = await db.event.update({ where: { id }, data: { status: "CANCELLED", cancelReason: reason } });
+  const rsvps = await db.eventRsvp.findMany({ where: { eventId: id, status: { not: "CANCELLED" } }, select: { userId: true } });
+  await notifyUsers(rsvps.map((r) => r.userId), { title: `Event cancelled: ${ev.title}`, body: `Reason: ${reason}`, link: `/events/${id}` });
+  await audit(u.id, "EVENT_CANCELLED", "Event", id);
+  revalidatePath("/events");
+  go(`/admin/events/${id}`, { ok: `Event cancelled. ${rsvps.length} attendee(s) notified.` });
+}
+
+export async function toggleAttendanceAction(fd: FormData) {
+  await requirePermission("events.manage");
+  const r = await db.eventRsvp.findUniqueOrThrow({ where: { id: s(fd, "rsvpId") } });
+  await db.eventRsvp.update({ where: { id: r.id }, data: { attended: !r.attended } });
+  revalidatePath(`/admin/events/${r.eventId}`);
+}
+
+export async function addEventPhotoAction(fd: FormData) {
+  await requirePermission("events.manage");
+  const eventId = s(fd, "eventId"), back = `/admin/events/${eventId}`;
+  const url = await upload(fd, "photo", "image", back);
+  if (!url) go(back, { error: "Choose an image." });
+  await db.eventPhoto.create({ data: { eventId, url, caption: opt(fd, "caption") } });
+  revalidatePath(`/events/${eventId}`);
+  go(back, { ok: "Photo added to gallery." });
+}
+
+// ───────────── Announcements ─────────────
+export async function saveAnnouncementAction(fd: FormData) {
+  const u = await requirePermission("announcements.manage");
+  const title = s(fd, "title"), body = s(fd, "body");
+  if (!title || !body) go("/admin/announcements", { error: "Title and body are required." });
+  const category = s(fd, "category") as "OFFICIAL";
+  const publish = bool(fd, "publish");
+  const id = opt(fd, "id");
+  const existing = id ? await db.announcement.findUnique({ where: { id } }) : null;
+  const firstPublish = publish && !existing?.publishedAt;
+  const data = {
+    title, body, category, isPinned: bool(fd, "isPinned"),
+    publishedAt: publish ? existing?.publishedAt ?? new Date() : null,
+  };
+  const a = id ? await db.announcement.update({ where: { id }, data }) : await db.announcement.create({ data: { ...data, slug: uniqueSlug(title) } });
+  await audit(u.id, "ANNOUNCEMENT_SAVED", "Announcement", a.id);
+  if (firstPublish) await notifyAll({ title: `${category === "EMERGENCY" ? "URGENT: " : ""}${title}`, body: body.slice(0, 200), link: `/news/${a.slug}` });
+  revalidatePath("/news"); revalidatePath("/");
+  go("/admin/announcements", { ok: publish ? "Published." : "Saved as draft." });
+}
+
+export async function deleteAnnouncementAction(fd: FormData) {
+  const u = await requirePermission("announcements.manage");
+  await db.announcement.delete({ where: { id: s(fd, "id") } });
+  await audit(u.id, "ANNOUNCEMENT_DELETED", "Announcement", s(fd, "id"));
+  revalidatePath("/news"); revalidatePath("/");
+  go("/admin/announcements", { ok: "Deleted." });
+}
+
+// ───────────── Fundraising ─────────────
+export async function saveCampaignAction(fd: FormData) {
+  const u = await requirePermission("campaigns.manage");
+  const back = "/admin/campaigns";
+  const title = s(fd, "title"), target = Number(fd.get("target"));
+  if (!title || !(target > 0) || !s(fd, "deadline")) go(back, { error: "Title, target and deadline are required." });
+  const cover = await upload(fd, "cover", "image", back);
+  const id = opt(fd, "id");
+  const data = {
+    title, objective: s(fd, "objective"), reason: s(fd, "reason"), target, deadline: parseLocal(s(fd, "deadline")),
+    status: s(fd, "status") as "DRAFT", ...(cover ? { coverUrl: cover } : {}),
+  };
+  const c = id ? await db.campaign.update({ where: { id }, data }) : await db.campaign.create({ data: { ...data, slug: uniqueSlug(title) } });
+  await audit(u.id, "CAMPAIGN_SAVED", "Campaign", c.id);
+  revalidatePath("/fundraising");
+  go(back, { ok: "Campaign saved." });
+}
+
+export async function addCampaignUpdateAction(fd: FormData) {
+  const u = await requirePermission("campaigns.manage");
+  const campaignId = s(fd, "campaignId");
+  const c = await db.campaign.findUniqueOrThrow({ where: { id: campaignId } });
+  await db.campaignUpdate.create({ data: { campaignId, title: s(fd, "title"), body: s(fd, "body") } });
+  // Tell registered donors (not anonymous ones, whose identity we choose not to use).
+  const donors = await db.donation.findMany({ where: { campaignId, status: "CONFIRMED", userId: { not: null }, isAnonymous: false }, select: { userId: true }, distinct: ["userId"] });
+  await notifyUsers(donors.map((d) => d.userId!), { title: `Update: ${c.title}`, body: s(fd, "title"), link: `/fundraising/${c.slug}` });
+  await audit(u.id, "CAMPAIGN_UPDATE_POSTED", "Campaign", campaignId);
+  revalidatePath(`/fundraising/${c.slug}`);
+  go(`/admin/campaigns`, { ok: "Update posted." });
+}
+
+/** For bank deposits / cash received outside the gateway. Recorded with who entered it; shows in the audit log. */
+export async function recordManualDonationAction(fd: FormData) {
+  const u = await requirePermission("finance.manage");
+  const amount = Number(fd.get("amount"));
+  if (!(amount > 0)) go("/admin/campaigns", { error: "Enter a valid amount." });
+  const d = await db.donation.create({
+    data: {
+      campaignId: s(fd, "campaignId"), amount, status: "CONFIRMED", confirmedAt: new Date(), channel: s(fd, "channel") === "CASH" ? "CASH_MANUAL" : "BANK_MANUAL",
+      txRef: `MANUAL-${randomCode(10)}`, providerRef: opt(fd, "reference"), donorName: bool(fd, "anonymous") ? null : opt(fd, "donorName"),
+      isAnonymous: bool(fd, "anonymous"), consentToAcknowledge: bool(fd, "consent"), recordedById: u.id,
+    },
+  });
+  await audit(u.id, "DONATION_RECORDED_MANUALLY", "Donation", d.id, { amount });
+  go("/admin/campaigns", { ok: "Donation recorded." });
+}
+
+// ───────────── Elections ─────────────
+export async function saveElectionAction(fd: FormData) {
+  const u = await requirePermission("elections.manage");
+  const title = s(fd, "title");
+  if (!title || !s(fd, "opensAt") || !s(fd, "closesAt")) go("/admin/elections", { error: "Title, opening and closing times are required." });
+  const opensAt = parseLocal(s(fd, "opensAt")), closesAt = parseLocal(s(fd, "closesAt"));
+  if (closesAt <= opensAt) go("/admin/elections", { error: "Closing must be after opening." });
+  const id = opt(fd, "id");
+  if (id) {
+    const e = await db.election.findUniqueOrThrow({ where: { id } });
+    // Once voting has started the rules are frozen: no moving dates or unpublishing.
+    if (new Date() >= e.opensAt && e.isPublished) go(`/admin/elections/${id}`, { error: "Voting has started: the election can no longer be edited." });
+  }
+  const data = { title, description: s(fd, "description"), opensAt, closesAt, isPublished: bool(fd, "isPublished"), guidelinesUrl: opt(fd, "guidelinesUrl") };
+  const e = id ? await db.election.update({ where: { id }, data }) : await db.election.create({ data });
+  await audit(u.id, "ELECTION_SAVED", "Election", e.id);
+  go(`/admin/elections/${e.id}`, { ok: "Election saved." });
+}
+
+async function assertEditable(electionId: string) {
+  const e = await db.election.findUniqueOrThrow({ where: { id: electionId } });
+  if (e.isPublished && new Date() >= e.opensAt) go(`/admin/elections/${electionId}`, { error: "Voting has started: ballot is frozen." });
+}
+
+export async function addElectionPositionAction(fd: FormData) {
+  const u = await requirePermission("elections.manage");
+  const electionId = s(fd, "electionId");
+  await assertEditable(electionId);
+  const positionId = Number(fd.get("positionId"));
+  const exists = await db.electionPosition.findUnique({ where: { electionId_positionId: { electionId, positionId } } });
+  if (exists) go(`/admin/elections/${electionId}`, { error: "Position already on this ballot." });
+  const pos = await db.position.findUniqueOrThrow({ where: { id: positionId } });
+  await db.electionPosition.create({ data: { electionId, positionId, faculty: pos.faculty } });
+  await audit(u.id, "ELECTION_POSITION_ADDED", "Election", electionId, { positionId });
+  go(`/admin/elections/${electionId}`, { ok: "Position added." });
+}
+
+export async function removeElectionPositionAction(fd: FormData) {
+  const u = await requirePermission("elections.manage");
+  const ep = await db.electionPosition.findUniqueOrThrow({ where: { id: s(fd, "id") } });
+  await assertEditable(ep.electionId);
+  await db.electionPosition.delete({ where: { id: ep.id } });
+  await audit(u.id, "ELECTION_POSITION_REMOVED", "Election", ep.electionId);
+  go(`/admin/elections/${ep.electionId}`, { ok: "Position removed." });
+}
+
+export async function saveCandidateAction(fd: FormData) {
+  const u = await requirePermission("elections.manage");
+  const ep = await db.electionPosition.findUniqueOrThrow({ where: { id: s(fd, "electionPositionId") } });
+  const back = `/admin/elections/${ep.electionId}`;
+  await assertEditable(ep.electionId);
+  if (!s(fd, "name")) go(back, { error: "Candidate name is required." });
+  const photo = await upload(fd, "photo", "image", back);
+  const c = await db.candidate.create({
+    data: { electionPositionId: ep.id, name: s(fd, "name"), manifesto: s(fd, "manifesto"), photoUrl: photo, status: "PENDING" },
+  });
+  await audit(u.id, "CANDIDATE_ADDED", "Candidate", c.id);
+  go(back, { ok: "Candidate added (pending approval)." });
+}
+
+export async function setCandidateStatusAction(fd: FormData) {
+  const u = await requirePermission("elections.manage");
+  const c = await db.candidate.findUniqueOrThrow({ where: { id: s(fd, "id") }, include: { electionPosition: true } });
+  await assertEditable(c.electionPosition.electionId);
+  const status = s(fd, "status") as "APPROVED" | "REJECTED" | "PENDING";
+  await db.candidate.update({ where: { id: c.id }, data: { status } });
+  await audit(u.id, `CANDIDATE_${status}`, "Candidate", c.id);
+  go(`/admin/elections/${c.electionPosition.electionId}`, { ok: "Candidate updated." });
+}
+
+export async function removeCandidateAction(fd: FormData) {
+  const u = await requirePermission("elections.manage");
+  const c = await db.candidate.findUniqueOrThrow({ where: { id: s(fd, "id") }, include: { electionPosition: true } });
+  await assertEditable(c.electionPosition.electionId);
+  await db.candidate.delete({ where: { id: c.id } });
+  await audit(u.id, "CANDIDATE_REMOVED", "Candidate", c.id);
+  go(`/admin/elections/${c.electionPosition.electionId}`, { ok: "Candidate removed." });
+}
+
+/** Step 1: a commissioner reviews the aggregate tallies and attests they are correct. */
+export async function verifyResultsAction(fd: FormData) {
+  const u = await requirePermission("elections.manage");
+  const id = s(fd, "id");
+  const e = await db.election.findUniqueOrThrow({ where: { id } });
+  if (phaseOf(e) !== "CLOSED") go(`/admin/elections/${id}`, { error: "Election is not closed yet." });
+  await db.election.update({ where: { id }, data: { resultsVerifiedAt: new Date(), resultsVerifiedById: u.id } });
+  await audit(u.id, "RESULTS_VERIFIED", "Election", id);
+  go(`/admin/elections/${id}`, { ok: "Results verified. They can now be published." });
+}
+
+/** Step 2: publish. Requires a DIFFERENT person than the verifier (two-person rule). */
+export async function publishResultsAction(fd: FormData) {
+  const u = await requirePermission("elections.manage");
+  const id = s(fd, "id");
+  const e = await db.election.findUniqueOrThrow({ where: { id } });
+  if (phaseOf(e) !== "CLOSED" || !e.resultsVerifiedAt) go(`/admin/elections/${id}`, { error: "Results must be verified first." });
+  if (e.resultsVerifiedById === u.id) go(`/admin/elections/${id}`, { error: "A second commissioner must publish (two-person rule)." });
+  await db.election.update({ where: { id }, data: { resultsPublishedAt: new Date() } });
+  await audit(u.id, "RESULTS_PUBLISHED", "Election", id);
+  await notifyAll({ title: `Results published: ${e.title}`, body: "Verified results are now available.", link: `/elections/${id}` });
+  go(`/admin/elections/${id}`, { ok: "Results published." });
+}
+
+// ───────────── Documents & finance ─────────────
+export async function saveDocumentAction(fd: FormData) {
+  const u = await requirePermission("documents.manage");
+  const back = "/admin/documents";
+  const url = (await upload(fd, "file", "document", back)) ?? opt(fd, "fileUrl");
+  if (!s(fd, "title") || !url) go(back, { error: "Title and a PDF (or link) are required." });
+  const d = await db.document.create({
+    data: { title: s(fd, "title"), description: s(fd, "description"), category: s(fd, "category") as "POLICY", fileUrl: url, isPublic: bool(fd, "isPublic") },
+  });
+  await audit(u.id, "DOCUMENT_ADDED", "Document", d.id);
+  revalidatePath("/documents");
+  go(back, { ok: "Document added." });
+}
+
+export async function deleteDocumentAction(fd: FormData) {
+  const u = await requirePermission("documents.manage");
+  await db.document.delete({ where: { id: s(fd, "id") } });
+  await audit(u.id, "DOCUMENT_DELETED", "Document", s(fd, "id"));
+  revalidatePath("/documents");
+  go("/admin/documents", { ok: "Document deleted." });
+}
+
+export async function saveReportAction(fd: FormData) {
+  const u = await requirePermission("finance.manage");
+  const r = await db.financialReport.create({ data: { title: s(fd, "title"), period: s(fd, "period") } });
+  await audit(u.id, "REPORT_CREATED", "FinancialReport", r.id);
+  go("/admin/finance", { ok: "Report created. Add its lines, then approve." });
+}
+
+export async function addFinanceLineAction(fd: FormData) {
+  const u = await requirePermission("finance.manage");
+  const r = await db.financialReport.findUniqueOrThrow({ where: { id: s(fd, "reportId") } });
+  if (r.approvedAt) go("/admin/finance", { error: "Approved reports are locked." });
+  const amount = Number(fd.get("amount"));
+  if (!s(fd, "label") || !(amount > 0)) go("/admin/finance", { error: "Label and positive amount required." });
+  await db.financialLine.create({ data: { reportId: r.id, type: s(fd, "type") as "INCOME", label: s(fd, "label"), amount } });
+  await audit(u.id, "REPORT_LINE_ADDED", "FinancialReport", r.id);
+  go("/admin/finance", { ok: "Line added." });
+}
+
+export async function approveReportAction(fd: FormData) {
+  const u = await requirePermission("finance.manage");
+  const id = s(fd, "id");
+  await db.financialReport.update({ where: { id }, data: { approvedAt: new Date(), approvedBy: s(fd, "approvedBy") || u.name } });
+  await audit(u.id, "REPORT_APPROVED", "FinancialReport", id);
+  revalidatePath("/transparency");
+  go("/admin/finance", { ok: "Report approved and published." });
+}
+
+// ───────────── Feedback ─────────────
+export async function updateFeedbackAction(fd: FormData) {
+  const u = await requirePermission("feedback.review");
+  const id = s(fd, "id");
+  const f = await db.feedback.findUniqueOrThrow({ where: { id } });
+  if (f.confidential && !can(u.role, "feedback.confidential")) go("/admin/feedback", { error: "Confidential item." });
+  await db.feedback.update({
+    where: { id }, data: { status: s(fd, "status") as "RECEIVED", publicResponse: opt(fd, "publicResponse"), internalNotes: opt(fd, "internalNotes") },
+  });
+  if (f.submitterId && !f.isAnonymous)
+    await notifyUsers([f.submitterId], { title: `Update on ${f.referenceNo}`, body: `Status: ${s(fd, "status").replace("_", " ")}`, link: `/feedback/track?ref=${f.referenceNo}` });
+  await audit(u.id, "FEEDBACK_UPDATED", "Feedback", id); // never log the content
+  go(`/admin/feedback/${id}`, { ok: "Updated." });
+}
+
+// ───────────── Users & registry ─────────────
+export async function setUserRoleAction(fd: FormData) {
+  const u = await requirePermission("users.manage");
+  const id = s(fd, "id"), role = s(fd, "role") as Role;
+  if (!(role in Role)) go("/admin/users", { error: "Invalid role." });
+  if (id === u.id) go("/admin/users", { error: "You cannot change your own role." });
+  await db.user.update({ where: { id }, data: { role } });
+  await audit(u.id, "ROLE_CHANGED", "User", id, { role });
+  go("/admin/users", { ok: "Role updated." });
+}
+
+export async function toggleUserActiveAction(fd: FormData) {
+  const u = await requirePermission("users.manage");
+  const id = s(fd, "id");
+  if (id === u.id) go("/admin/users", { error: "You cannot deactivate yourself." });
+  const t = await db.user.findUniqueOrThrow({ where: { id } });
+  await db.user.update({ where: { id }, data: { isActive: !t.isActive } });
+  await audit(u.id, t.isActive ? "USER_DEACTIVATED" : "USER_REACTIVATED", "User", id);
+  go("/admin/users", { ok: "Updated." });
+}
+
+/** Manual verification when a student's reg number wasn't in the imported registry (e.g. typo, late enrolment). */
+export async function verifyStudentAction(fd: FormData) {
+  const u = await requirePermission("users.manage");
+  const id = s(fd, "id");
+  await db.user.update({ where: { id }, data: { studentVerified: true } });
+  await audit(u.id, "STUDENT_MANUALLY_VERIFIED", "User", id);
+  go("/admin/users", { ok: "Student marked as verified." });
+}
+
+/** Paste CSV: regNumber,fullName,faculty,programme. Then re-matches existing unverified accounts. */
+export async function importRegistryAction(fd: FormData) {
+  const u = await requirePermission("registry.manage");
+  const rows = s(fd, "csv").split(/\r?\n/).map((l) => l.split(",").map((c) => c.trim())).filter((r) => r.length >= 3 && r[0] && !/^reg/i.test(r[0]));
+  if (!rows.length) go("/admin/registry", { error: "No valid rows. Format: regNumber,fullName,faculty,programme" });
+  for (const [reg, fullName, faculty, programme] of rows) {
+    const regNumber = reg.toUpperCase();
+    await db.studentRegistry.upsert({
+      where: { regNumber }, update: { fullName, faculty, programme: programme || null, active: true },
+      create: { regNumber, fullName, faculty, programme: programme || null },
+    });
+  }
+  // Match accounts registered before the list was imported.
+  const unverified = await db.user.findMany({ where: { studentVerified: false, regNumber: { not: null } } });
+  for (const user of unverified) {
+    const r = await db.studentRegistry.findUnique({ where: { regNumber: user.regNumber! } });
+    if (r?.active) await db.user.update({ where: { id: user.id }, data: { studentVerified: true, faculty: r.faculty } });
+  }
+  await audit(u.id, "REGISTRY_IMPORTED", "StudentRegistry", undefined, { rows: rows.length });
+  go("/admin/registry", { ok: `Imported ${rows.length} student(s).` });
+}

@@ -1,0 +1,31 @@
+import { db } from "@/lib/db";
+import { requireStaff } from "@/lib/auth";
+import { can } from "@/lib/permissions";
+import { Flash } from "@/components/ui";
+import { mwk } from "@/lib/utils";
+
+export default async function AdminHome({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const q = await searchParams;
+  const u = await requireStaff();
+  const now = new Date();
+  const [students, events, openFeedback, donated] = await Promise.all([
+    can(u.role, "users.manage") ? db.user.count({ where: { role: "STUDENT" } }) : null,
+    can(u.role, "events.manage") ? db.event.count({ where: { status: "PUBLISHED", endsAt: { gte: now } } }) : null,
+    can(u.role, "feedback.review") ? db.feedback.count({ where: { status: { in: ["RECEIVED", "UNDER_REVIEW"] }, ...(can(u.role, "feedback.confidential") ? {} : { confidential: false }) } }) : null,
+    can(u.role, "donations.view") ? db.donation.aggregate({ where: { status: "CONFIRMED" }, _sum: { amount: true } }) : null,
+  ]);
+  const tiles: [string, string | number | null][] = [
+    ["Registered students", students], ["Upcoming events", events], ["Open complaints", openFeedback],
+    ["Confirmed donations", donated ? mwk(Number(donated._sum.amount ?? 0)) : null],
+  ];
+  return (
+    <>
+      <h1 className="text-2xl font-bold">Welcome, {u.name}</h1>
+      <Flash {...q} />
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {tiles.filter(([, v]) => v !== null).map(([l, v]) => <div key={l} className="card"><p className="text-sm text-slate-500">{l}</p><p className="text-2xl font-bold text-must-700">{v}</p></div>)}
+      </div>
+      <p className="mt-6 text-sm text-slate-500">Use the menu to manage the parts of the platform your role allows.</p>
+    </>
+  );
+}

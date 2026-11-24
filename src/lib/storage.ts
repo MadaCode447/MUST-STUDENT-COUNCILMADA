@@ -1,0 +1,41 @@
+import "server-only";
+import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { randomBytes } from "node:crypto";
+
+export const storageConfigured = () =>
+  !!(process.env.S3_BUCKET && process.env.S3_ACCESS_KEY_ID && process.env.S3_SECRET_ACCESS_KEY && process.env.S3_PUBLIC_URL);
+
+const IMAGE = new Set(["image/jpeg", "image/png", "image/webp"]);
+const DOC = new Set(["application/pdf"]);
+const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" };
+
+let client: S3Client | null = null;
+
+/**
+ * Upload a File from a form to S3-compatible storage. Returns the public URL, or null if no file was chosen.
+ * Throws a user-readable Error on invalid type/size or missing configuration.
+ */
+export async function uploadFile(file: File | null, kind: "image" | "document"): Promise<string | null> {
+  if (!file || file.size === 0) return null;
+  if (!storageConfigured()) throw new Error("File storage is not configured yet (see README, section 'File storage').");
+  const allowed = kind === "image" ? IMAGE : DOC;
+  if (!allowed.has(file.type)) throw new Error(kind === "image" ? "Images must be JPG, PNG or WebP." : "Documents must be PDF.");
+  if (file.size > (kind === "image" ? 5 : 10) * 1024 * 1024) throw new Error("File is too large.");
+
+  client ??= new S3Client({
+    region: process.env.S3_REGION || "auto",
+    endpoint: process.env.S3_ENDPOINT || undefined,
+    forcePathStyle: !!process.env.S3_ENDPOINT,
+    credentials: { accessKeyId: process.env.S3_ACCESS_KEY_ID!, secretAccessKey: process.env.S3_SECRET_ACCESS_KEY! },
+  });
+  const key = `${kind}s/${Date.now()}-${randomBytes(6).toString("hex")}.${EXT[file.type]}`; // never trust the client filename
+  await client.send(new PutObjectCommand({
+    Bucket: process.env.S3_BUCKET, Key: key, Body: Buffer.from(await file.arrayBuffer()), ContentType: file.type,
+  }));
+  return `${process.env.S3_PUBLIC_URL!.replace(/\/$/, "")}/${key}`;
+}
+
+export const fileFrom = (fd: FormData, name: string) => {
+  const f = fd.get(name);
+  return f instanceof File ? f : null;
+};

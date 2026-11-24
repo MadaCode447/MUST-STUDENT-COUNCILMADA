@@ -1,0 +1,426 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  CONTENT_EDITOR          // announcements, documents
+  EVENTS_OFFICER          // events, attendance
+  TREASURER               // campaigns, donations, financial reports
+  ELECTORAL_COMMISSIONER  // elections, candidates, results
+  WELFARE_OFFICER         // complaints incl. confidential
+  SUPER_ADMIN             // everything
+}
+
+enum PositionCategory {
+  EXECUTIVE
+  REPRESENTATIVE
+  FACULTY
+  OTHER
+}
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+}
+enum RsvpStatus {
+  CONFIRMED
+  WAITLIST
+  CANCELLED
+}
+enum AnnouncementCategory {
+  OFFICIAL
+  EMERGENCY
+  ACADEMIC
+  WELFARE
+  ACTIVITY
+  ACHIEVEMENT
+  MEETING
+}
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  CLOSED
+}
+enum DonationStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+}
+enum CandidateStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+enum FeedbackType {
+  COMPLAINT
+  SUGGESTION
+  WELFARE
+}
+enum FeedbackStatus {
+  RECEIVED
+  UNDER_REVIEW
+  RESOLVED
+  CLOSED
+}
+enum DocCategory {
+  CONSTITUTION
+  POLICY
+  MEETING_SUMMARY
+  FINANCIAL_REPORT
+  ELECTION_GUIDELINES
+  ANNUAL_REPORT
+  UNIVERSITY_NOTICE
+}
+enum LineType {
+  INCOME
+  EXPENSE
+}
+enum TokenType {
+  VERIFY_EMAIL
+}
+
+model User {
+  id                 String    @id @default(cuid())
+  email              String    @unique
+  passwordHash       String
+  name               String
+  regNumber          String?   @unique
+  faculty            String?
+  programme          String?
+  yearOfStudy        Int?
+  phone              String?
+  role               Role      @default(STUDENT)
+  emailVerifiedAt    DateTime?
+  /// true when regNumber matched an ACTIVE row in StudentRegistry (set at registration or by an admin)
+  studentVerified    Boolean   @default(false)
+  isActive           Boolean   @default(true)
+  emailNotifications Boolean   @default(true)
+  createdAt          DateTime  @default(now())
+
+  tokens        EmailToken[]
+  rsvps         EventRsvp[]
+  donations     Donation[]
+  notifications Notification[]
+  voteRecords   VoteRecord[]
+  feedback      Feedback[]
+  candidacies   Candidate[]
+  officeholds   Officeholder[]
+}
+
+/// Official list of enrolled students, imported from the Registrar. Source of truth for voter eligibility.
+model StudentRegistry {
+  id        String   @id @default(cuid())
+  regNumber String   @unique
+  fullName  String
+  faculty   String
+  programme String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model EmailToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  type      TokenType
+  expiresAt DateTime
+  usedAt    DateTime?
+}
+
+model Position {
+  id           Int              @id @default(autoincrement())
+  title        String
+  slug         String           @unique
+  category     PositionCategory @default(EXECUTIVE)
+  summary      String           @default("")
+  responsibilities String       @default("")
+  faculty      String?
+  displayOrder Int              @default(100)
+  isActive     Boolean          @default(true)
+  holders      Officeholder[]
+  electionPositions ElectionPosition[]
+}
+
+model Officeholder {
+  id        String    @id @default(cuid())
+  positionId Int
+  position  Position  @relation(fields: [positionId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name      String
+  photoUrl  String?
+  bio       String    @default("")
+  email     String?
+  phone     String?
+  /// contact details are shown publicly only when this is true
+  contactApproved Boolean @default(false)
+  termStart DateTime
+  termEnd   DateTime?
+  isCurrent Boolean   @default(true)
+  featured  Boolean   @default(false)
+}
+
+model Event {
+  id          String      @id @default(cuid())
+  title       String
+  slug        String      @unique
+  description String
+  posterUrl   String?
+  venue       String
+  startsAt    DateTime
+  endsAt      DateTime
+  organizer   String
+  capacity    Int?
+  status      EventStatus @default(DRAFT)
+  cancelReason String?
+  isDemo      Boolean     @default(false)
+  reminderSentAt DateTime?
+  createdAt   DateTime    @default(now())
+  rsvps       EventRsvp[]
+  photos      EventPhoto[]
+}
+
+model EventRsvp {
+  id               String     @id @default(cuid())
+  eventId          String
+  event            Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId           String
+  user             User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status           RsvpStatus @default(CONFIRMED)
+  confirmationCode String     @unique
+  attended         Boolean    @default(false)
+  createdAt        DateTime   @default(now())
+
+  @@unique([eventId, userId])
+}
+
+model EventPhoto {
+  id      String @id @default(cuid())
+  eventId String
+  event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  url     String
+  caption String?
+}
+
+model Announcement {
+  id          String               @id @default(cuid())
+  title       String
+  slug        String               @unique
+  body        String
+  category    AnnouncementCategory @default(OFFICIAL)
+  isPinned    Boolean              @default(false)
+  isDemo      Boolean              @default(false)
+  publishedAt DateTime?
+  createdAt   DateTime             @default(now())
+}
+
+model Campaign {
+  id        String         @id @default(cuid())
+  title     String
+  slug      String         @unique
+  objective String
+  reason    String
+  target    Decimal        @db.Decimal(14, 2)
+  deadline  DateTime
+  coverUrl  String?
+  status    CampaignStatus @default(DRAFT)
+  isDemo    Boolean        @default(false)
+  createdAt DateTime       @default(now())
+  donations Donation[]
+  updates   CampaignUpdate[]
+}
+
+model CampaignUpdate {
+  id         String   @id @default(cuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  title      String
+  body       String
+  createdAt  DateTime @default(now())
+}
+
+model Donation {
+  id           String         @id @default(cuid())
+  campaignId   String
+  campaign     Campaign       @relation(fields: [campaignId], references: [id])
+  userId       String?
+  user         User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  donorName    String?
+  isAnonymous  Boolean        @default(false)
+  /// donor agreed to be named in public acknowledgements
+  consentToAcknowledge Boolean @default(false)
+  amount       Decimal        @db.Decimal(14, 2)
+  currency     String         @default("MWK")
+  status       DonationStatus @default(PENDING)
+  txRef        String         @unique
+  channel      String?        // GATEWAY | BANK_MANUAL | CASH_MANUAL
+  providerRef  String?
+  recordedById String?        // set only for manually recorded donations
+  createdAt    DateTime       @default(now())
+  confirmedAt  DateTime?
+}
+
+model Election {
+  id          String   @id @default(cuid())
+  title       String
+  description String   @default("")
+  opensAt     DateTime
+  closesAt    DateTime
+  isPublished Boolean  @default(false)
+  isDemo      Boolean  @default(false)
+  guidelinesUrl String?
+  resultsVerifiedAt DateTime?
+  resultsVerifiedById String?
+  resultsPublishedAt DateTime?
+  openingNotifiedAt DateTime?
+  closingReminderSentAt DateTime?
+  createdAt   DateTime @default(now())
+  positions   ElectionPosition[]
+}
+
+model ElectionPosition {
+  id         String   @id @default(cuid())
+  electionId String
+  election   Election @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  positionId Int
+  position   Position @relation(fields: [positionId], references: [id])
+  /// when set, only students of this faculty may vote
+  faculty    String?
+  candidates Candidate[]
+  voteRecords VoteRecord[]
+  ballots    Ballot[]
+
+  @@unique([electionId, positionId])
+}
+
+model Candidate {
+  id         String          @id @default(cuid())
+  electionPositionId String
+  electionPosition ElectionPosition @relation(fields: [electionPositionId], references: [id], onDelete: Cascade)
+  userId     String?
+  user       User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name       String
+  photoUrl   String?
+  manifesto  String          @default("")
+  status     CandidateStatus @default(PENDING)
+  ballots    Ballot[]
+}
+
+/// WHO voted (not WHAT). One row per voter per position; the unique key blocks duplicate voting.
+/// A row with no matching ballot is an abstention.
+model VoteRecord {
+  id                 String   @id @default(cuid())
+  electionPositionId String
+  electionPosition   ElectionPosition @relation(fields: [electionPositionId], references: [id], onDelete: Cascade)
+  voterId            String
+  voter              User     @relation(fields: [voterId], references: [id])
+  createdAt          DateTime @default(now())
+
+  @@unique([electionPositionId, voterId])
+}
+
+/// WHAT was chosen (not WHO chose it). Deliberately has NO voter reference, NO timestamp and a random id,
+/// so ballots cannot be linked back to VoteRecord rows by time or insertion order.
+model Ballot {
+  id                 String   @id @default(uuid())
+  electionPositionId String
+  electionPosition   ElectionPosition @relation(fields: [electionPositionId], references: [id], onDelete: Cascade)
+  candidateId        String
+  candidate          Candidate @relation(fields: [candidateId], references: [id])
+
+  @@index([electionPositionId, candidateId])
+}
+
+model Document {
+  id          String      @id @default(cuid())
+  title       String
+  category    DocCategory
+  description String      @default("")
+  fileUrl     String
+  isPublic    Boolean     @default(true)
+  isDemo      Boolean     @default(false)
+  publishedAt DateTime    @default(now())
+}
+
+model FinancialReport {
+  id         String   @id @default(cuid())
+  title      String
+  period     String
+  fileUrl    String?
+  approvedAt DateTime?
+  approvedBy String?
+  isDemo     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  lines      FinancialLine[]
+}
+
+model FinancialLine {
+  id       String          @id @default(cuid())
+  reportId String
+  report   FinancialReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  type     LineType
+  label    String
+  amount   Decimal         @db.Decimal(14, 2)
+}
+
+model Feedback {
+  id          String         @id @default(cuid())
+  /// hard-to-guess reference, e.g. MUST-7KQ2M9XP4D
+  referenceNo String         @unique
+  type        FeedbackType
+  subject     String
+  body        String
+  isAnonymous Boolean        @default(false)
+  /// confidential items are visible only to roles with feedback.confidential
+  confidential Boolean       @default(false)
+  submitterId String?
+  submitter   User?          @relation(fields: [submitterId], references: [id], onDelete: SetNull)
+  status      FeedbackStatus @default(RECEIVED)
+  publicResponse String?
+  internalNotes  String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  entity    String?
+  entityId  String?
+  meta      Json?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([action])
+}
+
+/// Privacy-light analytics: path + day only, no IP, no user id.
+model PageView {
+  id        BigInt   @id @default(autoincrement())
+  path      String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

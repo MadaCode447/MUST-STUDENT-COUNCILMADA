@@ -1,0 +1,49 @@
+import type { Role } from "@prisma/client";
+
+export type Permission =
+  | "users.manage"
+  | "registry.manage"
+  | "positions.manage"
+  | "events.manage"
+  | "announcements.manage"
+  | "documents.manage"
+  | "campaigns.manage"
+  | "donations.view"
+  | "finance.manage"
+  | "elections.manage"
+  | "feedback.review"
+  | "feedback.confidential"
+  | "analytics.view"
+  | "audit.view";
+
+const ALL: Permission[] = [
+  "users.manage", "registry.manage", "positions.manage", "events.manage", "announcements.manage",
+  "documents.manage", "campaigns.manage", "donations.view", "finance.manage", "elections.manage",
+  "feedback.review", "feedback.confidential", "analytics.view", "audit.view",
+];
+
+export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
+  STUDENT: [],
+  CONTENT_EDITOR: ["announcements.manage", "documents.manage", "positions.manage", "analytics.view"],
+  EVENTS_OFFICER: ["events.manage", "announcements.manage", "analytics.view"],
+  TREASURER: ["campaigns.manage", "donations.view", "finance.manage", "documents.manage", "analytics.view"],
+  ELECTORAL_COMMISSIONER: ["elections.manage", "registry.manage", "documents.manage", "analytics.view"],
+  WELFARE_OFFICER: ["feedback.review", "feedback.confidential", "analytics.view"],
+  SUPER_ADMIN: ALL,
+};
+
+export function can(role: Role, perm: Permission) {
+  return ROLE_PERMISSIONS[role].includes(perm);
+}
+
+export const isStaff = (role: Role) => role !== "STUDENT";
+
+export const ROLE_LABELS: Record<Role, string> = {
+  STUDENT: "Student",
+  CONTENT_EDITOR: "Content Editor",
+  EVENTS_OFFICER: "Events Officer",
+  TREASURER: "Treasurer / Finance",
+  ELECTORAL_COMMISSIONER: "Electoral Commissioner",
+  WELFARE_OFFICER: "Welfare Officer",
+  SUPER_ADMIN: "Super Administrator",
+};
