@@ -132,7 +132,7 @@ export async function saveAnnouncementAction(fd: FormData) {
   const u = await requirePermission("announcements.manage");
   const title = s(fd, "title"), body = s(fd, "body");
   if (!title || !body) go("/admin/announcements", { error: "Title and body are required." });
-  const category = s(fd, "category") as "OFFICIAL";
+  const category = s(fd, "category") as "OFFICIAL" | "EMERGENCY" | "ACADEMIC" | "WELFARE" | "ACTIVITY" | "ACHIEVEMENT" | "MEETING";
   const publish = bool(fd, "publish");
   const id = opt(fd, "id");
   const existing = id ? await db.announcement.findUnique({ where: { id } }) : null;
