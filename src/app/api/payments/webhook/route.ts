@@ -7,24 +7,32 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   const raw = await req.text();
-  // Header name per provider docs: confirm before go-live.
+  // Header is "Signature" per PayChangu's docs (header lookup is case-insensitive).
   if (!verifyWebhookSignature(raw, req.headers.get("signature"))) return NextResponse.json({ error: "bad signature" }, { status: 401 });
 
-  let txRef: string | undefined;
-  try { txRef = JSON.parse(raw)?.tx_ref; } catch { /* ignore */ }
-  if (!txRef) return NextResponse.json({ error: "bad payload" }, { status: 400 });
+  let body: Record<string, unknown>;
+  try { body = JSON.parse(raw) ?? {}; } catch { return NextResponse.json({ error: "bad payload" }, { status: 400 }); }
 
-  const donation = await db.donation.findUnique({ where: { txRef } });
+  // Log field names only (never values) so the first Test Mode payment shows the real payload shape.
+  console.info("[paychangu webhook] fields:", Object.keys(body).join(","));
+
+  // PayChangu's docs send `reference`. Accept our own `tx_ref` too, in case it is echoed back.
+  const refs = [body.tx_ref, body.reference].filter((x): x is string => typeof x === "string" && x.length > 0);
+  if (refs.length === 0) return NextResponse.json({ error: "bad payload" }, { status: 400 });
+
+  const donation = await db.donation.findFirst({
+    where: { OR: refs.flatMap((r) => [{ txRef: r }, { providerRef: r }]) },
+  });
   if (!donation) return NextResponse.json({ ok: true }); // unknown ref: acknowledge so the provider stops retrying
   if (donation.status === "CONFIRMED") return NextResponse.json({ ok: true }); // idempotent
 
   // Never trust the webhook body: ask the gateway directly and compare amount/currency.
-  const v = await verifyPayment(txRef);
+  const v = await verifyPayment(donation.txRef);
   if (v.paid && v.currency === donation.currency && v.amount === Number(donation.amount)) {
-    await db.donation.update({ where: { txRef }, data: { status: "CONFIRMED", confirmedAt: new Date(), providerRef: v.providerRef } });
+    await db.donation.update({ where: { id: donation.id }, data: { status: "CONFIRMED", confirmedAt: new Date(), providerRef: v.providerRef } });
     await audit(null, "DONATION_CONFIRMED", "Donation", donation.id);
   } else if (!v.paid) {
-    await db.donation.update({ where: { txRef }, data: { status: "FAILED" } });
+    await db.donation.update({ where: { id: donation.id }, data: { status: "FAILED" } });
   } else {
     await audit(null, "DONATION_AMOUNT_MISMATCH", "Donation", donation.id);
   }
