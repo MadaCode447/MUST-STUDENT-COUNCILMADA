@@ -38,3 +38,14 @@ export async function POST(req: Request) {
   }
   return NextResponse.json({ ok: true });
 }
+
+// PayChangu sends the donor's browser back to callback_url after paying (a GET with ?tx_ref=...).
+// That address only accepts the server POST, so forward the browser to the thanks page instead.
+// The page reads the status from our database, never from this URL.
+export async function GET(req: Request) {
+  const url = new URL(req.url);
+  const tx = url.searchParams.get("tx_ref") ?? url.searchParams.get("reference") ?? url.searchParams.get("tx") ?? "";
+  const dest = new URL("/fundraising/thanks", url.origin);
+  if (tx) dest.searchParams.set("tx", tx);
+  return NextResponse.redirect(dest, 303);
+}
