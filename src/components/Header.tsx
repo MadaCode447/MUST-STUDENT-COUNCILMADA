@@ -3,23 +3,59 @@ import { getUser } from "@/lib/auth";
 import { logoutAction } from "@/actions/auth";
 import { isStaff } from "@/lib/permissions";
 
-const NAV: [string, string][] = [
-  ["/leadership", "Leadership"], ["/elections", "Elections"], ["/events", "Events"], ["/fundraising", "Fundraising"],
-  ["/news", "News"], ["/feedback", "Feedback"], ["/documents", "Documents"], ["/transparency", "Finances"],
+const EMAIL = process.env.NEXT_PUBLIC_COUNCIL_EMAIL ?? "studentcouncil@example.com";
+const PHONE = process.env.NEXT_PUBLIC_COUNCIL_PHONE ?? "+265 000 000 000";
+
+type Item = [href: string, label: string];
+type Group = { label: string; items: Item[] };
+
+// Grouped like the university site: category dropdowns on desktop, stacked sections on mobile.
+// TODO(admin): add an About page once the Council writes its mission statement.
+const GROUPS: Group[] = [
+  { label: "About", items: [["/leadership", "Leadership"], ["/transparency", "Finances"]] },
+  { label: "Elections", items: [["/elections", "Elections"], ["/register", "Register to vote"]] },
+  { label: "Students", items: [["/feedback", "Feedback & complaints"], ["/fundraising", "Fundraising"], ["/societies", "Societies"]]},
+  { label: "Media", items: [["/news", "News"], ["/events", "Events"], ["/documents", "Documents"]] },
 ];
 
 export async function Header() {
   const user = await getUser();
   return (
     <header className="site-header sticky top-0 z-30">
+      {/* Top bar: contact details and quick links (desktop and tablet) */}
+      <div className="hidden border-b border-black/5 bg-must-50 text-[12px] text-neutral-500 md:block">
+        <div className="mx-auto flex h-9 max-w-6xl items-center justify-between px-4 sm:px-6">
+          <div className="flex items-center gap-5">
+            <a href={`mailto:${EMAIL}`} className="transition hover:text-black">{EMAIL}</a>
+            <a href={`tel:${PHONE.replace(/\s/g, "")}`} className="transition hover:text-black">{PHONE}</a>
+          </div>
+          <div className="flex items-center gap-5">
+            <Link href="/elections" className="transition hover:text-black">Vote</Link>
+            <Link href="/feedback" className="transition hover:text-black">Complaints</Link>
+            <Link href="/documents" className="transition hover:text-black">Documents</Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Main bar */}
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link href="/" className="group flex items-center gap-3">
           <span className="grid h-9 w-9 place-items-center rounded-full bg-[#1d1d1f] text-[11px] font-semibold tracking-wide text-white shadow-soft transition duration-300 group-hover:scale-105">SC</span>
           <span className="text-[15px] font-semibold leading-tight tracking-tight">MUST Student Council</span>
         </Link>
-        <nav className="hidden items-center gap-7 text-[13px] font-medium lg:flex" aria-label="Main">
-          {NAV.map(([h, l]) => <Link key={h} href={h} className="nav-link">{l}</Link>)}
+
+        {/* Desktop dropdowns: open on hover or keyboard focus, no JavaScript needed */}
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
+          {GROUPS.map((g) => (
+            <div key={g.label} className="dropdown">
+              <button type="button" className="dropdown-trigger">{g.label}</button>
+              <div className="dropdown-menu">
+                {g.items.map(([h, l]) => <Link key={h} href={h} className="dropdown-link">{l}</Link>)}
+              </div>
+            </div>
+          ))}
         </nav>
+
         <div className="flex items-center gap-2">
           {user ? (
             <>
@@ -34,11 +70,19 @@ export async function Header() {
           )}
         </div>
       </div>
-      {/* Mobile nav: pure HTML, no JS required */}
+
+      {/* Mobile menu: pure HTML, no JavaScript required */}
       <details className="menu-disclosure border-t border-black/5 lg:hidden">
         <summary className="px-4 py-3">Menu</summary>
-        <nav className="grid grid-cols-2 gap-1 px-3 pb-4 text-sm" aria-label="Mobile">
-          {NAV.map(([h, l]) => <Link key={h} href={h} className="rounded-xl px-3 py-2.5 text-[14px] text-neutral-700 transition duration-200 hover:bg-must-50 hover:text-black">{l}</Link>)}
+        <nav className="grid gap-5 px-4 pb-6 pt-2" aria-label="Mobile">
+          {GROUPS.map((g) => (
+            <div key={g.label}>
+              <p className="px-1 text-xs font-semibold uppercase tracking-wide text-neutral-400">{g.label}</p>
+              <div className="mt-1 grid grid-cols-2 gap-1">
+                {g.items.map(([h, l]) => <Link key={h} href={h} className="rounded-xl px-3 py-2.5 text-[14px] text-neutral-700 transition duration-200 hover:bg-must-50 hover:text-black">{l}</Link>)}
+              </div>
+            </div>
+          ))}
           {!user && <Link href="/login" className="rounded-xl px-3 py-2.5 text-[14px] text-neutral-700 transition duration-200 hover:bg-must-50 hover:text-black sm:hidden">Log in</Link>}
         </nav>
       </details>

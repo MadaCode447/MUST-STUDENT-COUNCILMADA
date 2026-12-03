@@ -14,17 +14,20 @@ export type Permission =
   | "feedback.review"
   | "feedback.confidential"
   | "analytics.view"
-  | "audit.view";
+  | "audit.view"
+  | "societies.manage"
+  | "societies.approve";
 
 const ALL: Permission[] = [
   "users.manage", "registry.manage", "positions.manage", "events.manage", "announcements.manage",
   "documents.manage", "campaigns.manage", "donations.view", "finance.manage", "elections.manage",
   "feedback.review", "feedback.confidential", "analytics.view", "audit.view",
+  "societies.manage", "societies.approve",
 ];
 
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   STUDENT: [],
-  CONTENT_EDITOR: ["announcements.manage", "documents.manage", "positions.manage", "analytics.view"],
+  CONTENT_EDITOR: ["announcements.manage", "documents.manage", "positions.manage", "analytics.view", "societies.manage"],
   EVENTS_OFFICER: ["events.manage", "announcements.manage", "analytics.view"],
   TREASURER: ["campaigns.manage", "donations.view", "finance.manage", "documents.manage", "analytics.view"],
   ELECTORAL_COMMISSIONER: ["elections.manage", "registry.manage", "documents.manage", "analytics.view"],

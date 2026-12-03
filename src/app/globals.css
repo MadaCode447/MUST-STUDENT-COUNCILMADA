@@ -327,6 +327,96 @@
 
   .menu-disclosure[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
 
+  /* Desktop dropdowns: open on hover or keyboard focus, no JavaScript needed */
+  .dropdown { position: relative; }
+
+  .dropdown-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.85rem;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: color 0.2s var(--ease-out), background-color 0.2s var(--ease-out);
+  }
+
+  .dropdown-trigger::after {
+    content: "";
+    width: 0.4rem;
+    height: 0.4rem;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform 0.3s var(--ease-out);
+  }
+
+  .dropdown:hover .dropdown-trigger,
+  .dropdown:focus-within .dropdown-trigger {
+    color: var(--ink);
+    background: var(--panel);
+  }
+
+  .dropdown:hover .dropdown-trigger::after,
+  .dropdown:focus-within .dropdown-trigger::after {
+    transform: translateY(2px) rotate(-135deg);
+  }
+
+  .dropdown-menu {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    min-width: 13.5rem;
+    margin-top: 0.5rem;
+    padding: 0.5rem;
+    border-radius: 1.25rem;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.97);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    box-shadow: var(--shadow-lift);
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(-50%, 6px);
+    transition: opacity 0.2s var(--ease-out), transform 0.25s var(--ease-out), visibility 0.2s;
+  }
+
+  /* Invisible bridge so the menu stays open while the pointer crosses the gap */
+  .dropdown-menu::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -0.75rem;
+    height: 0.75rem;
+  }
+
+  .dropdown:hover .dropdown-menu,
+  .dropdown:focus-within .dropdown-menu {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+  }
+
+  .dropdown-link {
+    display: block;
+    border-radius: 0.875rem;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.875rem;
+    color: var(--ink-soft);
+    white-space: nowrap;
+    transition: background-color 0.15s, color 0.15s;
+  }
+
+  .dropdown-link:hover {
+    background: var(--panel);
+    color: var(--ink);
+  }
+
   /* Frosted header bar */
   .site-header {
     background: rgba(255, 255, 255, 0.72);
