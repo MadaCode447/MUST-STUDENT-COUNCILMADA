@@ -11,14 +11,14 @@ const NAV: [string, string][] = [
 export async function Header() {
   const user = await getUser();
   return (
-    <header className="sticky top-0 z-30 border-b border-black/5 bg-white/75 backdrop-blur-xl backdrop-saturate-150">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
-        <Link href="/" className="flex items-center gap-2.5">
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-[#1d1d1f] text-[11px] font-semibold text-white">SC</span>
-          <span className="text-[15px] font-semibold leading-none tracking-tight">MUST Student Council</span>
+    <header className="site-header sticky top-0 z-30">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <Link href="/" className="group flex items-center gap-3">
+          <span className="grid h-9 w-9 place-items-center rounded-full bg-[#1d1d1f] text-[11px] font-semibold tracking-wide text-white shadow-soft transition duration-300 group-hover:scale-105">SC</span>
+          <span className="text-[15px] font-semibold leading-tight tracking-tight">MUST Student Council</span>
         </Link>
-        <nav className="hidden items-center gap-6 text-[13px] text-neutral-600 lg:flex" aria-label="Main">
-          {NAV.map(([h, l]) => <Link key={h} href={h} className="hover:text-black">{l}</Link>)}
+        <nav className="hidden items-center gap-7 text-[13px] font-medium lg:flex" aria-label="Main">
+          {NAV.map(([h, l]) => <Link key={h} href={h} className="nav-link">{l}</Link>)}
         </nav>
         <div className="flex items-center gap-2">
           {user ? (
@@ -28,17 +28,18 @@ export async function Header() {
             </>
           ) : (
             <>
-              <Link className="px-2 text-[13px] text-neutral-600 hover:text-black" href="/login">Log in</Link>
+              <Link className="nav-link hidden px-2 text-[13px] font-medium sm:inline-block" href="/login">Log in</Link>
               <Link className="btn btn-sm" href="/register">Register</Link>
             </>
           )}
         </div>
       </div>
       {/* Mobile nav: pure HTML, no JS required */}
-      <details className="border-t border-black/5 lg:hidden">
-        <summary className="cursor-pointer px-4 py-2.5 text-sm text-neutral-600">Menu</summary>
-        <nav className="grid grid-cols-2 gap-1 px-3 pb-3 text-sm" aria-label="Mobile">
-          {NAV.map(([h, l]) => <Link key={h} href={h} className="rounded-xl px-3 py-2 hover:bg-must-50">{l}</Link>)}
+      <details className="menu-disclosure border-t border-black/5 lg:hidden">
+        <summary className="px-4 py-3">Menu</summary>
+        <nav className="grid grid-cols-2 gap-1 px-3 pb-4 text-sm" aria-label="Mobile">
+          {NAV.map(([h, l]) => <Link key={h} href={h} className="rounded-xl px-3 py-2.5 text-[14px] text-neutral-700 transition duration-200 hover:bg-must-50 hover:text-black">{l}</Link>)}
+          {!user && <Link href="/login" className="rounded-xl px-3 py-2.5 text-[14px] text-neutral-700 transition duration-200 hover:bg-must-50 hover:text-black sm:hidden">Log in</Link>}
         </nav>
       </details>
     </header>

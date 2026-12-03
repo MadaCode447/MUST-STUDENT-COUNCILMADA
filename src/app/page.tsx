@@ -44,7 +44,7 @@ export default async function Home() {
       )}
 
       {/* Hero */}
-      <section className="bg-white">
+      <section className="hero-glow">
         <div className="mx-auto max-w-4xl px-4 pb-24 pt-20 text-center sm:pt-32">
           <p className="eyebrow">Malawi University of Science and Technology</p>
           <h1 className="mt-4 text-5xl font-semibold leading-[1.05] tracking-tight sm:text-7xl">
