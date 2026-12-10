@@ -456,3 +456,157 @@ main { animation: fadeUp 0.6s var(--ease-out) both; }
   .card { padding: 1.25rem; }
   .btn { padding: 0.6rem 1.1rem; }
 }
+
+
+/* =========================================================
+   MUST Student Council — premium civic platform refresh
+   PayPal-inspired clarity and confidence; MUST identity stays.
+   Visual-only layer: no routes, actions, data, or state changed.
+   ========================================================= */
+:root {
+  --ink: #10243e;
+  --ink-soft: #344a63;
+  --muted: #64758b;
+  --subtle: #8493a6;
+  --canvas: #f5f8fc;
+  --surface: #ffffff;
+  --panel: #edf3fa;
+  --line: rgba(16, 36, 62, 0.09);
+  --line-strong: rgba(16, 36, 62, 0.16);
+  --accent: #0070e0;
+  --accent-hover: #005eb8;
+  --accent-soft: rgba(0, 112, 224, 0.09);
+  --ring: rgba(0, 112, 224, 0.2);
+  --radius-card: 1.25rem;
+  --radius-field: 0.8rem;
+  --ease-out: cubic-bezier(0.2, 0.75, 0.25, 1);
+  --shadow-rest: 0 2px 5px rgba(16, 36, 62, 0.035), 0 14px 34px -24px rgba(16, 36, 62, 0.22);
+  --shadow-lift: 0 8px 18px rgba(16, 36, 62, 0.055), 0 28px 55px -30px rgba(16, 36, 62, 0.28);
+}
+
+html { scroll-padding-top: 6rem; }
+body {
+  font-family: Inter, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(0, 112, 224, 0.035), transparent 34rem),
+    var(--canvas);
+  color: var(--ink);
+  letter-spacing: -0.012em;
+}
+h1, h2, h3, h4 { color: var(--ink); letter-spacing: -0.035em; }
+p { line-height: 1.65; }
+::selection { background: rgba(0, 112, 224, 0.18); color: var(--ink); }
+
+.site-header {
+  background: rgba(255, 255, 255, 0.88);
+  border-bottom-color: rgba(16, 36, 62, 0.08);
+  box-shadow: 0 5px 24px rgba(16, 36, 62, 0.035);
+}
+.site-header > div:last-of-type { min-height: 4.5rem; }
+.site-header a.group > span:first-child {
+  background: linear-gradient(145deg, #003087 0%, #0070e0 78%);
+  box-shadow: 0 5px 14px rgba(0, 70, 150, 0.2);
+}
+.site-header a.group > span:last-child { color: #10243e; font-size: 0.95rem; }
+.nav-link { font-weight: 600; }
+.nav-link::after { background: var(--accent); height: 2px; }
+.dropdown-trigger { font-weight: 600; padding: 0.6rem 0.95rem; }
+.dropdown-menu {
+  border-color: rgba(16, 36, 62, 0.09);
+  box-shadow: 0 18px 48px rgba(16, 36, 62, 0.14);
+}
+.dropdown-link { padding: 0.72rem 0.9rem; font-weight: 500; }
+.menu-disclosure { border-color: var(--line); background: rgba(255,255,255,.96); }
+.menu-disclosure > summary { padding-top: 0.9rem; padding-bottom: 0.9rem; font-weight: 600; }
+.menu-disclosure nav a { border: 1px solid transparent; }
+.menu-disclosure nav a:hover { border-color: var(--line); background: var(--panel); }
+
+.btn {
+  min-height: 2.65rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  background: linear-gradient(180deg, #0879e8 0%, #0067cf 100%);
+  box-shadow: 0 5px 12px rgba(0, 103, 207, 0.16), inset 0 1px 0 rgba(255,255,255,.2);
+}
+.btn:hover {
+  background: linear-gradient(180deg, #006fdc 0%, #0058b4 100%);
+  box-shadow: 0 9px 18px rgba(0, 103, 207, 0.22), inset 0 1px 0 rgba(255,255,255,.18);
+  transform: translateY(-2px);
+}
+.btn:active { transform: translateY(0) scale(.985); }
+.btn-ghost {
+  color: #005eb8;
+  background: #fff;
+  border: 1px solid rgba(0, 94, 184, 0.22);
+  box-shadow: none;
+}
+.btn-ghost:hover {
+  color: #004b96;
+  background: #f1f7ff;
+  border-color: rgba(0, 94, 184, 0.36);
+  box-shadow: 0 5px 14px rgba(0, 94, 184, 0.08);
+}
+.btn-danger { background: linear-gradient(180deg, #e34852, #c92b38); }
+
+.card {
+  border-color: rgba(16, 36, 62, 0.075);
+  box-shadow: 0 2px 6px rgba(16, 36, 62, 0.025), 0 12px 30px -24px rgba(16, 36, 62, 0.2);
+}
+a.card:hover, .card.hoverable:hover {
+  border-color: rgba(0, 112, 224, 0.16);
+  box-shadow: 0 12px 30px rgba(16, 36, 62, 0.075), 0 28px 55px -35px rgba(16, 36, 62, 0.3);
+}
+.input {
+  min-height: 2.85rem;
+  border-color: rgba(16, 36, 62, 0.17);
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 36, 62, 0.025);
+}
+.input:hover { border-color: rgba(0, 112, 224, 0.38); }
+.input:focus {
+  border-color: #0070e0;
+  box-shadow: 0 0 0 4px rgba(0, 112, 224, 0.11);
+}
+.label { color: #344a63; font-weight: 650; }
+.badge { background: #edf3fa; color: #53677f; font-weight: 650; }
+.badge-accent { background: #e6f2ff; color: #005eb8; }
+.eyebrow { color: #0067cf; font-size: .78rem; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
+.section-title { color: #10243e; }
+.hero-glow {
+  background:
+    radial-gradient(55% 65% at 50% 0%, rgba(0, 112, 224, 0.11), transparent 72%),
+    linear-gradient(180deg, #fff 0%, #f7faff 100%);
+}
+.hero-glow .section-title, .hero-glow h1 { color: #092b55; }
+.table-wrap { border-color: var(--line); }
+.th { background: #f4f8fd; color: #60738b; }
+.td { color: #344a63; }
+tr:hover > .td { background: rgba(0, 112, 224, 0.025); }
+footer { background: #edf3fa !important; border-color: var(--line) !important; }
+footer a:hover { color: #005eb8 !important; }
+main { min-height: 55vh; animation: pageEnter .42s var(--ease-out) both; }
+@keyframes pageEnter {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+main img { transition: filter .35s var(--ease-out), transform .45s var(--ease-out); }
+main img:hover { filter: saturate(1.04); }
+button, a, input, select, textarea, summary { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {
+  outline: 3px solid rgba(0, 112, 224, .28);
+  outline-offset: 3px;
+}
+:where(.card, .table-wrap, .input, .btn) { scroll-margin-top: 6rem; }
+
+@media (max-width: 640px) {
+  body { font-size: 0.96rem; }
+  .card { border-radius: 1.1rem; }
+  .btn { min-height: 2.8rem; }
+  .hero-glow h1 { letter-spacing: -0.045em; }
+  .hero-glow img { border-radius: 1.15rem; }
+  .table-wrap, .card.overflow-x-auto { max-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  main { animation: none; }
+  main img { transition: none; }
+}
