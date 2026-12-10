@@ -9,19 +9,19 @@ const config: Config = {
     extend: {
       colors: {
         must: {
-          50: "#f5f5f7",
-          100: "#e8e8ed",
-          500: "#0071e3",
-          600: "#0064cc",
-          700: "#1d1d1f",
-          800: "#2d2d30",
-          900: "#1d1d1f",
+          50: "#f1f6fc",
+          100: "#e2edf9",
+          500: "#0070e0",
+          600: "#005eb8",
+          700: "#10243e",
+          800: "#0b2342",
+          900: "#071a33",
         },
         gold: { 400: "#2997ff", 500: "#0071e3", 600: "#0064cc" },
       },
       fontFamily: {
-        sans: ["-apple-system", "BlinkMacSystemFont", "SF Pro Display", "Inter", "Segoe UI", "system-ui", "sans-serif"],
-        serif: ["-apple-system", "BlinkMacSystemFont", "SF Pro Display", "Inter", "Segoe UI", "system-ui", "sans-serif"],
+        sans: ["Inter", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"],
+        serif: ["Inter", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"],
       },
       boxShadow: {
         soft: "0 1px 2px rgba(0,0,0,0.03), 0 12px 32px -20px rgba(0,0,0,0.14)",
