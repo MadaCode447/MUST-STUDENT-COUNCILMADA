@@ -58,7 +58,7 @@ export async function submitLostFoundClaimAction(fd: FormData) {
   if (!rateLimit(`lost-found-claim:${user.id}`, 5, 24 * 60 * 60 * 1000))
     go(back, { error: "Too many claim requests. Please try again tomorrow." });
   const report = await db.lostFoundReport.findUnique({ where: { id: reportId } });
-  if (!report || (report.status !== "LOST" && report.status !== "FOUND") || report.reporterId === user.id)
+  if (!report || report.type !== "FOUND" || report.status !== "FOUND" || report.reporterId === user.id)
     go("/lost-found", { error: "This item is not available for a claim." });
   const name = s(fd, "name"), contact = s(fd, "contact"), proof = s(fd, "proof");
   if (name.length < 2 || contact.length < 5 || proof.length < 20 || proof.length > 1500)
@@ -80,7 +80,7 @@ export async function reviewLostFoundClaimAction(fd: FormData) {
   const claimId = s(fd, "claimId");
   const decision = s(fd, "decision");
   const claim = await db.lostFoundClaim.findUnique({ where: { id: claimId }, include: { report: true } });
-  if (!claim || claim.report.reporterId !== user.id || claim.status !== "PENDING")
+  if (!claim || claim.report.reporterId !== user.id || claim.status !== "PENDING" || (decision === "ACCEPTED" && claim.report.status !== "FOUND"))
     go("/lost-found/my-reports", { error: "You are not authorised to review this claim." });
   if (!["ACCEPTED","REJECTED"].includes(decision))
     go("/lost-found/my-reports", { error: "Invalid claim decision." });
@@ -112,8 +112,8 @@ export async function reviewLostFoundReportAction(fd: FormData) {
 export async function adminReviewLostFoundClaimAction(fd: FormData) {
   const user = await requirePermission("lostfound.manage");
   const id = s(fd, "claimId"), decision = s(fd, "decision");
-  const claim = await db.lostFoundClaim.findUnique({ where: { id } });
-  if (!claim || claim.status !== "PENDING" || !["ACCEPTED","REJECTED"].includes(decision))
+  const claim = await db.lostFoundClaim.findUnique({ where: { id }, include: { report: true } });
+  if (!claim || claim.status !== "PENDING" || !["ACCEPTED","REJECTED"].includes(decision) || (decision === "ACCEPTED" && claim.report.status !== "FOUND"))
     go("/admin/lost-found", { error: "That claim cannot be reviewed." });
   await db.$transaction(async (tx) => {
     await tx.lostFoundClaim.update({ where: { id }, data: { status: decision as "ACCEPTED" | "REJECTED", reviewedAt: new Date() } });
