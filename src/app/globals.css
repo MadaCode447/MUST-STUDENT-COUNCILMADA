@@ -456,3 +456,115 @@ main { animation: fadeUp 0.6s var(--ease-out) both; }
   .card { padding: 1.25rem; }
   .btn { padding: 0.6rem 1.1rem; }
 }
+
+
+/* =========================================================
+   MUST Student Council — PayPal-inspired visual refinement
+   Presentation layer only. Existing component classes and
+   application behaviour remain unchanged.
+   ========================================================= */
+:root {
+  --ink: #001c64;
+  --ink-soft: #16356f;
+  --muted: #52647f;
+  --subtle: #74839a;
+  --canvas: #f5f8fc;
+  --surface: #ffffff;
+  --panel: #eef5fb;
+  --line: #dce5f0;
+  --line-strong: #bdcddd;
+  --accent: #0070e0;
+  --accent-hover: #005eb8;
+  --accent-soft: #e6f3ff;
+  --ring: rgba(0, 112, 224, .2);
+  --danger: #c62828;
+  --radius-card: 1.15rem;
+  --radius-field: .65rem;
+  --ease-out: cubic-bezier(.2,.75,.25,1);
+  --shadow-rest: 0 4px 18px rgba(0, 28, 100, .06);
+  --shadow-lift: 0 14px 34px rgba(0, 28, 100, .12);
+}
+
+html { background: var(--canvas); }
+body {
+  background: var(--canvas);
+  color: #172b4d;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  letter-spacing: 0;
+}
+h1,h2,h3,h4 { color: var(--ink); letter-spacing: -.025em; }
+a { text-underline-offset: 3px; }
+::selection { background: #cce7ff; color: #001c64; }
+
+.site-header {
+  background: rgba(255,255,255,.94);
+  border-bottom: 1px solid #dce5f0;
+  box-shadow: 0 2px 12px rgba(0,28,100,.035);
+}
+.nav-link { color: #16356f; font-weight: 600; }
+.nav-link::after { background: #0070e0; height: 2px; }
+.dropdown-trigger { color: #16356f; font-weight: 600; }
+.dropdown-menu {
+  border: 1px solid #dce5f0;
+  border-radius: 1rem;
+  box-shadow: 0 16px 40px rgba(0,28,100,.14);
+}
+.dropdown-link:hover { background: #eaf4ff; color: #005eb8; }
+
+.btn {
+  background: #0070e0;
+  border-color: #0070e0;
+  border-radius: 999px;
+  padding: .72rem 1.45rem;
+  font-weight: 650;
+  box-shadow: 0 5px 14px rgba(0,112,224,.18);
+}
+.btn:hover { background: #005eb8; border-color: #005eb8; }
+.btn-gold { background: #003087; border-color: #003087; }
+.btn-gold:hover { background: #001f5c; }
+.btn-ghost {
+  background: #fff;
+  color: #003087;
+  border: 1.5px solid #0070e0;
+  box-shadow: none;
+}
+.btn-ghost:hover { background: #eaf4ff; color: #001c64; }
+.btn-danger { background: #c62828; border-color: #c62828; }
+
+.card {
+  background: #fff;
+  border: 1px solid #e0e8f2;
+  border-radius: 1.15rem;
+  box-shadow: 0 4px 18px rgba(0,28,100,.055);
+}
+a.card:hover,.card.hoverable:hover {
+  border-color: #c6def6;
+  box-shadow: 0 14px 34px rgba(0,28,100,.11);
+  transform: translateY(-2px);
+}
+.table-wrap { border-color: #dce5f0; }
+.input {
+  border: 1px solid #c8d5e5;
+  border-radius: .65rem;
+  background: #fff;
+  color: #172b4d;
+}
+.input:hover { border-color: #7baee0; }
+.input:focus { border-color: #0070e0; box-shadow: 0 0 0 3px rgba(0,112,224,.14); }
+.label { color: #16356f; font-weight: 650; }
+.badge-accent { background: #e6f3ff; color: #005eb8; }
+.eyebrow { color: #0070e0; font-weight: 700; }
+.section-title { color: #001c64; }
+.hero-glow {
+  background:
+    radial-gradient(55% 65% at 90% 5%, rgba(0,112,224,.12), transparent 72%),
+    linear-gradient(135deg,#fff 0%,#f2f8ff 100%);
+}
+.menu-disclosure > summary { color: #16356f; font-weight: 650; }
+:focus-visible { outline-color: #0070e0; }
+
+@media (max-width: 640px) {
+  .card { border-radius: 1rem; }
+  .btn { min-height: 44px; }
+  .dropdown-menu { max-width: calc(100vw - 2rem); }
+}
