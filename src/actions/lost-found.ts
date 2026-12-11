@@ -58,7 +58,7 @@ export async function submitLostFoundClaimAction(fd: FormData) {
   if (!rateLimit(`lost-found-claim:${user.id}`, 5, 24 * 60 * 60 * 1000))
     go(back, { error: "Too many claim requests. Please try again tomorrow." });
   const report = await db.lostFoundReport.findUnique({ where: { id: reportId } });
-  if (!report || !["LOST","FOUND"].includes(report.status) || report.reporterId === user.id)
+  if (!report || (report.status !== "LOST" && report.status !== "FOUND") || report.reporterId === user.id)
     go("/lost-found", { error: "This item is not available for a claim." });
   const name = s(fd, "name"), contact = s(fd, "contact"), proof = s(fd, "proof");
   if (name.length < 2 || contact.length < 5 || proof.length < 20 || proof.length > 1500)
