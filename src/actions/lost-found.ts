@@ -31,7 +31,7 @@ export async function submitLostFoundReportAction(fd: FormData) {
       !location || location.length > 160 || !reporterName || reporterName.length > 100 ||
       reporterContact.length < 5 || reporterContact.length > 120 || Number.isNaN(itemDate.getTime()) || itemDate > new Date())
     go(back, { error: "Please complete all required fields with valid information. The item date cannot be in the future." });
-  if (type === "FOUND" && !(["WITH_FINDER","WITH_COUNCIL","WITH_SECURITY"] as string[]).includes(s(fd, "collectionStatus"))
+  if (type === "FOUND" && !(["WITH_FINDER","WITH_COUNCIL","WITH_SECURITY"] as string[]).includes(s(fd, "collectionStatus")))
     go(back, { error: "Choose where the found item is currently held." });
 
   let photoUrl: string | null = null;
