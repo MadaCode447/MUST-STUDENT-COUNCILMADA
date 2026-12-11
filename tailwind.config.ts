@@ -9,15 +9,15 @@ const config: Config = {
     extend: {
       colors: {
         must: {
-          50: "#f5f5f7",
-          100: "#e8e8ed",
-          500: "#0071e3",
-          600: "#0064cc",
-          700: "#1d1d1f",
-          800: "#2d2d30",
-          900: "#1d1d1f",
+          50: "#edf7f0",
+          100: "#d9efdf",
+          500: "#009639",
+          600: "#007a30",
+          700: "#075b30",
+          800: "#064b2b",
+          900: "#043b22",
         },
-        gold: { 400: "#2997ff", 500: "#0071e3", 600: "#0064cc" },
+        gold: { 400: "#25b65a", 500: "#009639", 600: "#007a30" },
       },
       fontFamily: {
         sans: ["-apple-system", "BlinkMacSystemFont", "SF Pro Display", "Inter", "Segoe UI", "system-ui", "sans-serif"],
