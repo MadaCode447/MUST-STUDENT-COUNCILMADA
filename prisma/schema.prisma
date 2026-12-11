@@ -111,6 +111,8 @@ model User {
   feedback      Feedback[]
   candidacies   Candidate[]
   officeholds   Officeholder[]
+  lostFoundReports LostFoundReport[] @relation("LostFoundReporter")
+  lostFoundClaims LostFoundClaim[] @relation("LostFoundClaimant")
 }
 
 /// Official list of enrolled students, imported from the Registrar. Source of truth for voter eligibility.
@@ -511,4 +513,87 @@ model SocietyMedia {
   createdAt DateTime  @default(now())
 
   @@index([societyId])
+}
+
+
+enum LostFoundType {
+  LOST
+  FOUND
+}
+
+enum LostFoundCategory {
+  PHONE
+  LAPTOP
+  WALLET
+  ID_CARD
+  STUDENT_ID
+  BOOKS
+  KEYS
+  BAGS
+  CLOTHING
+  ELECTRONICS
+  OTHER
+}
+
+enum LostFoundStatus {
+  PENDING
+  REJECTED
+  LOST
+  FOUND
+  CLAIMED
+  RETURNED
+}
+
+enum LostFoundClaimStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+model LostFoundReport {
+  id               String             @id @default(cuid())
+  type             LostFoundType
+  title            String
+  category         LostFoundCategory
+  description      String
+  photoUrl         String?
+  location         String
+  itemDate         DateTime
+  reporterId       String?
+  reporter         User?              @relation("LostFoundReporter", fields: [reporterId], references: [id], onDelete: SetNull)
+  reporterName     String
+  reporterContact  String
+  collectionStatus String?
+  status           LostFoundStatus    @default(PENDING)
+  reviewedAt       DateTime?
+  reviewedById     String?
+  returnedAt       DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  claims           LostFoundClaim[]
+
+  @@index([status, createdAt])
+  @@index([type, category, status])
+  @@index([location])
+  @@index([reporterId, createdAt])
+}
+
+model LostFoundClaim {
+  id          String                @id @default(cuid())
+  reportId    String
+  report      LostFoundReport       @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  claimantId  String?
+  claimant    User?                 @relation("LostFoundClaimant", fields: [claimantId], references: [id], onDelete: SetNull)
+  name        String
+  studentId   String?
+  contact     String
+  proof       String
+  status      LostFoundClaimStatus  @default(PENDING)
+  reviewedAt  DateTime?
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  @@unique([reportId, claimantId])
+  @@index([status, createdAt])
+  @@index([claimantId, createdAt])
 }
