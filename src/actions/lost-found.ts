@@ -141,3 +141,14 @@ export async function deleteLostFoundReportAction(fd: FormData) {
   revalidatePath("/lost-found"); revalidatePath("/admin/lost-found");
   go("/admin/lost-found", { ok: "Report removed." });
 }
+
+export async function updateLostFoundReportAction(fd: FormData) {
+  const user = await requirePermission("lostfound.manage");
+  const id = s(fd, "id"), title = s(fd, "title"), description = s(fd, "description"), location = s(fd, "location");
+  if (title.length < 2 || title.length > 100 || description.length < 10 || description.length > 1200 || !location || location.length > 160)
+    go("/admin/lost-found", { error: "Enter a valid title, description and location." });
+  const report = await db.lostFoundReport.update({ where: { id }, data: { title, description, location, collectionStatus: opt(fd, "collectionStatus") } });
+  await audit(user.id, "LOST_FOUND_REPORT_EDITED", "LostFoundReport", report.id);
+  revalidatePath("/lost-found"); revalidatePath("/admin/lost-found");
+  go("/admin/lost-found", { ok: "Report details updated." });
+}
