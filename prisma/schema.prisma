@@ -512,3 +512,87 @@ model SocietyMedia {
 
   @@index([societyId])
 }
+// ───────────── Lost & Found ─────────────
+// Paste everything in this file at the END of prisma/schema.prisma (same way as the Societies block).
+// These are NEW tables only. No existing model is changed (reporterId / claimantId are plain strings, not relations).
+
+enum LfKind {
+  LOST
+  FOUND
+}
+
+enum LfStatus {
+  LOST      // Lost, still missing
+  FOUND     // Found, awaiting owner
+  CLAIMED   // Claimed, ownership being verified
+  RETURNED  // Returned to its owner
+}
+
+enum LfModeration {
+  APPROVED
+  PENDING
+  REJECTED
+}
+
+enum LfHeldBy {
+  WITH_FINDER
+  WITH_COUNCIL
+  WITH_SECURITY
+}
+
+enum LfClaimStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model LostFoundItem {
+  id              String       @id @default(cuid())
+  kind            LfKind
+  status          LfStatus
+  /// reports are published straight away (APPROVED); administrators can hide them (REJECTED)
+  moderation      LfModeration @default(APPROVED)
+  rejectionReason String?
+  title           String
+  category        String
+  description     String
+  imageUrl        String?
+  location        String
+  /// date the item was lost or found
+  eventDate       DateTime
+  reporterId      String
+  reporterName    String
+  /// PRIVATE: shown only to the reporter, administrators and an approved claimant
+  contact         String
+  /// FOUND items only: where the item is now
+  heldBy          LfHeldBy?
+  returnedAt      DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  claims          LostFoundClaim[]
+
+  @@index([kind, status, moderation])
+  @@index([reporterId])
+  @@index([createdAt])
+}
+
+/// For a FOUND item: "I believe this is my item". For a LOST item: "I found this item".
+model LostFoundClaim {
+  id           String        @id @default(cuid())
+  itemId       String
+  item         LostFoundItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  claimantId   String
+  claimantName String
+  studentId    String?
+  /// PRIVATE: shown only to the item's reporter and administrators
+  contact      String
+  proof        String
+  status       LfClaimStatus @default(PENDING)
+  reviewNote   String?
+  createdAt    DateTime      @default(now())
+  reviewedAt   DateTime?
+
+  /// one claim per student per item
+  @@unique([itemId, claimantId])
+  @@index([claimantId])
+}
