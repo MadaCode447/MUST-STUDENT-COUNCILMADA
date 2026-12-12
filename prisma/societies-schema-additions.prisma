@@ -1,0 +1,88 @@
+// ───────────── Societies & Organisations ─────────────
+// Paste everything in this file at the END of prisma/schema.prisma.
+
+enum SocietyStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum SocietyPostType {
+  ANNOUNCEMENT
+  EVENT
+  ACTIVITY
+  ACHIEVEMENT
+  MEETING
+  NOTICE
+}
+
+enum MediaKind {
+  PHOTO
+  VIDEO
+}
+
+model Society {
+  id              String        @id @default(cuid())
+  name            String
+  slug            String        @unique
+  programme       String
+  logoUrl         String?
+  description     String        @default("")
+  objectives      String        @default("")
+  contactName     String?
+  contactEmail    String?
+  contactPhone    String?
+  status          SocietyStatus @default(PENDING)
+  rejectionReason String?
+  submittedById   String?
+  approvedAt      DateTime?
+  createdAt       DateTime      @default(now())
+  leaders         SocietyLeader[]
+  posts           SocietyPost[]
+  media           SocietyMedia[]
+
+  @@index([status])
+  @@index([programme])
+}
+
+model SocietyLeader {
+  id           String  @id @default(cuid())
+  societyId    String
+  society      Society @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  role         String
+  name         String
+  photoUrl     String?
+  email        String?
+  phone        String?
+  displayOrder Int     @default(100)
+}
+
+model SocietyPost {
+  id          String          @id @default(cuid())
+  societyId   String
+  society     Society         @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  type        SocietyPostType @default(ANNOUNCEMENT)
+  title       String
+  body        String          @default("")
+  eventDate   DateTime?
+  eventEnd    DateTime?
+  location    String?
+  imageUrls   String[]        @default([])
+  videoUrl    String?
+  publishedAt DateTime        @default(now())
+  createdAt   DateTime        @default(now())
+
+  @@index([societyId, publishedAt])
+}
+
+model SocietyMedia {
+  id        String    @id @default(cuid())
+  societyId String
+  society   Society   @relation(fields: [societyId], references: [id], onDelete: Cascade)
+  kind      MediaKind
+  url       String
+  caption   String?
+  createdAt DateTime  @default(now())
+
+  @@index([societyId])
+}
