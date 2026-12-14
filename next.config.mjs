@@ -9,7 +9,7 @@ const securityHeaders = [
     key: "Content-Security-Policy",
     // Tighten img-src to your storage/CDN host once known.
     value:
-      "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'" +
+      "default-src 'self'; img-src 'self' data: https: ; media-src 'self' https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'" +
       (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "") +
       "; frame-ancestors 'none'; form-action 'self'; base-uri 'self'",
   },
