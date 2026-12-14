@@ -14,7 +14,7 @@ type Group = { label: string; items: Item[] };
 const GROUPS: Group[] = [
   { label: "About", items: [["/leadership", "Leadership"], ["/transparency", "Finances"]] },
   { label: "Elections", items: [["/elections", "Elections"], ["/register", "Register to vote"]] },
-  { label: "Students", items: [["/feedback", "Feedback & complaints"], ["/fundraising", "Fundraising"], ["/societies", "Societies"]]},
+  { label: "Students", items: [["/feedback", "Feedback & complaints"], ["/fundraising", "Fundraising"], ["/societies", "Societies"], ["/lost-and-found", "Lost & Found"]]},
   { label: "Media", items: [["/news", "News"], ["/events", "Events"], ["/documents", "Documents"]] },
 ];
 
