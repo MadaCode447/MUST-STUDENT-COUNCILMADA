@@ -40,7 +40,13 @@ export async function Header() {
       {/* Main bar */}
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link href="/" className="group flex items-center gap-3">
-          <span className="grid h-9 w-9 place-items-center rounded-full bg-[#1d1d1f] text-[11px] font-semibold tracking-wide text-white shadow-soft transition duration-300 group-hover:scale-105">SC</span>
+          <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-[#006b2e] p-1 shadow-soft transition duration-300 group-hover:scale-105 sm:h-12 sm:w-12">
+            <img
+              src="https://www.must.ac.mw/imgs/logo/logo-white.png"
+              alt="Malawi University of Science and Technology crest"
+              className="h-full w-full object-contain"
+            />
+          </span>
           <span className="text-[15px] font-semibold leading-tight tracking-tight">MUST Student Council</span>
         </Link>
 
