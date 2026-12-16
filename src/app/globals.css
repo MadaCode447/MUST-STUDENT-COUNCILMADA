@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Fjalla+One&family=Ubuntu:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Fjalla+One&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Ubuntu:wght@400;500;600;700&display=swap");
 
 @tailwind base;
 @tailwind components;
@@ -1177,7 +1177,6 @@ html[data-theme="dark"] .theme-toggle { background:var(--surface); color:var(--i
 
 
 /* Sydney-inspired editorial university presentation */
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap");
 body { font-family:"DM Sans", "Ubuntu", ui-sans-serif, system-ui, sans-serif; }
 .site-header > .mx-auto { max-width:88rem; min-height:82px; padding-left:clamp(1rem,3vw,2.5rem); padding-right:clamp(1rem,3vw,2.5rem); }
 .sydney-desktop-nav { gap:clamp(.45rem,1vw,1.05rem); white-space:nowrap; }
