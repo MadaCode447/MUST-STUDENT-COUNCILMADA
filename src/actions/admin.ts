@@ -110,6 +110,22 @@ export async function cancelEventAction(fd: FormData) {
   go(`/admin/events/${id}`, { ok: `Event cancelled. ${rsvps.length} attendee(s) notified.` });
 }
 
+/** Past events can be removed only when no student RSVP history would be lost. */
+export async function deleteEventAction(fd: FormData) {
+  const u = await requirePermission("events.manage");
+  const id = s(fd, "id");
+  const ev = await db.event.findUniqueOrThrow({ where: { id } });
+  if (ev.endsAt >= new Date() && ev.status !== "CANCELLED")
+    go("/admin/events", { error: "Only past or cancelled events can be deleted." });
+  const registrations = await db.eventRsvp.count({ where: { eventId: id } });
+  if (registrations > 0)
+    go("/admin/events", { error: "This event has student registration records. Keep it for record-keeping; do not delete it." });
+  await db.event.delete({ where: { id } });
+  await audit(u.id, "EVENT_DELETED", "Event", id);
+  revalidatePath("/events"); revalidatePath("/admin/events"); revalidatePath("/");
+  go("/admin/events", { ok: "Past event deleted." });
+}
+
 export async function toggleAttendanceAction(fd: FormData) {
   await requirePermission("events.manage");
   const r = await db.eventRsvp.findUniqueOrThrow({ where: { id: s(fd, "rsvpId") } });
@@ -204,6 +220,26 @@ export async function recordManualDonationAction(fd: FormData) {
 }
 
 // ───────────── Elections ─────────────
+
+/** Only an unpublished, not-yet-opened election with no voting data may be deleted. */
+export async function deleteElectionAction(fd: FormData) {
+  const u = await requirePermission("elections.manage");
+  const id = s(fd, "id");
+  const e = await db.election.findUniqueOrThrow({ where: { id } });
+  if (e.isPublished || e.opensAt <= new Date())
+    go("/admin/elections", { error: "Published or past elections are retained for transparency and audit purposes." });
+  const [votes, ballots] = await Promise.all([
+    db.voteRecord.count({ where: { electionPosition: { electionId: id } } }),
+    db.ballot.count({ where: { electionPosition: { electionId: id } } }),
+  ]);
+  if (votes > 0 || ballots > 0)
+    go("/admin/elections", { error: "This election contains voting records and cannot be deleted." });
+  await db.election.delete({ where: { id } });
+  await audit(u.id, "ELECTION_DELETED", "Election", id);
+  revalidatePath("/elections"); revalidatePath("/admin/elections");
+  go("/admin/elections", { ok: "Unpublished draft election deleted." });
+}
+
 export async function saveElectionAction(fd: FormData) {
   const u = await requirePermission("elections.manage");
   const title = s(fd, "title");
