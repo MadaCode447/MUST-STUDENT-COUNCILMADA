@@ -40,6 +40,7 @@ export async function Header() {
 
       {/* Main bar */}
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <MobileMenu groups={GROUPS} showLogin={!user} />
         <Link href="/" className="group flex items-center gap-3">
           <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-[#006b2e] p-1 shadow-soft transition duration-300 group-hover:scale-105 sm:h-12 sm:w-12">
             <img
@@ -79,9 +80,7 @@ export async function Header() {
       </div>
 
       {/* Mobile slide-out navigation drawer */}
-      <div className="absolute left-4 top-3 lg:hidden">
-        <MobileMenu groups={GROUPS} showLogin={!user} />
-      </div>
+
     </header>
   );
 }
