@@ -1015,3 +1015,7 @@ html[data-theme="dark"] .mobile-nav-group-links a:hover { background: #19482e; c
   .theme-toggle { width: 2.35rem; padding: .4rem; }
   .mobile-nav-group-links { grid-template-columns: 1fr; }
 }
+
+@media (max-width: 380px) {
+  .mobile-brand-name { display: none; }
+}
