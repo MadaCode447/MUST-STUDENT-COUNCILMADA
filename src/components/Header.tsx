@@ -14,10 +14,8 @@ type Group = { label: string; items: Item[] };
 // Grouped like the university site: category dropdowns on desktop, stacked sections on mobile.
 // TODO(admin): add an About page once the Council writes its mission statement.
 const GROUPS: Group[] = [
-  { label: "About", items: [["/leadership", "Leadership"], ["/transparency", "Finances"]] },
-  { label: "Elections", items: [["/elections", "Elections"], ["/register", "Register to vote"]] },
-  { label: "Students", items: [["/feedback", "Feedback & complaints"], ["/fundraising", "Fundraising"], ["/societies", "Societies"], ["/lost-and-found", "Lost & Found"]]},
-  { label: "Media", items: [["/news", "News"], ["/events", "Events"], ["/documents", "Documents"]] },
+  { label: "About Us", items: [["/transparency", "Council information"], ["/leadership", "Our leadership"]] },
+  { label: "Student Services", items: [["/feedback", "Feedback & welfare"], ["/fundraising", "Student opportunities"], ["/societies", "Societies"], ["/documents", "Documents"], ["/register", "Register to vote"]] },
 ];
 
 export async function Header() {
@@ -53,15 +51,15 @@ export async function Header() {
         </Link>
 
         {/* Desktop dropdowns: open on hover or keyboard focus, no JavaScript needed */}
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
-          {GROUPS.map((g) => (
-            <div key={g.label} className="dropdown">
-              <button type="button" className="dropdown-trigger">{g.label}</button>
-              <div className="dropdown-menu">
-                {g.items.map(([h, l]) => <Link key={h} href={h} className="dropdown-link">{l}</Link>)}
-              </div>
-            </div>
-          ))}
+        <nav className="sydney-desktop-nav hidden items-center lg:flex" aria-label="Main">
+          <Link href="/" className="sydney-nav-link">Home</Link>
+          <div className="dropdown"><button type="button" className="dropdown-trigger">About Us</button><div className="dropdown-menu">{GROUPS[0].items.map(([h,l])=><Link key={h} href={h} className="dropdown-link">{l}</Link>)}</div></div>
+          <Link href="/leadership" className="sydney-nav-link">Student Leadership</Link>
+          <Link href="/news" className="sydney-nav-link">News &amp; Updates</Link>
+          <Link href="/events" className="sydney-nav-link">Events</Link>
+          <div className="dropdown"><button type="button" className="dropdown-trigger">Student Services</button><div className="dropdown-menu">{GROUPS[1].items.map(([h,l])=><Link key={h} href={h} className="dropdown-link">{l}</Link>)}</div></div>
+          <Link href="/lost-and-found" className="sydney-nav-link">Lost &amp; Found</Link>
+          <Link href="/feedback" className="sydney-nav-link">Contact Us</Link>
         </nav>
 
         <form action="/search" method="get" role="search" className="site-search-form hidden lg:flex">
