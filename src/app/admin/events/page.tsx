@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
-import { saveEventAction } from "@/actions/admin";
+import { deleteEventAction, saveEventAction } from "@/actions/admin";
 import { Field, FileField, Flash, Select, TextArea } from "@/components/ui";
 import { fmtDateTime, toLocalInput } from "@/lib/utils";
 
@@ -35,6 +35,16 @@ export default async function AdminEvents({ searchParams }: { searchParams: Prom
                 <p className="text-sm text-slate-500">{fmtDateTime(e.startsAt)} · {e.venue} · {e._count.rsvps}{e.capacity ? `/${e.capacity}` : ""} registered</p></div>
               <span className="badge">{e.status.toLowerCase()}</span></div>
             {e.status !== "CANCELLED" && <details className="mt-2"><summary className="cursor-pointer text-sm text-must-600">Edit</summary>{form(e)}</details>}
+            {(e.endsAt < new Date() || e.status === "CANCELLED") && (
+              <details className="mt-3 border-t border-slate-100 pt-3">
+                <summary className="cursor-pointer text-sm font-medium text-red-700">Delete past event</summary>
+                <p className="mt-2 text-xs text-slate-500">This permanently removes the event and its photos. Events with student registrations are protected and cannot be deleted.</p>
+                <form action={deleteEventAction} className="mt-2">
+                  <input type="hidden" name="id" value={e.id} />
+                  <button className="btn btn-danger btn-sm">Confirm delete event</button>
+                </form>
+              </details>
+            )}
           </div>))}
       </div>
     </>
