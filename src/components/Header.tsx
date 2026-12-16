@@ -3,6 +3,7 @@ import { getUser } from "@/lib/auth";
 import { logoutAction } from "@/actions/auth";
 import { isStaff } from "@/lib/permissions";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { MobileNavigation } from "@/components/MobileNavigation";
 
 const EMAIL = process.env.NEXT_PUBLIC_COUNCIL_EMAIL ?? "studentcouncil@example.com";
 const PHONE = process.env.NEXT_PUBLIC_COUNCIL_PHONE ?? "+265 000 000 000";
@@ -63,7 +64,14 @@ export async function Header() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <form action="/search" method="get" role="search" className="site-search-form hidden lg:flex">
+          <label className="sr-only" htmlFor="desktop-site-search">Search the website</label>
+          <span aria-hidden="true">⌕</span>
+          <input id="desktop-site-search" type="search" name="q" placeholder="Search the website..." />
+          <button type="submit" aria-label="Submit search">↗</button>
+        </form>
+
+        <div className="flex shrink-0 items-center gap-2">
           <ThemeToggle />
           {user ? (
             <>
@@ -79,21 +87,7 @@ export async function Header() {
         </div>
       </div>
 
-      {/* Mobile menu: pure HTML, no JavaScript required */}
-      <details className="menu-disclosure border-t border-black/5 lg:hidden">
-        <summary className="px-4 py-3">Menu</summary>
-        <nav className="grid gap-5 px-4 pb-6 pt-2" aria-label="Mobile">
-          {GROUPS.map((g) => (
-            <div key={g.label}>
-              <p className="px-1 text-xs font-semibold uppercase tracking-wide text-neutral-400">{g.label}</p>
-              <div className="mt-1 grid grid-cols-2 gap-1">
-                {g.items.map(([h, l]) => <a key={h} href={h} className="rounded-xl px-3 py-2.5 text-[14px] text-neutral-700 transition duration-200 hover:bg-must-50 hover:text-black">{l}</a>)}
-              </div>
-            </div>
-          ))}
-          {!user && <Link href="/login" className="rounded-xl px-3 py-2.5 text-[14px] text-neutral-700 transition duration-200 hover:bg-must-50 hover:text-black sm:hidden">Log in</Link>}
-        </nav>
-      </details>
+      <MobileNavigation groups={GROUPS} />
     </header>
   );
 }
