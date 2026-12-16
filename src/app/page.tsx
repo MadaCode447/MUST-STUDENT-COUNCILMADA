@@ -80,6 +80,13 @@ export default async function Home() {
         <div className="hull-feature-content"><p className="hull-kicker">LIFE AT MUST</p><h2>More than a place to study.</h2><p>Campus life is built by the people, ideas and experiences we share. Find your community and make every moment count.</p><Link href="/societies" className="hull-button hull-button-blue">Discover student life ↗</Link></div>
       </section>
 
+      <section className="hull-societies-feature">
+        <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-12 sm:px-6 md:grid-cols-[1fr_auto] lg:px-10 lg:py-16">
+          <div><p className="hull-societies-kicker">FIND YOUR COMMUNITY</p><h2>There’s a society for you.</h2><p>Meet people who share your interests, discover new passions and get involved in campus life. Explore the societies at MUST and find where you belong.</p></div>
+          <Link href="/societies" className="hull-societies-button">Explore all societies <span>↗</span></Link>
+        </div>
+      </section>
+
       <Section eyebrow="SAVE THE DATE" title="Events and activities" href="/events" linkText="See all events">
         <div className="hull-events">
           {events.length === 0 && <Empty>No upcoming events right now.</Empty>}
