@@ -49,7 +49,7 @@ export async function Header() {
               className="h-full w-full object-contain"
             />
           </span>
-          <span className="text-[15px] font-semibold leading-tight tracking-tight">MUST Student Council</span>
+          <span className="mobile-brand-name text-[15px] font-semibold leading-tight tracking-tight">MUST Student Council</span>
         </Link>
 
         {/* Desktop dropdowns: open on hover or keyboard focus, no JavaScript needed */}
