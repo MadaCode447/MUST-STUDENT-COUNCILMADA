@@ -7,12 +7,9 @@ const Section = ({ eyebrow, title, href, linkText, tone = "white", children }: {
   eyebrow?: string; title: string; href?: string; linkText?: string; tone?: "white" | "grey"; children: React.ReactNode;
 }) => (
   <section className={tone === "grey" ? "bg-must-50" : "bg-white"}>
-    <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-24">
-      <div className="mb-10 flex flex-wrap items-end justify-between gap-3 scroll-reveal">
-        <div>
-          {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-          <h2 className="section-title mt-2">{title}</h2>
-        </div>
+    <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-10 lg:py-24">
+      <div className="mb-9 flex flex-wrap items-end justify-between gap-3 scroll-reveal">
+        <div>{eyebrow && <p className="eyebrow">{eyebrow}</p>}<h2 className="section-title mt-2">{title}</h2></div>
         {href && <Link href={href} className="section-link">{linkText} <span aria-hidden="true">↗</span></Link>}
       </div>
       {children}
@@ -34,173 +31,82 @@ export default async function Home() {
 
   return (
     <>
-      {notices.length > 0 && (
-        <div className="notice-strip">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 sm:px-6">
-            <span className="notice-label">Latest notice</span>
-            {notices.map((n, i) => <span key={n.id}>{i > 0 && <span className="mx-2 opacity-40">·</span>}<Link href={`/news/${n.slug}`}>{n.title}</Link></span>)}
-          </div>
-        </div>
-      )}
+      {notices.length > 0 && <div className="notice-strip"><div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 sm:px-6 lg:px-10"><span className="notice-label">University notices</span>{notices.map((n, i) => <span key={n.id}>{i > 0 && <span className="mx-2 opacity-40">·</span>}<Link href={`/news/${n.slug}`}>{n.title}</Link></span>)}</div></div>}
 
-      {/* PayPal-inspired editorial hero, using the Council's existing campus image. */}
-      <section className="home-hero">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-16 sm:px-6 sm:pt-20 lg:grid-cols-[.92fr_1.08fr] lg:gap-10 lg:pb-24 lg:pt-24">
-          <div className="hero-copy scroll-reveal">
-            <p className="hero-kicker"><span className="hero-kicker-dot" /> THE OFFICIAL MUST STUDENT COUNCIL PLATFORM</p>
-            <h1 className="hero-title mt-6">Student life.<br /><span>Moving forward.</span></h1>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-600 sm:text-xl">
-              Your voice shapes our university. Stay informed, take part in decisions, discover opportunities and make your time at MUST count.
-            </p>
-            <div className="mt-9 flex flex-wrap gap-3">
-              <Link href={openElection ? `/elections/${openElection.id}` : "/elections"} className="btn hero-primary">{openElection ? "Cast your vote" : "Explore elections"} <span aria-hidden="true">↗</span></Link>
-              <Link href="/events" className="btn btn-ghost hero-secondary">Discover campus life</Link>
-            </div>
-            <div className="hero-proof mt-10">
-              <span className="hero-proof-mark">M</span>
-              <span><strong>One student community</strong><small>Connected, represented and heard.</small></span>
+      <section className="sydney-hero">
+        <div className="sydney-hero-image" role="img" aria-label="The Malawi University of Science and Technology campus" />
+        <div className="sydney-hero-shade" />
+        <div className="relative mx-auto flex min-h-[590px] max-w-7xl items-end px-4 pb-16 pt-24 sm:px-6 sm:pb-20 lg:min-h-[690px] lg:px-10">
+          <div className="sydney-hero-content scroll-reveal">
+            <p className="sydney-eyebrow"><span /> MALAWI UNIVERSITY OF SCIENCE AND TECHNOLOGY</p>
+            <h1>Welcome to <span>MUST</span><br />Student Council</h1>
+            <p className="sydney-hero-lede">Your voice. Your campus. Your future. We represent students, champion your interests and help build a university community where everyone can thrive.</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/feedback" className="sydney-button sydney-button-light">Explore student services <span>↗</span></Link>
+              <Link href="/leadership" className="sydney-button sydney-button-outline">Meet student leaders</Link>
             </div>
           </div>
-
-          <div className="hero-visual scroll-reveal">
-            <div className="hero-image-frame">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/images/campus/hero.jpg" alt="Students gathered at the pavilion on the MUST campus" fetchPriority="high" />
-              <div className="hero-image-shade" />
-              <div className="hero-image-top"><span className="live-dot" /> LIFE AT MUST</div>
-              <div className="hero-image-caption">
-                <span className="hero-caption-label">A campus. A community. A future.</span>
-                <strong>Make your mark.</strong>
-              </div>
-              <div className="hero-image-index">01 <span>/</span> 04</div>
-            </div>
-            <div className="hero-float-card hero-float-top"><span className="float-icon">✳</span><span><strong>Your voice matters</strong><small>Be part of the conversation</small></span></div>
-            <div className="hero-float-card hero-float-bottom"><span className="float-icon float-icon-light">↗</span><span><strong>Get involved</strong><small>Ideas become action here</small></span></div>
-          </div>
-        </div>
-        <div className="hero-bottom-line"><span>REPRESENTATION</span><span>·</span><span>COMMUNITY</span><span>·</span><span>OPPORTUNITY</span><span>·</span><span>PROGRESS</span></div>
-      </section>
-
-      {/* Quick routes */}
-      <section className="quick-section">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-3 px-4 py-8 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
-          {[
-            ["/elections", "01", "Have your say", "Vote and follow election updates", "↗"],
-            ["/events", "02", "Be part of it", "Find events happening on campus", "↗"],
-            ["/societies", "03", "Find your people", "Explore student societies", "↗"],
-            ["/feedback", "04", "Speak up", "Share feedback with your council", "↗"],
-          ].map(([href, number, title, description, arrow]) => (
-            <Link key={href} href={href} className="quick-link-card scroll-reveal">
-              <span className="quick-number">{number}</span>
-              <span className="quick-content"><strong>{title}</strong><small>{description}</small></span>
-              <span className="quick-arrow">{arrow}</span>
-            </Link>
-          ))}
+          <div className="sydney-hero-index"><span>01</span> / STUDENT COMMUNITY</div>
         </div>
       </section>
 
-      {/* Council purpose */}
-      <section className="bg-white">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:gap-20 lg:py-28">
-          <div className="scroll-reveal">
-            <p className="eyebrow">The Council is here for you</p>
-            <h2 className="section-title mt-3 max-w-xl">A stronger student experience starts with being heard.</h2>
-          </div>
-          <div className="scroll-reveal">
-            <p className="text-lg leading-relaxed text-slate-600">
-              The Student Council represents every student at MUST: advocating on academic and welfare issues, organising sports, social and cultural life, and keeping leadership open and accountable.
-            </p>
-            <Link href="/leadership" className="inline-flex items-center gap-3 font-semibold text-emerald-800 hover:text-emerald-600 mt-7">Meet your representatives <span>↗</span></Link>
-          </div>
+      <section className="sydney-intro" id="about">
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-16 sm:px-6 lg:grid-cols-[1.05fr_.95fr] lg:gap-20 lg:px-10 lg:py-24">
+          <div className="scroll-reveal"><p className="eyebrow">A university community</p><h2 className="sydney-display">A place to learn.<br /><em>A community to belong to.</em></h2></div>
+          <div className="scroll-reveal flex flex-col items-start justify-center"><p className="text-lg leading-relaxed text-slate-600">The MUST Student Council is the representative voice of students. We work to advance student welfare, strengthen campus life, encourage participation and connect students with the information and services they need.</p><Link href="/transparency" className="sydney-text-link mt-7">Discover the Council <span>↗</span></Link></div>
         </div>
       </section>
 
-      {/* Campus imagery */}
-      <section className="campus-section">
-        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-24">
-          <div className="mb-10 flex flex-wrap items-end justify-between gap-4 scroll-reveal">
-            <div><p className="eyebrow">Life at MUST</p><h2 className="section-title mt-2">More than a place to study.</h2></div>
-            <p className="max-w-sm text-slate-600">The people, ideas and moments that make our campus a community.</p>
-          </div>
-          <div className="campus-mosaic">
-            {[
-              ["dance", "MUST cultural dance troupe performing on stage", "mosaic-tall", "Culture, shared"],
-              ["drones", "Students presenting drone technology to visitors", "mosaic-wide", "Ideas in motion"],
-              ["auditorium", "Guests and students at a lecture hall event", "", "Together we learn"],
-              ["lobby", "Students in the library lobby", "", "Spaces to connect"],
-              ["stairs", "Group photo on the steps of a campus building", "mosaic-wide", "One community"],
-              ["src", "A student representative at an assembly", "", "Student voices"],
-            ].map(([file, alt, shape, caption]) => (
-              <figure key={file} className={`mosaic-item ${shape} scroll-reveal`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/images/campus/${file}.jpg`} alt={alt} loading="lazy" />
-                <figcaption>{caption}</figcaption>
-              </figure>
-            ))}
-          </div>
+      <section className="sydney-feature-links">
+        <div className="mx-auto grid max-w-7xl gap-0 px-4 sm:px-6 md:grid-cols-3 lg:px-10">
+          <Link href="/elections" className="sydney-feature-link"><span>01 / PARTICIPATE</span><strong>Have your say</strong><small>Take part in student elections and decisions.</small><b>↗</b></Link>
+          <Link href="/events" className="sydney-feature-link"><span>02 / CONNECT</span><strong>Campus life</strong><small>Find activities, gatherings and events.</small><b>↗</b></Link>
+          <Link href="/feedback" className="sydney-feature-link"><span>03 / BE HEARD</span><strong>Share your voice</strong><small>Raise an issue or share an idea with the Council.</small><b>↗</b></Link>
         </div>
       </section>
 
-      <Section tone="white" eyebrow="What's happening" title="Find your next moment" href="/events" linkText="View all events">
-        <div className="grid gap-5 md:grid-cols-3">
-          {events.length === 0 && <div className="md:col-span-3"><Empty>No upcoming events right now.</Empty></div>}
-          {events.map((e) => (
-            <Link key={e.id} href={`/events/${e.id}`} className="card editorial-card scroll-reveal">
-              <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">{fmtDateTime(e.startsAt)}</p>
-              <h3 className="mt-3 text-xl">{e.title}{e.isDemo && <DemoTag />}</h3>
-              <p className="mt-2 text-sm text-slate-500">{e.venue}</p>
-              <span className="card-arrow">↗</span>
-            </Link>
-          ))}
+      <Section tone="white" eyebrow="The latest" title="News, ideas and announcements" href="/news" linkText="View all news">
+        <div className="sydney-news-grid">
+          {news.length === 0 && <Empty>No announcements yet.</Empty>}
+          {news.map((n, i) => <Link key={n.id} href={`/news/${n.slug}`} className={`sydney-news-card ${i === 0 ? "sydney-news-featured" : ""}`}>
+            <div className="sydney-news-art"><span>{n.category.replace(/_/g, " ")}</span><b>{String(i + 1).padStart(2, "0")}</b></div>
+            <div className="sydney-news-copy"><p>{fmtDate(n.publishedAt!)}</p><h3>{n.title}</h3><span>Read story ↗</span></div>
+          </Link>)}
         </div>
       </Section>
 
-      <Section tone="grey" eyebrow="From your council" title="News and updates" href="/news" linkText="All announcements">
-        <div className="grid gap-5 md:grid-cols-3">
-          {news.length === 0 && <div className="md:col-span-3"><Empty>No announcements yet.</Empty></div>}
-          {news.map((n) => (
-            <Link key={n.id} href={`/news/${n.slug}`} className="card editorial-card scroll-reveal">
-              <span className="badge badge-accent">{n.category.toLowerCase()}</span>
-              <h3 className="mt-4 text-xl">{n.title}</h3>
-              <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-slate-600">{n.body}</p>
-              <p className="mt-5 text-xs text-slate-400">{fmtDate(n.publishedAt!)}</p>
-              <span className="card-arrow">↗</span>
-            </Link>
-          ))}
+      <section className="sydney-campus-band">
+        <div className="sydney-campus-photo"><img src="/images/campus/dance.jpg" alt="MUST students celebrating campus culture" loading="lazy" /></div>
+        <div className="sydney-campus-copy"><p className="eyebrow">Life at MUST</p><h2>Make your time here count.</h2><p>Discover the people, experiences and opportunities that make our campus more than a place to study.</p><Link href="/societies" className="sydney-text-link">Explore student life <span>↗</span></Link></div>
+      </section>
+
+      <Section tone="grey" eyebrow="What's on" title="Coming up on campus" href="/events" linkText="Explore all events">
+        <div className="sydney-event-list">
+          {events.length === 0 && <Empty>No upcoming events right now.</Empty>}
+          {events.map((e) => <Link key={e.id} href={`/events/${e.id}`} className="sydney-event-row"><div className="sydney-event-date"><strong>{new Date(e.startsAt).toLocaleDateString("en-GB", { day: "2-digit" })}</strong><span>{new Date(e.startsAt).toLocaleDateString("en-GB", { month: "short" })}</span></div><div className="min-w-0 flex-1"><p>{fmtDateTime(e.startsAt)} · {e.venue}</p><h3>{e.title}{e.isDemo && <DemoTag />}</h3></div><span className="sydney-event-arrow">↗</span></Link>)}
         </div>
       </Section>
 
-      {leaders.length > 0 && (
-        <Section tone="white" eyebrow="The people who represent you" title="Meet your council leaders" href="/leadership" linkText="Meet the full team">
-          <div className="grid grid-cols-2 gap-5 md:grid-cols-4">
-            {leaders.map((l) => (
-              <div key={l.id} className="card leader-card text-center scroll-reveal">
-                {l.photoUrl ? <img src={l.photoUrl} alt={l.name} className="mx-auto h-28 w-28 rounded-full object-cover" /> : <div className="mx-auto grid h-28 w-28 place-items-center rounded-full bg-emerald-50 text-3xl font-semibold text-emerald-800">{l.name[0]}</div>}
-                <h3 className="mt-4 text-lg">{l.name}</h3><p className="mt-1 text-sm text-slate-500">{l.position.title}</p>
-              </div>
-            ))}
-          </div>
-        </Section>
-      )}
+      {leaders.length > 0 && <Section tone="white" eyebrow="Your representatives" title="Meet the people who represent you" href="/leadership" linkText="Meet the full team">
+        <div className="sydney-leaders-grid">{leaders.map((l) => <Link key={l.id} href="/leadership" className="sydney-leader-card">{l.photoUrl ? <img src={l.photoUrl} alt={l.name} loading="lazy" /> : <div className="sydney-leader-placeholder">{l.name[0]}</div>}<div><h3>{l.name}</h3><p>{l.position.title}</p></div></Link>)}</div>
+      </Section>}
 
-      {campaigns.length > 0 && (
-        <Section tone="grey" eyebrow="Make an impact" title="Support a student initiative" href="/fundraising" linkText="Explore campaigns">
-          <div className="grid gap-5 md:grid-cols-2">
-            {campaigns.map((c, i) => {
-              const total = Number(raised[i]._sum.amount ?? 0);
-              return (
-                <Link key={c.id} href={`/fundraising/${c.slug}`} className="card editorial-card scroll-reveal">
-                  <h3 className="text-xl">{c.title}{c.isDemo && <DemoTag />}</h3>
-                  <p className="my-3 text-sm leading-relaxed text-slate-600">{c.objective}</p>
-                  <Progress value={total} max={Number(c.target)} />
-                  <p className="mt-2 text-sm"><b>{mwk(total)}</b> <span className="text-slate-500">of {mwk(Number(c.target))}</span></p>
-                  <span className="card-arrow">↗</span>
-                </Link>
-              );
-            })}
+      <section className="sydney-service-section">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-10 lg:py-24">
+          <div className="mb-10 max-w-2xl"><p className="eyebrow">Here to help</p><h2 className="section-title mt-2">Student services and support</h2><p className="mt-4 leading-relaxed text-slate-600">Find the right place to get support, connect with others and make your student experience better.</p></div>
+          <div className="sydney-services-grid">
+            <Link href="/lost-and-found" className="sydney-service-card service-lost"><span>01 / COMMUNITY SUPPORT</span><h3>Lost something?<br />Found something?</h3><p>Help reunite lost belongings with their owners through MUST Lost &amp; Found.</p><b>Visit Lost &amp; Found ↗</b></Link>
+            <Link href="/feedback" className="sydney-service-card"><span>02 / STUDENT VOICE</span><h3>Feedback &amp; welfare</h3><p>Share concerns, suggestions and matters that affect student life.</p><b>Get in touch ↗</b></Link>
+            <Link href="/documents" className="sydney-service-card"><span>03 / INFORMATION</span><h3>Student resources</h3><p>Access important documents, policies and Council information.</p><b>Browse resources ↗</b></Link>
           </div>
-        </Section>
-      )}
+        </div>
+      </section>
+
+      {campaigns.length > 0 && <Section tone="white" eyebrow="Student opportunities" title="Ideas worth supporting" href="/fundraising" linkText="Explore opportunities">
+        <div className="grid gap-5 md:grid-cols-2">{campaigns.map((c, i) => { const total = Number(raised[i]._sum.amount ?? 0); return <Link key={c.id} href={`/fundraising/${c.slug}`} className="card editorial-card"><h3 className="text-xl">{c.title}{c.isDemo && <DemoTag />}</h3><p className="my-3 text-sm leading-relaxed text-slate-600">{c.objective}</p><Progress value={total} max={Number(c.target)} /><p className="mt-2 text-sm"><b>{mwk(total)}</b> <span className="text-slate-500">of {mwk(Number(c.target))}</span></p></Link>; })}</div>
+      </Section>}
+
+      {openElection && <section className="sydney-election-cta"><div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 py-12 sm:px-6 md:flex-row md:items-center lg:px-10"><div><p>YOUR VOICE COUNTS</p><h2>Student elections are open.</h2><span>Take part and help shape the future of student representation.</span></div><Link href={`/elections/${openElection.id}`} className="sydney-button sydney-button-light">Vote now ↗</Link></div></section>}
     </>
   );
 }
