@@ -9,7 +9,7 @@ type Group = { label: string; items: Item[] };
 export function MobileNavigation({ groups }: { groups: Group[] }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="mobile-navigation lg:hidden">
+    <div className="mobile-navigation xl:hidden">
       <div className="mobile-nav-bar">
         <button type="button" className="mobile-menu-button" aria-expanded={open} aria-controls="mobile-navigation-panel" onClick={() => setOpen((value) => !value)}>
           <span className={"hamburger-icon " + (open ? "is-open" : "")} aria-hidden="true"><i /><i /><i /></span>
@@ -25,7 +25,12 @@ export function MobileNavigation({ groups }: { groups: Group[] }) {
             <input id="mobile-site-search" name="q" type="search" placeholder="Search news, events, services..." />
             <button type="submit">Search</button>
           </form>
-          <Link href="/" className="mobile-home-link" onClick={() => setOpen(false)}>Home <span>↗</span></Link>
+          <div className="sydney-mobile-primary">
+            {[
+              ["/", "Home"], ["/leadership", "Student Leadership"], ["/news", "News & Updates"],
+              ["/events", "Events"], ["/lost-and-found", "Lost & Found"], ["/feedback", "Contact Us"],
+            ].map(([href, label]) => <Link key={href} href={href} onClick={() => setOpen(false)}>{label}<span>↗</span></Link>)}
+          </div>
           <div className="mobile-nav-groups">
             {groups.map((group) => (
               <details className="mobile-nav-group" key={group.label}>
