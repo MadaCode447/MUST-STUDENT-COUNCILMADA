@@ -1174,3 +1174,155 @@ html[data-theme="dark"] .theme-toggle { background:var(--surface); color:var(--i
   .hero-image-frame,.hero-image-frame img { min-height:280px; }
   .hero-bottom-line { gap:.55rem; font-size:.56rem; letter-spacing:.12em; }
 }
+
+
+/* Sydney-inspired editorial university presentation */
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap");
+body { font-family:"DM Sans", "Ubuntu", ui-sans-serif, system-ui, sans-serif; }
+.site-header > .mx-auto { max-width:88rem; min-height:82px; padding-left:clamp(1rem,3vw,2.5rem); padding-right:clamp(1rem,3vw,2.5rem); }
+.sydney-desktop-nav { gap:clamp(.45rem,1vw,1.05rem); white-space:nowrap; }
+.sydney-nav-link { position:relative; color:var(--ink-soft); font-size:.77rem; font-weight:700; padding:.8rem 0; }
+.sydney-nav-link::after { content:""; position:absolute; left:0; right:0; bottom:.45rem; height:2px; background:var(--accent); transform:scaleX(0); transform-origin:left; transition:transform .25s ease; }
+.sydney-nav-link:hover { color:var(--accent); }
+.sydney-nav-link:hover::after { transform:scaleX(1); }
+.sydney-desktop-nav .dropdown-trigger { padding:.55rem .2rem; border-radius:0; font-size:.77rem; font-weight:700; }
+.sydney-desktop-nav .dropdown-trigger::after { width:.35rem; height:.35rem; }
+.sydney-desktop-nav .dropdown-menu { top:calc(100% + .15rem); min-width:220px; }
+.site-search-form { display:none !important; }
+@media (min-width:1536px) { .site-search-form { display:flex !important; } }
+.sydney-hero { position:relative; isolation:isolate; overflow:hidden; background:#102a43; color:#fff; }
+.sydney-hero-image { position:absolute; z-index:-2; inset:0; background-image:url("/images/campus/hero.jpg"); background-position:center 43%; background-size:cover; transform:scale(1.015); }
+.sydney-hero-shade { position:absolute; z-index:-1; inset:0; background:linear-gradient(90deg,rgba(5,24,39,.91) 0%,rgba(8,36,55,.77) 48%,rgba(8,36,55,.18) 100%),linear-gradient(0deg,rgba(5,24,39,.35),transparent 55%); }
+.sydney-hero-content { max-width:760px; padding:2.4rem 0; }
+.sydney-eyebrow { display:flex; align-items:center; gap:.7rem; color:#b8e6df; font-size:.72rem; font-weight:800; letter-spacing:.16em; }
+.sydney-eyebrow span { width:2rem; height:2px; background:#62cbbb; }
+.sydney-hero h1 { margin-top:1.6rem; color:white; font-family:"Playfair Display",Georgia,serif; font-size:clamp(3.3rem,7.3vw,6.6rem); font-weight:700; letter-spacing:-.055em; line-height:.99; }
+.sydney-hero h1 span { color:#8be0d2; }
+.sydney-hero-lede { margin-top:1.7rem; max-width:610px; color:#edf5f7; font-size:clamp(1rem,1.5vw,1.22rem); line-height:1.8; }
+.sydney-button { display:inline-flex; min-height:50px; align-items:center; justify-content:center; gap:.8rem; border-radius:2px; padding:.8rem 1.25rem; font-size:.88rem; font-weight:800; transition:background .2s ease,color .2s ease,transform .2s ease; }
+.sydney-button:hover { transform:translateY(-2px); }
+.sydney-button-light { background:#fff; color:#102a43; }
+.sydney-button-light:hover { background:#bce9e2; color:#102a43; }
+.sydney-button-outline { border:1px solid rgba(255,255,255,.72); color:#fff; background:rgba(255,255,255,.06); }
+.sydney-button-outline:hover { background:rgba(255,255,255,.16); }
+.sydney-hero-index { position:absolute; right:clamp(1rem,4vw,3rem); bottom:2.1rem; color:#d7e4e9; font-size:.65rem; font-weight:700; letter-spacing:.15em; }
+.sydney-hero-index span { color:#8be0d2; font-size:1.1rem; }
+.sydney-intro { background:#fff; }
+.sydney-display { color:#102a43; font-family:"Playfair Display",Georgia,serif; font-size:clamp(2.2rem,4vw,4rem); font-weight:700; line-height:1.13; letter-spacing:-.04em; }
+.sydney-display em { color:#087e8b; font-weight:600; }
+.sydney-text-link { display:inline-flex; align-items:center; gap:.7rem; color:#087e8b; font-size:.9rem; font-weight:800; }
+.sydney-text-link:hover { color:#055c65; }
+.sydney-feature-links { background:#102a43; color:#fff; }
+.sydney-feature-link { position:relative; display:flex; min-height:190px; flex-direction:column; align-items:flex-start; justify-content:center; border-right:1px solid rgba(255,255,255,.16); padding:2rem 2rem 2rem 0; transition:background .25s ease; }
+.sydney-feature-link:not(:first-child) { padding-left:2rem; }
+.sydney-feature-link:last-child { border-right:0; }
+.sydney-feature-link > span { color:#8be0d2; font-size:.68rem; font-weight:800; letter-spacing:.12em; }
+.sydney-feature-link strong { margin-top:.8rem; color:#fff; font-family:"Playfair Display",Georgia,serif; font-size:1.8rem; }
+.sydney-feature-link small { margin-top:.4rem; max-width:260px; color:#c7d7e0; font-size:.87rem; line-height:1.55; }
+.sydney-feature-link b { position:absolute; right:1.5rem; top:2.2rem; color:#8be0d2; font-size:1.2rem; }
+.sydney-feature-link:hover strong { color:#8be0d2; }
+.sydney-news-grid { display:grid; grid-template-columns:1.35fr 1fr 1fr; gap:1.25rem; }
+.sydney-news-card { display:flex; min-width:0; flex-direction:column; border:1px solid #d9e2ec; background:#fff; color:#102a43; transition:transform .25s ease,box-shadow .25s ease; }
+.sydney-news-card:hover { transform:translateY(-4px); box-shadow:0 16px 34px rgba(16,42,67,.12); }
+.sydney-news-art { position:relative; display:flex; min-height:155px; align-items:flex-end; overflow:hidden; padding:1.1rem; background:linear-gradient(135deg,#dcece9,#b9d8d8 55%,#8db9bd); }
+.sydney-news-card:nth-child(2) .sydney-news-art { background:linear-gradient(135deg,#e7e1d4,#c7d2d0 55%,#a8c7c4); }
+.sydney-news-card:nth-child(3) .sydney-news-art { background:linear-gradient(135deg,#dce4ec,#aebfcf 55%,#8ba8b6); }
+.sydney-news-art span { position:relative; z-index:1; background:#fff; color:#087e8b; padding:.4rem .6rem; font-size:.64rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+.sydney-news-art b { position:absolute; right:1rem; top:.35rem; color:rgba(16,42,67,.16); font-family:"Playfair Display",serif; font-size:5rem; }
+.sydney-news-copy { padding:1.4rem; }
+.sydney-news-copy > p { color:#718397; font-size:.72rem; }
+.sydney-news-copy h3 { margin-top:.65rem; color:#102a43; font-family:"Playfair Display",Georgia,serif; font-size:1.35rem; line-height:1.3; }
+.sydney-news-copy > span { display:inline-block; margin-top:1.2rem; color:#087e8b; font-size:.78rem; font-weight:800; }
+.sydney-news-featured .sydney-news-art { min-height:220px; }
+.sydney-news-featured .sydney-news-copy h3 { font-size:1.8rem; }
+.sydney-campus-band { display:grid; grid-template-columns:1.05fr .95fr; min-height:450px; background:#e8eef4; }
+.sydney-campus-photo { min-height:350px; overflow:hidden; }
+.sydney-campus-photo img { width:100%; height:100%; min-height:450px; object-fit:cover; }
+.sydney-campus-copy { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; padding:clamp(2rem,6vw,6rem); }
+.sydney-campus-copy h2 { margin-top:1rem; color:#102a43; font-family:"Playfair Display",Georgia,serif; font-size:clamp(2.3rem,4vw,4.2rem); line-height:1.08; }
+.sydney-campus-copy > p:not(.eyebrow) { max-width:430px; margin-top:1.2rem; color:#536b7e; line-height:1.8; }
+.sydney-event-list { border-top:1px solid #d4dfe8; }
+.sydney-event-row { display:flex; align-items:center; gap:1.5rem; border-bottom:1px solid #d4dfe8; padding:1.35rem .3rem; color:#102a43; transition:padding .2s ease,background .2s ease; }
+.sydney-event-row:hover { padding-left:.9rem; background:rgba(255,255,255,.65); }
+.sydney-event-date { display:flex; width:66px; flex-shrink:0; flex-direction:column; align-items:center; border-right:1px solid #c8d5df; padding-right:1.1rem; }
+.sydney-event-date strong { font-family:"Playfair Display",serif; font-size:2rem; line-height:1; }
+.sydney-event-date span { margin-top:.3rem; color:#087e8b; font-size:.72rem; font-weight:800; text-transform:uppercase; }
+.sydney-event-row > div:nth-child(2) > p { color:#718397; font-size:.76rem; }
+.sydney-event-row h3 { margin-top:.3rem; color:#102a43; font-family:"Playfair Display",Georgia,serif; font-size:1.35rem; }
+.sydney-event-arrow { color:#087e8b; font-size:1.35rem; }
+.sydney-leaders-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1.2rem; }
+.sydney-leader-card { overflow:hidden; border:1px solid #d9e2ec; background:#fff; color:#102a43; transition:transform .25s ease,box-shadow .25s ease; }
+.sydney-leader-card:hover { transform:translateY(-4px); box-shadow:0 16px 32px rgba(16,42,67,.1); }
+.sydney-leader-card img,.sydney-leader-placeholder { width:100%; height:245px; object-fit:cover; background:#dcece9; }
+.sydney-leader-placeholder { display:grid; place-items:center; color:#087e8b; font-family:"Playfair Display",serif; font-size:4rem; }
+.sydney-leader-card > div:last-child { padding:1.1rem; }
+.sydney-leader-card h3 { color:#102a43; font-family:"Playfair Display",Georgia,serif; font-size:1.2rem; }
+.sydney-leader-card p { margin-top:.3rem; color:#718397; font-size:.8rem; }
+.sydney-service-section { background:#e8eef4; }
+.sydney-services-grid { display:grid; grid-template-columns:1.25fr 1fr 1fr; gap:1rem; }
+.sydney-service-card { display:flex; min-height:280px; flex-direction:column; align-items:flex-start; padding:1.7rem; background:#fff; border:1px solid #d8e2e9; color:#102a43; transition:transform .25s ease,box-shadow .25s ease; }
+.sydney-service-card:hover { transform:translateY(-4px); box-shadow:0 16px 32px rgba(16,42,67,.1); }
+.sydney-service-card > span { color:#087e8b; font-size:.67rem; font-weight:800; letter-spacing:.1em; }
+.sydney-service-card h3 { margin-top:1.5rem; color:#102a43; font-family:"Playfair Display",Georgia,serif; font-size:1.8rem; line-height:1.18; }
+.sydney-service-card p { margin-top:.8rem; color:#63788a; font-size:.87rem; line-height:1.7; }
+.sydney-service-card b { margin-top:auto; padding-top:1.4rem; color:#087e8b; font-size:.8rem; }
+.service-lost { background:#102a43; color:#fff; }
+.service-lost h3,.service-lost p { color:#fff; }
+.service-lost p { opacity:.78; }
+.service-lost > span,.service-lost b { color:#8be0d2; }
+.sydney-election-cta { background:#087e8b; color:#fff; }
+.sydney-election-cta p { color:#b8e6df; font-size:.7rem; font-weight:800; letter-spacing:.14em; }
+.sydney-election-cta h2 { margin-top:.5rem; color:#fff; font-family:"Playfair Display",Georgia,serif; font-size:clamp(2rem,4vw,3.5rem); }
+.sydney-election-cta span { display:block; margin-top:.4rem; color:#e0f2f1; }
+html[data-theme="dark"] .sydney-intro,html[data-theme="dark"] .sydney-news-card,html[data-theme="dark"] .sydney-leader-card,html[data-theme="dark"] .sydney-service-card:not(.service-lost) { background:var(--surface); color:var(--ink); border-color:var(--line); }
+html[data-theme="dark"] .sydney-display,html[data-theme="dark"] .sydney-campus-copy h2,html[data-theme="dark"] .sydney-news-copy h3,html[data-theme="dark"] .sydney-leader-card h3,html[data-theme="dark"] .sydney-service-card h3 { color:var(--ink); }
+html[data-theme="dark"] .sydney-display em,html[data-theme="dark"] .sydney-text-link,html[data-theme="dark"] .sydney-news-copy > span,html[data-theme="dark"] .sydney-service-card b { color:#70d6c4; }
+html[data-theme="dark"] .sydney-campus-band,html[data-theme="dark"] .sydney-service-section { background:#102536; }
+html[data-theme="dark"] .sydney-campus-copy > p:not(.eyebrow),html[data-theme="dark"] .sydney-news-copy > p,html[data-theme="dark"] .sydney-leader-card p,html[data-theme="dark"] .sydney-service-card p { color:#b6c7d3; }
+html[data-theme="dark"] .sydney-event-row { color:var(--ink); border-color:var(--line); }
+html[data-theme="dark"] .sydney-event-row h3 { color:var(--ink); }
+html[data-theme="dark"] .sydney-event-row:hover { background:var(--panel); }
+html[data-theme="dark"] .sydney-event-row > div:nth-child(2) > p { color:#b6c7d3; }
+.sydney-mobile-primary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.4rem; padding:.5rem 0 1rem; border-bottom:1px solid var(--line); }
+.sydney-mobile-primary a { display:flex; min-height:44px; align-items:center; justify-content:space-between; gap:.4rem; border:1px solid var(--line); background:var(--surface); padding:.65rem .75rem; color:var(--ink); font-size:.82rem; font-weight:700; }
+.sydney-mobile-primary a span { color:var(--accent); }
+@media (min-width:1280px) and (max-width:1535px) { .sydney-desktop-nav { gap:.55rem; } .sydney-nav-link,.sydney-desktop-nav .dropdown-trigger { font-size:.7rem; } }
+@media (max-width:1279px) { .sydney-desktop-nav { display:none !important; } .site-header > .mx-auto { min-height:70px; } }
+@media (max-width:900px) {
+  .sydney-news-grid { grid-template-columns:1fr 1fr; }
+  .sydney-news-featured { grid-column:span 2; }
+  .sydney-campus-band { grid-template-columns:1fr; }
+  .sydney-campus-photo img { min-height:320px; max-height:420px; }
+  .sydney-leaders-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .sydney-services-grid { grid-template-columns:1fr 1fr; }
+  .service-lost { grid-column:span 2; }
+}
+@media (max-width:640px) {
+  .sydney-hero .max-w-7xl { min-height:590px; }
+  .sydney-hero-shade { background:linear-gradient(90deg,rgba(5,24,39,.88),rgba(5,24,39,.48)),linear-gradient(0deg,rgba(5,24,39,.5),transparent); }
+  .sydney-hero-content { padding:1rem 0 2.5rem; }
+  .sydney-hero h1 { font-size:clamp(3rem,14vw,4.6rem); }
+  .sydney-hero-lede { font-size:1rem; }
+  .sydney-hero-index { bottom:1rem; font-size:.55rem; }
+  .sydney-feature-links .max-w-7xl { padding-top:0; padding-bottom:0; }
+  .sydney-feature-link,.sydney-feature-link:not(:first-child) { min-height:150px; border-right:0; border-bottom:1px solid rgba(255,255,255,.16); padding:1.5rem .2rem; }
+  .sydney-news-grid { grid-template-columns:1fr; }
+  .sydney-news-featured { grid-column:auto; }
+  .sydney-news-art,.sydney-news-featured .sydney-news-art { min-height:150px; }
+  .sydney-campus-photo img { min-height:270px; }
+  .sydney-event-row { gap:.8rem; }
+  .sydney-event-date { width:54px; padding-right:.7rem; }
+  .sydney-event-date strong { font-size:1.6rem; }
+  .sydney-event-row h3 { font-size:1.08rem; }
+  .sydney-leaders-grid { gap:.65rem; }
+  .sydney-leader-card img,.sydney-leader-placeholder { height:180px; }
+  .sydney-leader-card > div:last-child { padding:.8rem; }
+  .sydney-leader-card h3 { font-size:1rem; }
+  .sydney-services-grid { grid-template-columns:1fr; }
+  .service-lost { grid-column:auto; }
+  .sydney-service-card { min-height:230px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; }
+  *,*::before,*::after { transition-duration:.01ms !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; }
+}
