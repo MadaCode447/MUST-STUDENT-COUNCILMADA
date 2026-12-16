@@ -57,6 +57,7 @@ export async function Header() {
           <Link href="/leadership" className="hull-nav-link">Student Leadership</Link>
           <Link href="/news" className="hull-nav-link">News &amp; Updates</Link>
           <Link href="/events" className="hull-nav-link">Events</Link>
+          <Link href="/societies" className="hull-nav-link hull-societies-nav">Societies</Link>
           <div className="dropdown"><button type="button" className="dropdown-trigger">Student Services</button><div className="dropdown-menu">{GROUPS[1].items.map(([h,l])=><Link key={h} href={h} className="dropdown-link">{l}</Link>)}</div></div>
           <Link href="/lost-and-found" className="hull-nav-link">Lost &amp; Found</Link>
           <Link href="/feedback" className="hull-nav-link">Contact Us</Link>

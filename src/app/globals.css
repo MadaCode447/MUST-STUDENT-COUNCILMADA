@@ -1482,3 +1482,15 @@ html[data-theme="dark"] .hull-event-row:hover { background:var(--panel); }
 .hull-desktop-nav .dropdown-menu { top:calc(100% + .2rem); border-top:4px solid #d7e600; border-radius:0; }
 @media (max-width:1279px) { .hull-desktop-nav { display:none !important; } }
 @media (min-width:1280px) and (max-width:1535px) { .hull-desktop-nav { gap:.5rem; } .hull-nav-link,.hull-desktop-nav .dropdown-trigger { font-size:.67rem; } }
+
+/* Make Societies a first-class destination across the site */
+.hull-societies-nav { color:#005EB8; font-weight:1000; }
+.hull-societies-nav::before { content:""; position:absolute; inset:.25rem -.5rem; z-index:-1; background:#eaf2ff; }
+.hull-societies-feature { background:#d7e600; color:#061b49; }
+.hull-societies-kicker { color:#005EB8; font-size:.7rem; font-weight:1000; letter-spacing:.16em; }
+.hull-societies-feature h2 { margin-top:.45rem; color:#061b49; font-family:"Fjalla One","Arial Narrow",sans-serif; font-size:clamp(2.4rem,5vw,4.3rem); line-height:1.04; text-transform:uppercase; }
+.hull-societies-feature p:not(.hull-societies-kicker) { max-width:720px; margin-top:.7rem; color:#203c62; font-size:1rem; line-height:1.7; }
+.hull-societies-button { display:inline-flex; min-height:54px; align-items:center; justify-content:center; gap:1rem; padding:.9rem 1.4rem; background:#061b49; color:#fff; font-size:.86rem; font-weight:900; white-space:nowrap; transition:background .2s ease,transform .2s ease; }
+.hull-societies-button:hover { transform:translateY(-3px); background:#005EB8; color:#fff; }
+.hull-mobile-primary a[href="/societies"] { background:#005EB8; border-color:#005EB8; color:#fff; }
+.hull-mobile-primary a[href="/societies"] span { color:#d7e600; }
