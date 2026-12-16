@@ -85,7 +85,7 @@ export async function Header() {
             <div key={g.label}>
               <p className="px-1 text-xs font-semibold uppercase tracking-wide text-neutral-400">{g.label}</p>
               <div className="mt-1 grid grid-cols-2 gap-1">
-                {g.items.map(([h, l]) => <Link key={h} href={h} className="rounded-xl px-3 py-2.5 text-[14px] text-neutral-700 transition duration-200 hover:bg-must-50 hover:text-black">{l}</Link>)}
+                {g.items.map(([h, l]) => <Link key={h} href={h} onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); }} className="rounded-xl px-3 py-2.5 text-[14px] text-neutral-700 transition duration-200 hover:bg-must-50 hover:text-black">{l}</Link>)}
               </div>
             </div>
           ))}
