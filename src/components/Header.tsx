@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getUser } from "@/lib/auth";
 import { logoutAction } from "@/actions/auth";
 import { isStaff } from "@/lib/permissions";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 const EMAIL = process.env.NEXT_PUBLIC_COUNCIL_EMAIL ?? "studentcouncil@example.com";
 const PHONE = process.env.NEXT_PUBLIC_COUNCIL_PHONE ?? "+265 000 000 000";
@@ -63,6 +64,7 @@ export async function Header() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <ThemeToggle />
           {user ? (
             <>
               <Link className="btn btn-sm" href={isStaff(user.role) ? "/admin" : "/dashboard"}>{isStaff(user.role) ? "Admin" : "Dashboard"}</Link>
