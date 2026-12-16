@@ -1469,3 +1469,16 @@ html[data-theme="dark"] .hull-event-row:hover { background:var(--panel); }
   .hull-service-featured { grid-column:auto; }
 }
 @media (prefers-reduced-motion:reduce) { .hull-button,.hull-news-card,.hull-action-tile,.hull-service,.hull-leader { transition:none !important; } }
+
+.hull-topbar { background:#061b49; color:#e5efff; }
+.hull-topbar a:hover { color:#d7e600; }
+.hull-mainbar { background:#fff; }
+.hull-desktop-nav { gap:clamp(.45rem,1vw,1.1rem); white-space:nowrap; }
+.hull-nav-link { position:relative; padding:.7rem 0; color:#061b49; font-size:.74rem; font-weight:900; }
+.hull-nav-link::after { content:""; position:absolute; left:0; right:0; bottom:.35rem; height:3px; background:#d7e600; transform:scaleX(0); transform-origin:left; transition:transform .2s ease; }
+.hull-nav-link:hover { color:#005EB8; }
+.hull-nav-link:hover::after { transform:scaleX(1); }
+.hull-desktop-nav .dropdown-trigger { border-radius:0; padding:.5rem .25rem; color:#061b49; font-size:.74rem; font-weight:900; }
+.hull-desktop-nav .dropdown-menu { top:calc(100% + .2rem); border-top:4px solid #d7e600; border-radius:0; }
+@media (max-width:1279px) { .hull-desktop-nav { display:none !important; } }
+@media (min-width:1280px) and (max-width:1535px) { .hull-desktop-nav { gap:.5rem; } .hull-nav-link,.hull-desktop-nav .dropdown-trigger { font-size:.67rem; } }
