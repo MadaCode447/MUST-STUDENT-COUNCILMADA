@@ -9,7 +9,7 @@ type Group = { label: string; items: Item[] };
 export function MobileNavigation({ groups }: { groups: Group[] }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="mobile-navigation lg:hidden">
+    <div className="mobile-navigation xl:hidden">
       <div className="mobile-nav-bar">
         <button type="button" className="mobile-menu-button" aria-expanded={open} aria-controls="mobile-navigation-panel" onClick={() => setOpen((value) => !value)}>
           <span className={"hamburger-icon " + (open ? "is-open" : "")} aria-hidden="true"><i /><i /><i /></span>
