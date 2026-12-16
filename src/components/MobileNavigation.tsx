@@ -25,7 +25,7 @@ export function MobileNavigation({ groups }: { groups: Group[] }) {
             <input id="mobile-site-search" name="q" type="search" placeholder="Search news, events, services..." />
             <button type="submit">Search</button>
           </form>
-          <div className="sydney-mobile-primary">
+          <div className="hull-mobile-primary">
             {[
               ["/", "Home"], ["/leadership", "Student Leadership"], ["/news", "News & Updates"],
               ["/events", "Events"], ["/lost-and-found", "Lost & Found"], ["/feedback", "Contact Us"],
