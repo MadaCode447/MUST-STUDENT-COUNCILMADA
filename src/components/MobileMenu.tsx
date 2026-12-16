@@ -72,6 +72,7 @@ export function MobileMenu({
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close navigation menu"
+              tabIndex={open ? 0 : -1}
               className="grid h-10 w-10 place-items-center rounded-full text-[#145c36] transition hover:bg-[#e4f5e9]"
             >
               <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
