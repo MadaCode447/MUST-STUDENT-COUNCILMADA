@@ -273,6 +273,7 @@ model Election {
   description String   @default("")
   opensAt     DateTime
   closesAt    DateTime
+  archivedAt  DateTime?
   isPublished Boolean  @default(false)
   isDemo      Boolean  @default(false)
   guidelinesUrl String?
