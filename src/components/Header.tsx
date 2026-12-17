@@ -5,8 +5,8 @@ import { isStaff } from "@/lib/permissions";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { MobileNavigation } from "@/components/MobileNavigation";
 
-const EMAIL = process.env.NEXT_PUBLIC_COUNCIL_EMAIL ?? "studentcouncil@example.com";
-const PHONE = process.env.NEXT_PUBLIC_COUNCIL_PHONE ?? "+265 000 000 000";
+const EMAIL = "studentcouncil@must.ac.mw";
+const PHONE = "+265998 657 432";
 
 type Item = [href: string, label: string];
 type Group = { label: string; items: Item[] };
