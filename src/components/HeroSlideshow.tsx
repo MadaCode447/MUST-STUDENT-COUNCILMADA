@@ -3,10 +3,26 @@
 import { useEffect, useState } from "react";
 
 const slides = [
-  { src: "https://www.must.ac.mw/storage/457/must_uploads_20250205164146.png", alt: "MUST students working together during a study session", label: "Learning together" },
-  { src: "https://www.must.ac.mw/storage/645/must_uploads_20260108100744.png", alt: "MUST student leaders gathered for a leadership meeting", label: "Student leadership" },
-  { src: "https://www.must.ac.mw/storage/702/must_uploads_20260316150410.png", alt: "Students visiting MUST gathered on the campus steps", label: "Life on campus" },
-  { src: "https://www.must.ac.mw/storage/976/must_uploads_20261216114317.png", alt: "Students presenting an innovation at a MUST science and technology workshop", label: "Innovation in action" },
+  {
+    src: "https://www.must.ac.mw/storage/52/must_uploads_20231109104414.png",
+    alt: "MUST academic buildings and central campus walkway",
+    label: "The MUST campus",
+  },
+  {
+    src: "https://www.must.ac.mw/storage/142/must_uploads_20240216101631.png",
+    alt: "MUST academic building illuminated at night",
+    label: "Campus architecture",
+  },
+  {
+    src: "https://www.must.ac.mw/imgs/hostel/hostel-bg.png",
+    alt: "MUST student hostel building",
+    label: "Student residences",
+  },
+  {
+    src: "https://library.must.ac.mw/_next/image?q=75&url=%2Fmust-library.JPG&w=1080",
+    alt: "MUST library exterior and entrance courtyard",
+    label: "The MUST library",
+  },
 ];
 
 export function HeroSlideshow() {
@@ -26,7 +42,7 @@ export function HeroSlideshow() {
     <div
       className="hull-hero-photo"
       role="region"
-      aria-label="MUST campus and student life photo slideshow"
+      aria-label="MUST campus buildings photo slideshow"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -55,7 +71,7 @@ export function HeroSlideshow() {
         <button type="button" onClick={next} aria-label="Next campus photo">›</button>
       </div>
       <a className="hull-hero-photo-credit" href="https://www.must.ac.mw/" target="_blank" rel="noreferrer">
-        Photos: MUST official website
+        Campus photos: MUST official website
       </a>
     </div>
   );
