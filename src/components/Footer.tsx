@@ -1,9 +1,9 @@
 import Link from "next/link";
 
-// TODO(admin): replace placeholders with the Council's real contact details and social links.
+// Official MUST Student Council contact details.
 const CONTACT = {
-  email: process.env.NEXT_PUBLIC_COUNCIL_EMAIL ?? "studentcouncil@example.com",
-  phone: process.env.NEXT_PUBLIC_COUNCIL_PHONE ?? "+265 000 000 000",
+  email: "studentcouncil@must.ac.mw",
+  phone: "+265998 657 432",
   address: "Malawi University of Science and Technology, Thyolo, Malawi",
 };
 
@@ -31,7 +31,7 @@ export function Footer() {
           <div className="mt-3 space-y-2 leading-relaxed">
             <p>{CONTACT.address}</p>
             <p><a href={`mailto:${CONTACT.email}`} className={linkClass}>{CONTACT.email}</a></p>
-            <p>{CONTACT.phone}</p>
+            <p><a href={`tel:${CONTACT.phone.replace(/\s/g, "")}`} className={linkClass}>{CONTACT.phone}</a></p>
           </div>
           {/* TODO(admin): add Facebook / WhatsApp / X links here */}
         </div>
