@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-// TODO(admin): replace placeholders with the Council's real contact details and social links.
+// Official MUST Student Council contact details.
 const CONTACT = {
   email: "studentcouncil@must.ac.mw",
   phone: "+265998 657 432",
@@ -31,7 +31,7 @@ export function Footer() {
           <div className="mt-3 space-y-2 leading-relaxed">
             <p>{CONTACT.address}</p>
             <p><a href={`mailto:${CONTACT.email}`} className={linkClass}>{CONTACT.email}</a></p>
-            <p><a href={`tel:${CONTACT.phone.replace(/\\s/g, "")}`} className={linkClass}>{CONTACT.phone}</a></p>
+            <p><a href={`tel:${CONTACT.phone.replace(/\s/g, "")}`} className={linkClass}>{CONTACT.phone}</a></p>
           </div>
           {/* TODO(admin): add Facebook / WhatsApp / X links here */}
         </div>
