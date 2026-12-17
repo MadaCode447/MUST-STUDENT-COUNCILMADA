@@ -2,6 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { DemoTag, Empty, Progress } from "@/components/ui";
 import { fmtDate, fmtDateTime, mwk } from "@/lib/utils";
+import { HeroSlideshow } from "@/components/HeroSlideshow";
 
 const Section = ({ eyebrow, title, href, linkText, children }: {
   eyebrow?: string; title: string; href?: string; linkText?: string; children: React.ReactNode;
@@ -34,7 +35,7 @@ export default async function Home() {
       {notices.length > 0 && <div className="hull-notice"><div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 sm:px-6 lg:px-10"><strong>IMPORTANT</strong>{notices.map((n) => <Link key={n.id} href={`/news/${n.slug}`}>{n.title} ↗</Link>)}</div></div>}
 
       <section className="hull-hero">
-        <div className="hull-hero-photo" role="img" aria-label="Malawi University of Science and Technology campus" />
+        <HeroSlideshow />
         <div className="hull-hero-overlay" />
         <div className="relative mx-auto flex min-h-[590px] max-w-7xl items-end px-4 pb-16 pt-24 sm:px-6 lg:min-h-[700px] lg:px-10 lg:pb-24">
           <div className="hull-hero-copy">
