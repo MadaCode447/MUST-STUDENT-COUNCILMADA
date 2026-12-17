@@ -19,11 +19,6 @@ const slides = [
     alt: "MUST library building and front courtyard",
     label: "The MUST library",
   },
-  {
-    src: "https://zodiakmalawi.com/images/Climate/AMNUST-08-11-2025.jpg",
-    alt: "MUST's multi-storey academic building and landscaped campus grounds",
-    label: "Academic architecture",
-  },
 ];
 
 export function HeroSlideshow() {
