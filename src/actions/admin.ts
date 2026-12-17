@@ -221,23 +221,32 @@ export async function recordManualDonationAction(fd: FormData) {
 
 // ───────────── Elections ─────────────
 
-/** Only an unpublished, not-yet-opened election with no voting data may be deleted. */
-export async function deleteElectionAction(fd: FormData) {
+/** Archive only completed elections. This hides them from students without deleting any records. */
+export async function archiveElectionAction(fd: FormData) {
   const u = await requirePermission("elections.manage");
   const id = s(fd, "id");
   const e = await db.election.findUniqueOrThrow({ where: { id } });
-  if (e.isPublished || e.opensAt <= new Date())
-    go("/admin/elections", { error: "Published or past elections are retained for transparency and audit purposes." });
-  const [votes, ballots] = await Promise.all([
-    db.voteRecord.count({ where: { electionPosition: { electionId: id } } }),
-    db.ballot.count({ where: { electionPosition: { electionId: id } } }),
-  ]);
-  if (votes > 0 || ballots > 0)
-    go("/admin/elections", { error: "This election contains voting records and cannot be deleted." });
-  await db.election.delete({ where: { id } });
-  await audit(u.id, "ELECTION_DELETED", "Election", id);
+  if (e.closesAt > new Date())
+    go("/admin/elections", { error: "Only elections whose closing time has passed can be archived." });
+  if (e.archivedAt)
+    go("/admin/elections", { error: "This election is already archived." });
+  await db.election.update({ where: { id }, data: { archivedAt: new Date() } });
+  await audit(u.id, "ELECTION_ARCHIVED", "Election", id);
   revalidatePath("/elections"); revalidatePath("/admin/elections");
-  go("/admin/elections", { ok: "Unpublished draft election deleted." });
+  go("/admin/elections", { ok: "Election archived. All candidates, votes and results have been preserved." });
+}
+
+/** Restore an archived election to the normal admin and public lists. */
+export async function restoreElectionAction(fd: FormData) {
+  const u = await requirePermission("elections.manage");
+  const id = s(fd, "id");
+  const e = await db.election.findUniqueOrThrow({ where: { id } });
+  if (!e.archivedAt)
+    go("/admin/elections", { error: "This election is not archived." });
+  await db.election.update({ where: { id }, data: { archivedAt: null } });
+  await audit(u.id, "ELECTION_RESTORED", "Election", id);
+  revalidatePath("/elections"); revalidatePath("/admin/elections");
+  go("/admin/elections", { ok: "Election restored." });
 }
 
 export async function saveElectionAction(fd: FormData) {
@@ -249,6 +258,7 @@ export async function saveElectionAction(fd: FormData) {
   const id = opt(fd, "id");
   if (id) {
     const e = await db.election.findUniqueOrThrow({ where: { id } });
+    if (e.archivedAt) go(`/admin/elections/${id}`, { error: "Archived elections are read-only. Restore the election before editing." });
     // Once voting has started the rules are frozen: no moving dates or unpublishing.
     if (new Date() >= e.opensAt && e.isPublished) go(`/admin/elections/${id}`, { error: "Voting has started: the election can no longer be edited." });
   }
@@ -260,6 +270,7 @@ export async function saveElectionAction(fd: FormData) {
 
 async function assertEditable(electionId: string) {
   const e = await db.election.findUniqueOrThrow({ where: { id: electionId } });
+  if (e.archivedAt) go(`/admin/elections/${electionId}`, { error: "Archived elections are read-only. Restore the election before editing." });
   if (e.isPublished && new Date() >= e.opensAt) go(`/admin/elections/${electionId}`, { error: "Voting has started: ballot is frozen." });
 }
 

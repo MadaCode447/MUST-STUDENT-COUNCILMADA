@@ -7,7 +7,7 @@ import { fmtDateTime } from "@/lib/utils";
 export const metadata = { title: "Elections" };
 
 export default async function Elections() {
-  const list = await db.election.findMany({ where: { isPublished: true }, orderBy: { opensAt: "desc" } });
+  const list = await db.election.findMany({ where: { isPublished: true, archivedAt: null }, orderBy: { opensAt: "desc" } });
   const label = { UPCOMING: "Opens soon", OPEN: "Voting open", CLOSED: "Closed", DRAFT: "" } as const;
   return (
     <>
