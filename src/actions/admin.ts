@@ -258,6 +258,7 @@ export async function saveElectionAction(fd: FormData) {
   const id = opt(fd, "id");
   if (id) {
     const e = await db.election.findUniqueOrThrow({ where: { id } });
+    if (e.archivedAt) go(`/admin/elections/${id}`, { error: "Archived elections are read-only. Restore the election before editing." });
     // Once voting has started the rules are frozen: no moving dates or unpublishing.
     if (new Date() >= e.opensAt && e.isPublished) go(`/admin/elections/${id}`, { error: "Voting has started: the election can no longer be edited." });
   }
@@ -269,6 +270,7 @@ export async function saveElectionAction(fd: FormData) {
 
 async function assertEditable(electionId: string) {
   const e = await db.election.findUniqueOrThrow({ where: { id: electionId } });
+  if (e.archivedAt) go(`/admin/elections/${electionId}`, { error: "Archived elections are read-only. Restore the election before editing." });
   if (e.isPublished && new Date() >= e.opensAt) go(`/admin/elections/${electionId}`, { error: "Voting has started: ballot is frozen." });
 }
 
