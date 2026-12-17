@@ -2,11 +2,28 @@
 
 import { useEffect, useState } from "react";
 
+// Campus architecture photographs hosted by MUST and its official library website.
 const slides = [
-  { src: "https://www.must.ac.mw/storage/457/must_uploads_20250205164146.png", alt: "MUST students working together during a study session", label: "Learning together" },
-  { src: "https://www.must.ac.mw/storage/645/must_uploads_20260108100744.png", alt: "MUST student leaders gathered for a leadership meeting", label: "Student leadership" },
-  { src: "https://www.must.ac.mw/storage/702/must_uploads_20260316150410.png", alt: "Students visiting MUST gathered on the campus steps", label: "Life on campus" },
-  { src: "https://www.must.ac.mw/storage/976/must_uploads_20261216114317.png", alt: "Students presenting an innovation at a MUST science and technology workshop", label: "Innovation in action" },
+  {
+    src: "https://www.must.ac.mw/storage/52/must_uploads_20231109104414.png",
+    alt: "MUST main campus academic buildings, landscaped grounds and campus walkway",
+    label: "The MUST campus",
+  },
+  {
+    src: "https://www.must.ac.mw/storage/141/must_uploads_20240216101533.png",
+    alt: "Main entrance road and gate structures at Malawi University of Science and Technology",
+    label: "The university entrance",
+  },
+  {
+    src: "https://library.must.ac.mw/_next/image?q=75&url=%2Fmust-library.JPG&w=1080",
+    alt: "MUST library building and front courtyard",
+    label: "The MUST library",
+  },
+  {
+    src: "https://zodiakmalawi.com/images/Climate/AMNUST-08-11-2025.jpg",
+    alt: "MUST's multi-storey academic building and landscaped campus grounds",
+    label: "Academic architecture",
+  },
 ];
 
 export function HeroSlideshow() {
@@ -26,7 +43,7 @@ export function HeroSlideshow() {
     <div
       className="hull-hero-photo"
       role="region"
-      aria-label="MUST campus and student life photo slideshow"
+      aria-label="MUST campus buildings and architecture photo slideshow"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -55,7 +72,7 @@ export function HeroSlideshow() {
         <button type="button" onClick={next} aria-label="Next campus photo">›</button>
       </div>
       <a className="hull-hero-photo-credit" href="https://www.must.ac.mw/" target="_blank" rel="noreferrer">
-        Photos: MUST official website
+        Campus photographs: MUST official website
       </a>
     </div>
   );
