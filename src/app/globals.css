@@ -1535,3 +1535,30 @@ html[data-theme="dark"] .hull-event-row:hover { background:var(--panel); }
     padding: .4rem .6rem;
   }
 }
+
+
+/* Official MUST photo slideshow in the homepage hero */
+.hull-hero-photo { position:absolute; z-index:-2; inset:0; overflow:hidden; background:#061b49; }
+.hull-hero-slide { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; opacity:0; transform:scale(1.035); transition:opacity 1.25s ease,transform 7s ease; }
+.hull-hero-slide.is-active { opacity:1; transform:scale(1); }
+.hull-hero-photo-caption { position:absolute; right:2rem; bottom:5.2rem; color:rgba(255,255,255,.92); font-size:.72rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; text-shadow:0 2px 12px rgba(0,0,0,.65); }
+.hull-hero-controls { position:absolute; right:1.7rem; bottom:1.5rem; display:flex; align-items:center; gap:.65rem; z-index:2; }
+.hull-hero-controls > button { display:grid; width:2.35rem; height:2.35rem; place-items:center; border:1px solid rgba(255,255,255,.55); border-radius:999px; background:rgba(5,24,55,.42); color:white; font-size:1.45rem; line-height:1; backdrop-filter:blur(8px); transition:background .2s ease,border-color .2s ease; }
+.hull-hero-controls > button:hover,.hull-hero-controls > button:focus-visible { background:#d7e600; border-color:#d7e600; color:#061b49; }
+.hull-hero-dots { display:flex; align-items:center; gap:.42rem; }
+.hull-hero-dots button { width:.48rem; height:.48rem; padding:0; border:0; border-radius:999px; background:rgba(255,255,255,.55); transition:width .25s ease,background .25s ease; }
+.hull-hero-dots button.is-active { width:1.35rem; background:#d7e600; }
+.hull-hero-photo-credit { position:absolute; right:1.7rem; bottom:.35rem; color:rgba(255,255,255,.7); font-size:.55rem; text-decoration:underline; text-underline-offset:2px; }
+@media (max-width:640px) {
+ .hull-hero-photo-caption { right:1rem; bottom:5rem; font-size:.6rem; }
+ .hull-hero-controls { right:1rem; bottom:1.45rem; gap:.45rem; }
+ .hull-hero-controls > button { width:2.1rem; height:2.1rem; }
+ .hull-hero-photo-credit { right:1rem; bottom:.35rem; font-size:.5rem; }
+}
+@media (prefers-reduced-motion:reduce) { .hull-hero-slide { transition:none; transform:none; } }
+
+
+/* Keep the image layers behind the hero overlay while controls remain interactive */
+.hull-hero-photo { z-index:auto; }
+.hull-hero-slide { z-index:-2; }
+.hull-hero-photo-caption,.hull-hero-controls,.hull-hero-photo-credit { z-index:2; }
