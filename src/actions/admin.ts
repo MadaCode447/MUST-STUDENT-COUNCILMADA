@@ -190,6 +190,30 @@ export async function saveCampaignAction(fd: FormData) {
   go(back, { ok: "Campaign saved." });
 }
 
+/** Delete only campaigns with absolutely no donation records (including pending payments). */
+export async function deleteCampaignAction(fd: FormData) {
+  const u = await requirePermission("campaigns.manage");
+  const back = "/admin/campaigns";
+  const id = s(fd, "id");
+  if (!id) go(back, { error: "Choose a campaign to delete." });
+
+  const campaign = await db.campaign.findUnique({ where: { id }, select: { id: true, title: true } });
+  if (!campaign) go(back, { error: "Campaign not found." });
+
+  // Keep every donation record, including pending/failed attempts, for financial traceability.
+  const donationCount = await db.donation.count({ where: { campaignId: id } });
+  if (donationCount > 0)
+    go(back, { error: "This campaign has donation records and cannot be deleted. Close it instead." });
+
+  // Campaign updates are removed by the CampaignUpdate cascade relation.
+  await db.campaign.delete({ where: { id } });
+  await audit(u.id, "CAMPAIGN_DELETED", "Campaign", id, { title: campaign.title });
+  revalidatePath("/fundraising");
+  revalidatePath("/admin/campaigns");
+  revalidatePath("/");
+  go(back, { ok: "Empty test campaign deleted." });
+}
+
 export async function addCampaignUpdateAction(fd: FormData) {
   const u = await requirePermission("campaigns.manage");
   const campaignId = s(fd, "campaignId");
