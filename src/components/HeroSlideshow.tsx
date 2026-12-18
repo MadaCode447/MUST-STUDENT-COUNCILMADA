@@ -9,9 +9,9 @@ const slides = [
     label: "The MUST campus",
   },
   {
-    src: "https://www.must.ac.mw/storage/142/must_uploads_20240216101631.png",
-    alt: "MUST academic building illuminated at night",
-    label: "Campus architecture",
+    src: "https://www.must.ac.mw/storage/141/must_uploads_20240216101533.png",
+    alt: "MUST main entrance road and university gate",
+    label: "University entrance",
   },
   {
     src: "https://www.must.ac.mw/imgs/hostel/hostel-bg.png",
