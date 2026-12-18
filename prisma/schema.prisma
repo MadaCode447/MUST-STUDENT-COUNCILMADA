@@ -596,3 +596,133 @@ model LostFoundClaim {
   @@unique([itemId, claimantId])
   @@index([claimantId])
 }
+
+// ───────────── Accommodation & Student Welfare ─────────────
+// Paste everything in this file at the END of prisma/schema.prisma (same way as the Societies and Lost & Found blocks).
+// NEW tables only. No existing model is changed: people are stored as plain ids (reporterId, studentId, ...), not relations.
+
+enum WelfareArea {
+  ON_CAMPUS
+  OFF_CAMPUS
+}
+
+enum WelfareStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  FORWARDED          // forwarded to the relevant university office
+  AWAITING_RESPONSE
+  RESOLVED
+  CLOSED
+}
+
+enum AccommodationRequestStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED           // Council supports the request. Final allocation is the housing office's decision.
+  REJECTED
+  WAITLISTED
+}
+
+enum AccommodationRequestType {
+  FIRST_TIME
+  WAITLIST           // consider me when a vacancy becomes available
+  RECONSIDERATION
+}
+
+model WelfareReport {
+  id                String        @id @default(cuid())
+  /// e.g. MUST-WEL-2026-0001
+  reference         String        @unique
+  area              WelfareArea
+  category          String
+  /// on-campus only: Hall 1-8 and Room 1-65 (520 rooms)
+  hall              Int?
+  room              Int?
+  /// off-campus only: general area, never a full address
+  location          String?
+  accommodationType String?
+  description       String
+  occurredOn        DateTime
+  evidenceUrl       String?
+  /// confidential reports are visible only to roles with welfare.confidential
+  confidential      Boolean       @default(false)
+  urgent            Boolean       @default(false)
+  status            WelfareStatus @default(SUBMITTED)
+  assignedToId      String?
+  reporterId        String
+  resolvedAt        DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  updates           WelfareUpdate[]
+
+  @@index([reporterId])
+  @@index([status])
+  @@index([area, category])
+  @@index([hall, room])
+  @@index([createdAt])
+}
+
+model AccommodationRequest {
+  id               String                     @id @default(cuid())
+  /// e.g. MUST-ACC-2026-0001
+  reference        String                     @unique
+  studentId        String
+  requestType      AccommodationRequestType
+  programme        String
+  yearOfStudy      Int
+  currentSituation String
+  location         String
+  reason           String
+  urgent           Boolean                    @default(false)
+  documentUrl      String?
+  status           AccommodationRequestStatus @default(PENDING)
+  decisionReason   String?
+  waitlistPosition Int?
+  decidedById      String?
+  decidedAt        DateTime?
+  createdAt        DateTime                   @default(now())
+  updatedAt        DateTime                   @updatedAt
+  updates          WelfareUpdate[]
+
+  @@index([studentId])
+  @@index([status])
+}
+
+/// Complete history for a report or an accommodation request: status changes, responses, internal notes, student replies.
+model WelfareUpdate {
+  id               String                @id @default(cuid())
+  reportId         String?
+  report           WelfareReport?        @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  requestId        String?
+  request          AccommodationRequest? @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  authorId         String
+  authorIsStaff    Boolean
+  /// CREATED | STATUS | ASSIGNED | RESPONSE | INFO_REQUEST | NOTE | STUDENT_INFO
+  kind             String
+  message          String
+  fromStatus       String?
+  toStatus         String?
+  attachmentUrl    String?
+  /// false = internal note, never shown to the student
+  visibleToStudent Boolean               @default(true)
+  createdAt        DateTime              @default(now())
+
+  @@index([reportId, createdAt])
+  @@index([requestId, createdAt])
+}
+
+/// Records that a place has become available. It does NOT allocate anyone: allocation is the housing office's decision.
+model AccommodationVacancy {
+  id           String   @id @default(cuid())
+  hall         Int?
+  rooms        Int      @default(1)
+  note         String   @default("")
+  recordedById String
+  createdAt    DateTime @default(now())
+}
+
+/// Running number per prefix and year, used to make references like MUST-WEL-2026-0001.
+model WelfareCounter {
+  id    String @id
+  value Int    @default(0)
+}

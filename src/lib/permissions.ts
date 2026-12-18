@@ -17,13 +17,15 @@ export type Permission =
   | "audit.view"
   | "societies.manage"
   | "societies.approve"
-  | "lostfound.manage";
+  | "lostfound.manage"
+  | "welfare.manage"
+  | "welfare.confidential";
 
 const ALL: Permission[] = [
   "users.manage", "registry.manage", "positions.manage", "events.manage", "announcements.manage",
   "documents.manage", "campaigns.manage", "donations.view", "finance.manage", "elections.manage",
   "feedback.review", "feedback.confidential", "analytics.view", "audit.view",
-  "societies.manage", "societies.approve", "lostfound.manage",
+  "societies.manage", "societies.approve", "lostfound.manage", "welfare.manage", "welfare.confidential",
 ];
 
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
@@ -32,7 +34,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   EVENTS_OFFICER: ["events.manage", "announcements.manage", "analytics.view"],
   TREASURER: ["campaigns.manage", "donations.view", "finance.manage", "documents.manage", "analytics.view"],
   ELECTORAL_COMMISSIONER: ["elections.manage", "registry.manage", "documents.manage", "analytics.view"],
-  WELFARE_OFFICER: ["feedback.review", "feedback.confidential", "analytics.view", "lostfound.manage"],
+  WELFARE_OFFICER: ["feedback.review", "feedback.confidential", "analytics.view", "lostfound.manage", "welfare.manage", "welfare.confidential"],
   SUPER_ADMIN: ALL,
 };
 

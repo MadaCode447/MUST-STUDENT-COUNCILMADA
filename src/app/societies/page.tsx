@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { getUser } from "@/lib/auth";
-import { Container, Empty, Flash, PageHeader } from "@/components/ui";
-
+import { Container, Empty, Flash, PageHeader } from "@/components/ui"
 export const metadata = { title: "Societies & Organisations" };
 
 export default async function Societies({ searchParams }: { searchParams: Promise<{ q?: string; programme?: string; ok?: string; error?: string }> }) {
