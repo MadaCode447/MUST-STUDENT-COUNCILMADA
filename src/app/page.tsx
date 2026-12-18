@@ -102,6 +102,7 @@ export default async function Home() {
           <Link href="/lost-and-found" className="hull-service hull-service-featured"><span>COMMUNITY SUPPORT</span><h3>Lost something?<br />Let's find it.</h3><p>Report lost or found belongings and help reunite students with their property.</p><strong>Go to Lost &amp; Found ↗</strong></Link>
           <Link href="/feedback" className="hull-service"><span>STUDENT VOICE</span><h3>Feedback &amp; welfare</h3><p>Tell us what matters to you and raise issues affecting student life.</p><strong>Share feedback ↗</strong></Link>
           <Link href="/documents" className="hull-service"><span>USEFUL INFORMATION</span><h3>Student resources</h3><p>Find Council documents, policies and important information.</p><strong>Browse resources ↗</strong></Link>
+          <Link href="/fundraising" className="hull-service"><span>SUPPORT STUDENT INITIATIVES</span><h3>Fundraising</h3><p>Discover active campaigns and support projects that make a difference to student life.</p><strong>Explore fundraising ↗</strong></Link>
         </div>
       </Section>
 

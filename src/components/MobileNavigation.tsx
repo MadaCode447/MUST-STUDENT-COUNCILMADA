@@ -28,7 +28,7 @@ export function MobileNavigation({ groups }: { groups: Group[] }) {
           <div className="hull-mobile-primary">
             {[
               ["/", "Home"], ["/leadership", "Student Leadership"], ["/news", "News & Updates"],
-              ["/events", "Events"], ["/societies", "Societies"], ["/lost-and-found", "Lost & Found"], ["/feedback", "Contact Us"],
+              ["/events", "Events"], ["/fundraising", "Fundraising"], ["/societies", "Societies"], ["/lost-and-found", "Lost & Found"], ["/feedback", "Contact Us"],
             ].map(([href, label]) => <Link key={href} href={href} onClick={() => setOpen(false)}>{label}<span>↗</span></Link>)}
           </div>
           <div className="mobile-nav-groups">
