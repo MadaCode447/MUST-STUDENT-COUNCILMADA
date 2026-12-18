@@ -16,7 +16,7 @@ export default async function ElectionPage({ params, searchParams }: P) {
     where: { id },
     include: { positions: { include: { position: true, candidates: { where: { status: "APPROVED" }, orderBy: { name: "asc" } } }, orderBy: { position: { displayOrder: "asc" } } } },
   });
-  if (!e || !e.isPublished || e.archivedAt) notFound();
+  if (!e || !e.isPublished) notFound();
   const user = await getUser();
   const phase = phaseOf(e);
 
