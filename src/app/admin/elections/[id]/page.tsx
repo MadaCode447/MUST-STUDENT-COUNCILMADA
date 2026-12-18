@@ -9,6 +9,7 @@ import {
 } from "@/actions/admin";
 import { Check, Field, FileField, Flash, TextArea } from "@/components/ui";
 import { fmtDateTime, toLocalInput } from "@/lib/utils";
+import { DeleteElection } from "@/components/DeleteElection";
 
 type P = { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> };
 
@@ -82,6 +83,7 @@ export default async function AdminElection({ params, searchParams }: P) {
           {e.resultsPublishedAt && <p className="mt-2 text-green-700">Published {fmtDateTime(e.resultsPublishedAt)}.</p>}
         </section>
       )}
+      <DeleteElection id={id} title={e.title} blocked={phase === "OPEN" && !e.isDemo} />
     </>
   );
 }
