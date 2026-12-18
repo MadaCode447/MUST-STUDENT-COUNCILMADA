@@ -1338,9 +1338,9 @@ html[data-theme="dark"] .sydney-event-row > div:nth-child(2) > p { color:#b6c7d3
 .hull-hero-photo { position:absolute; z-index:-2; inset:0; background-image:url("/images/campus/hero.jpg"); background-size:cover; background-position:center 45%; transform:scale(1.02); }
 .hull-hero-overlay { position:absolute; z-index:-1; inset:0; background:linear-gradient(90deg,rgba(3,19,54,.94) 0%,rgba(4,35,79,.76) 54%,rgba(4,35,79,.15) 100%),linear-gradient(0deg,rgba(2,14,39,.4),transparent 60%); }
 .hull-hero-copy { max-width:760px; padding-bottom:2rem; }
-.hull-hero h1 { margin-top:1.3rem; color:#fff; font-family:"Fjalla One","Arial Narrow",sans-serif; font-size:clamp(4rem,9vw,8.5rem); font-weight:400; letter-spacing:-.035em; line-height:.98; text-transform:uppercase; }
+.hull-hero h1 { margin-top:1.3rem; color:#fff; font-family:"Fjalla One","Arial Narrow",sans-serif; font-size:clamp(4rem,9vw,8.5rem); font-weight:800; -webkit-text-stroke:.7px currentColor; letter-spacing:-.035em; line-height:.98; text-transform:uppercase; text-shadow:0 2px 12px rgba(0,0,0,.18); }
 .hull-hero h1 span { color:#d7e600; }
-.hull-hero-copy > p:not(.hull-kicker) { max-width:610px; margin-top:1.5rem; color:#f1f6ff; font-size:clamp(1rem,1.5vw,1.2rem); line-height:1.75; }
+.hull-hero-copy > p:not(.hull-kicker) { max-width:610px; margin-top:1.5rem; color:#fff; font-size:clamp(1rem,1.5vw,1.2rem); font-weight:600; line-height:1.75; text-shadow:0 2px 8px rgba(0,0,0,.55); }
 .hull-button { display:inline-flex; min-height:52px; align-items:center; justify-content:center; gap:.7rem; padding:.85rem 1.3rem; font-size:.84rem; font-weight:900; transition:transform .2s ease,background .2s ease,color .2s ease; }
 .hull-button:hover { transform:translateY(-3px); }
 .hull-button-lime { background:#d7e600; color:#061b49; }
