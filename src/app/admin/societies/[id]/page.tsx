@@ -6,6 +6,7 @@ import { requirePermission } from "@/lib/auth";
 import { embedFor, LEADER_ROLES, POST_TYPE_LABELS } from "@/lib/societies";
 import { Check, Field, FileField, Flash, Select, TextArea } from "@/components/ui";
 import { toLocalInput, fmtDateTime } from "@/lib/utils";
+import { VideoDirectUpload } from "@/components/VideoDirectUpload";
 import { deleteLeaderAction, deleteMediaAction, deletePostAction, saveLeaderAction, saveMediaAction, saveSocietyAction, savePostAction, setSocietyStatusAction } from "@/actions/societies";
 
 function PostForm({ societyId, post }: { societyId: string; post?: SocietyPost }) {
@@ -40,7 +41,7 @@ function PostForm({ societyId, post }: { societyId: string; post?: SocietyPost }
         <Field label="Video link (YouTube, Vimeo, or direct MP4/WebM)" name="videoUrl" placeholder="https://www.youtube.com/watch?v=…" />
         <div>
           <label className="label" htmlFor={`video-${post?.id ?? "new"}`}>Or upload a video (MP4 or WebM, max 45 MB)</label>
-          <input id={`video-${post?.id ?? "new"}`} type="file" name="video" accept="video/mp4,video/webm" className="input" />
+          <VideoDirectUpload id={`video-${post?.id ?? "new"}`} target="videoUrl" />
         </div>
       </div>
       {post?.videoUrl && <div className="md:col-span-2"><Check label="Remove the current video" name="removeVideo" /></div>}
@@ -165,10 +166,14 @@ export default async function AdminSociety({ params, searchParams }: { params: P
           <Select label="Type" name="kind" options={[["PHOTO", "Photo"], ["VIDEO", "Video"]]} defaultValue="PHOTO" />
           <Field label="Caption (optional)" name="caption" />
           <div>
-            <label className="label" htmlFor="media-file">Photo or video file</label>
-            <input id="media-file" type="file" name="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" className="input" />
+            <label className="label" htmlFor="media-file">Photo file (JPG, PNG or WebP, up to 4 MB)</label>
+            <input id="media-file" type="file" name="file" accept="image/jpeg,image/png,image/webp" className="input" />
           </div>
           <Field label="Or a video link (YouTube, Vimeo, MP4/WebM)" name="videoLink" />
+          <div className="md:col-span-2">
+            <label className="label" htmlFor="media-video">Or upload a video (MP4 or WebM, max 45 MB). The link fills in above when it finishes.</label>
+            <VideoDirectUpload id="media-video" target="videoLink" />
+          </div>
           <div className="md:col-span-2"><button className="btn btn-sm">Add to gallery</button></div>
         </form>
 
