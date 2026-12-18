@@ -1,14 +1,14 @@
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { can } from "@/lib/permissions";
-import { addCampaignUpdateAction, recordManualDonationAction, saveCampaignAction } from "@/actions/admin";
+import { addCampaignUpdateAction, deleteCampaignAction, recordManualDonationAction, saveCampaignAction } from "@/actions/admin";
 import { Check, Field, FileField, Flash, Select, TextArea } from "@/components/ui";
 import { fmtDateTime, mwk, toLocalInput } from "@/lib/utils";
 
 export default async function AdminCampaigns({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const q = await searchParams;
   const me = await requirePermission("campaigns.manage");
-  const campaigns = await db.campaign.findMany({ orderBy: { createdAt: "desc" } });
+  const campaigns = await db.campaign.findMany({ orderBy: { createdAt: "desc" }, include: { _count: { select: { donations: true } } } });
   const donations = can(me.role, "donations.view")
     ? await db.donation.findMany({ where: { status: "CONFIRMED" }, orderBy: { confirmedAt: "desc" }, take: 100, include: { campaign: { select: { title: true } } } })
     : [];
@@ -33,6 +33,20 @@ export default async function AdminCampaigns({ searchParams }: { searchParams: P
         {campaigns.map((c) => (
           <div key={c.id} className="card"><p className="font-semibold">{c.title} <span className="badge">{c.status.toLowerCase()}</span></p><p className="text-sm text-slate-500">Target {mwk(Number(c.target))}</p>
             <details className="mt-2"><summary className="cursor-pointer text-sm text-must-600">Edit</summary>{form(c)}</details>
+            {c._count.donations === 0 ? (
+              <details className="mt-2">
+                <summary className="cursor-pointer text-sm text-red-600">Delete empty test campaign</summary>
+                <div className="mt-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                  <p>This permanently deletes this campaign and its updates. This option is available only because no donation records exist.</p>
+                  <form action={deleteCampaignAction} className="mt-3">
+                    <input type="hidden" name="id" value={c.id} />
+                    <button className="btn btn-sm bg-red-700 text-white hover:bg-red-800">Permanently delete campaign</button>
+                  </form>
+                </div>
+              </details>
+            ) : (
+              <p className="mt-2 text-xs text-slate-500">{c._count.donations} donation record(s) — deletion disabled; close the campaign to retain its financial history.</p>
+            )}
             <details className="mt-1"><summary className="cursor-pointer text-sm text-must-600">Post update to donors</summary>
               <form action={addCampaignUpdateAction} className="mt-2 space-y-2"><input type="hidden" name="campaignId" value={c.id} /><Field label="Title" name="title" required /><TextArea label="Message" name="body" required rows={3} /><button className="btn btn-sm">Post</button></form></details>
             {can(me.role, "finance.manage") && <details className="mt-1"><summary className="cursor-pointer text-sm text-must-600">Record bank/cash donation received offline</summary>
