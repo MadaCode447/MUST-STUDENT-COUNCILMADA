@@ -23,7 +23,7 @@ export async function castVoteAction(fd: FormData) {
   const registryEntry = user.regNumber
     ? await db.studentRegistry.findUnique({ where: { regNumber: user.regNumber.trim().toUpperCase() } })
     : null;
-  const normalise = (value: string) => value.trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+  const normalise = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
   if (!registryEntry?.active || !registryEntry.programme ||
       normalise(user.name) !== normalise(registryEntry.fullName) ||
       normalise(user.programme ?? "") !== normalise(registryEntry.programme))

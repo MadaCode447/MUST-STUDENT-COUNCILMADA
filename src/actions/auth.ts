@@ -46,7 +46,7 @@ export async function registerAction(fd: FormData) {
   });
   await sendMail(email, "Verify your MUST Student Council account",
     `Hello ${d.name},\n\nConfirm your email: ${process.env.APP_URL}/verify?token=${token}\n\nThis link expires in 24 hours.`);
-  await audit(user.id, "USER_REGISTERED", "User", user.id, { registryMatch: matched });
+  await audit(user.id, "USER_REGISTERED", "User", user.id, { registryMatch: true });
   go("/login", { ok: "Account created. Check your university email for the verification link." });
 }
 
