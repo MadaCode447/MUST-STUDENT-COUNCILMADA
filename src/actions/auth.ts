@@ -1,22 +1,17 @@
 "use server";
-import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { clientIp, createSession, destroySession, hashPassword, requireUser, verifyPassword } from "@/lib/auth";
-import { sendMail } from "@/lib/mail";
 import { rateLimit } from "@/lib/rate-limit";
 import { go, sha256 } from "@/lib/utils";
 import { redirect } from "next/navigation";
 
-const domains = () => (process.env.ALLOWED_EMAIL_DOMAINS ?? "must.ac.mw").split(",").map((d) => d.trim().toLowerCase());
-
 const registerSchema = z.object({
   name: z.string().trim().min(2).max(100),
-  email: z.string().trim().toLowerCase().email().max(200),
   regNumber: z.string().trim().toUpperCase().min(3).max(40),
   password: z.string().min(10, "Password must be at least 10 characters").max(200),
-  programme: z.string().trim().max(120).optional(),
+  programme: z.string().trim().min(2).max(120),
   yearOfStudy: z.coerce.number().int().min(1).max(8).optional(),
 });
 
@@ -25,41 +20,51 @@ export async function registerAction(fd: FormData) {
   const p = registerSchema.safeParse(Object.fromEntries(fd));
   if (!p.success) go("/register", { error: p.error.issues[0].message });
   const d = p.data;
-
-  if (!domains().includes(d.email.split("@")[1])) go("/register", { error: `Use your university email (${domains().map((x) => "@" + x).join(", ")}).` });
-
+  const email = `${d.regNumber.toLowerCase()}@must.ac.mw`;
   const registry = await db.studentRegistry.findUnique({ where: { regNumber: d.regNumber } });
-  const matched = !!registry && registry.active;
+  const normalise = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  const identityMatches = !!registry && registry.active && !!registry.programme &&
+    normalise(registry.fullName) === normalise(d.name) &&
+    normalise(registry.programme) === normalise(d.programme);
+  if (!identityMatches) go("/register", { error: "Your name, registration number and programme must match the active official Student Registry. Contact the Electoral Commission if your details are incorrect." });
 
-  // Same message whether the email or reg number exists, to avoid account enumeration.
-  const clash = await db.user.findFirst({ where: { OR: [{ email: d.email }, { regNumber: d.regNumber }] } });
+  // Same message whether the email or registration number exists, to avoid account enumeration.
+  const clash = await db.user.findFirst({ where: { OR: [{ email }, { regNumber: d.regNumber }] } });
   if (clash) go("/login", { ok: "If this account can be created, a verification email has been sent. Otherwise log in." });
 
   const user = await db.user.create({
     data: {
-      email: d.email, name: d.name, regNumber: d.regNumber, programme: d.programme, yearOfStudy: d.yearOfStudy,
-      faculty: registry?.faculty, passwordHash: await hashPassword(d.password), studentVerified: matched,
+      email, name: d.name, regNumber: d.regNumber, programme: d.programme, yearOfStudy: d.yearOfStudy,
+      faculty: registry!.faculty, passwordHash: await hashPassword(d.password), studentVerified: true,
     },
   });
-  const token = randomBytes(32).toString("hex");
-  await db.emailToken.create({
-    data: { userId: user.id, tokenHash: sha256(token), type: "VERIFY_EMAIL", expiresAt: new Date(Date.now() + 24 * 3600_000) },
-  });
-  await sendMail(d.email, "Verify your MUST Student Council account",
-    `Hello ${d.name},\n\nConfirm your email: ${process.env.APP_URL}/verify?token=${token}\n\nThis link expires in 24 hours.`);
-  await audit(user.id, "USER_REGISTERED", "User", user.id, { registryMatch: matched });
-  go("/login", { ok: "Account created. Check your university email for the verification link." });
+  await audit(user.id, "USER_REGISTERED", "User", user.id, { registryMatch: true });
+  go("/login", { ok: "Account created. The Student Council will send a verification link to your official MUST email after checking your details." });
 }
 
 export async function verifyEmailToken(token: string) {
   const t = await db.emailToken.findUnique({ where: { tokenHash: sha256(token) } });
-  if (!t || t.usedAt || t.expiresAt < new Date() || t.type !== "VERIFY_EMAIL") return false;
-  await db.$transaction([
-    db.emailToken.update({ where: { id: t.id }, data: { usedAt: new Date() } }),
-    db.user.update({ where: { id: t.userId }, data: { emailVerifiedAt: new Date() } }),
-  ]);
+  if (!t || t.usedAt || t.expiresAt <= new Date() || t.type !== "VERIFY_EMAIL") return false;
+  const verified = await db.$transaction(async (tx) => {
+    const claimed = await tx.emailToken.updateMany({
+      where: { id: t.id, usedAt: null, expiresAt: { gt: new Date() }, type: "VERIFY_EMAIL" },
+      data: { usedAt: new Date() },
+    });
+    if (claimed.count !== 1) return false;
+    await tx.user.update({ where: { id: t.userId }, data: { emailVerifiedAt: new Date() } });
+    return true;
+  });
+  if (!verified) return false;
   await audit(t.userId, "EMAIL_VERIFIED", "User", t.userId);
   return true;
+}
+
+export async function verifyEmailTokenAction(fd: FormData) {
+  const token = String(fd.get("token") ?? "");
+  if (!token || token.length > 200) redirect("/verify?error=invalid");
+  const ok = await verifyEmailToken(token);
+  if (!ok) redirect("/verify?error=invalid");
+  redirect("/login?ok=Your%20MUST%20email%20has%20been%20verified.");
 }
 
 export async function loginAction(fd: FormData) {
@@ -84,18 +89,6 @@ export async function loginAction(fd: FormData) {
 export async function logoutAction() {
   await destroySession();
   redirect("/");
-}
-
-export async function resendVerificationAction() {
-  const user = await requireUser();
-  if (user.emailVerifiedAt) go("/dashboard", { ok: "Already verified." });
-  if (!rateLimit(`resend:${user.id}`, 3, 3600_000)) go("/dashboard", { error: "Please wait before requesting another email." });
-  const token = randomBytes(32).toString("hex");
-  await db.emailToken.create({
-    data: { userId: user.id, tokenHash: sha256(token), type: "VERIFY_EMAIL", expiresAt: new Date(Date.now() + 24 * 3600_000) },
-  });
-  await sendMail(user.email, "Verify your MUST Student Council account", `Confirm your email: ${process.env.APP_URL}/verify?token=${token}`);
-  go("/dashboard", { ok: "Verification email sent." });
 }
 
 export async function updateProfileAction(fd: FormData) {

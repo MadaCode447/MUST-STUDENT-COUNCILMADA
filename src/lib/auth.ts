@@ -68,5 +68,6 @@ export async function clientIp() {
   return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
 }
 
-export const canVote = (u: { emailVerifiedAt: Date | null; studentVerified: boolean; isActive: boolean }) =>
+export const canVote = (u: { email: string; regNumber: string | null; emailVerifiedAt: Date | null; studentVerified: boolean; isActive: boolean }) =>
+  !!u.regNumber && u.email === `${u.regNumber.toLowerCase()}@must.ac.mw` &&
   !!u.emailVerifiedAt && u.studentVerified && u.isActive;
