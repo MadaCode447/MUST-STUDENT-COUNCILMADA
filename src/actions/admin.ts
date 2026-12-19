@@ -280,13 +280,7 @@ export async function saveElectionAction(fd: FormData) {
     if (new Date() >= e.opensAt && e.isPublished) go(`/admin/elections/${id}`, { error: "Voting has started: the election can no longer be edited." });
   }
   const data = { title, description: s(fd, "description"), opensAt, closesAt, isPublished: bool(fd, "isPublished"), guidelinesUrl: opt(fd, "guidelinesUrl") };
-  let e;
-  if (id) e = await db.election.update({ where: { id }, data });
-  else {
-    const semester = await db.studentSemester.findFirst({ where: { isCurrent: true } });
-    if (!semester) go("/admin/elections", { error: "Upload and activate the current semester Student Registry before creating an election." });
-    e = await db.election.create({ data: { ...data, semesterId: semester!.id } });
-  }
+  const e = id ? await db.election.update({ where: { id }, data }) : await db.election.create({ data });
   await audit(u.id, "ELECTION_SAVED", "Election", e.id);
   go(`/admin/elections/${e.id}`, { ok: "Election saved." });
 }
@@ -470,94 +464,34 @@ export async function verifyStudentAction(fd: FormData) {
 }
 
 /** Paste CSV: regNumber,fullName,faculty,programme. Then re-matches existing unverified accounts. */
-function parseRegistryRows(raw: string) {
-  const firstLine = raw.split(/\r?\n/, 1)[0] ?? "";
-  const delimiter = firstLine.includes("\t") ? "\t" : ",";
-  return raw.split(/\r?\n/).filter((line) => line.trim()).map((line) => {
-    const cells: string[] = [];
-    let value = "", quoted = false;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (ch === '"' && quoted && line[i + 1] === '"') { value += '"'; i++; }
-      else if (ch === '"') quoted = !quoted;
-      else if (ch === delimiter && !quoted) { cells.push(value.trim()); value = ""; }
-      else value += ch;
-    }
-    cells.push(value.trim());
-    return cells;
-  });
-}
-
 export async function importRegistryAction(fd: FormData) {
   const u = await requirePermission("registry.manage");
-  const back = "/admin/registry";
-  const label = s(fd, "semesterName").replace(/\s+/g, " ");
-  if (label.length < 5 || label.length > 100) go(back, { error: "Enter a clear semester name, for example 2026-2027 D Semester 1." });
-  const parsed = parseRegistryRows(s(fd, "csv"));
-  const rows = parsed.filter((r) => r[0] && !(/reg/i.test(r[0]) && /name/i.test(r[1] ?? "")));
-  if (!rows.length) go(back, { error: "No student rows found. Paste CSV or tab-separated data." });
-  const seen = new Set<string>();
-  const cleaned: { regNumber: string; fullName: string; faculty: string; programme: string }[] = [];
-  for (let i = 0; i < rows.length; i++) {
-    const [reg, fullName, faculty, programme] = rows[i];
-    const regNumber = (reg ?? "").replace(/\s+/g, "").toUpperCase();
-    if (!regNumber || !fullName || !faculty || !programme || rows[i].length < 4)
-      go(back, { error: `Row ${i + 1} is incomplete. Every row needs registration number, full name, faculty/school and programme.` });
-    if (seen.has(regNumber)) go(back, { error: `Duplicate registration number in the uploaded file: ${regNumber}. Correct the file and upload again.` });
-    seen.add(regNumber);
-    cleaned.push({ regNumber, fullName: fullName.replace(/\s+/g, " "), faculty, programme });
-  }
-  const existing = await db.studentSemester.findUnique({ where: { label } });
-  if (existing) go(back, { error: "That semester name already exists. Use a new label; historical semesters cannot be overwritten." });
-  const normalise = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
-  try {
-    await db.$transaction(async (tx) => {
-      const current = await tx.studentSemester.findFirst({ where: { isCurrent: true } });
-      if (current) await tx.studentSemester.update({ where: { id: current.id }, data: { isCurrent: false, closedAt: new Date() } });
-      const semester = await tx.studentSemester.create({ data: { label, students: { createMany: { data: cleaned } } } });
-      await tx.studentRegistry.updateMany({ data: { active: false } });
-      for (const student of cleaned) {
-        await tx.studentRegistry.upsert({
-          where: { regNumber: student.regNumber },
-          update: { fullName: student.fullName, faculty: student.faculty, programme: student.programme, active: true },
-          create: { ...student, active: true },
-        });
-      }
-      const accounts = await tx.user.findMany({ where: { regNumber: { not: null } } });
-      const byReg = new Map(cleaned.map((student) => [student.regNumber, student]));
-      for (const account of accounts) {
-        const student = byReg.get(account.regNumber!.trim().toUpperCase());
-        const expectedEmail = account.regNumber!.toLowerCase() + "@must.ac.mw";
-        const matches = !!student && normalise(account.name) === normalise(student.fullName) &&
-          normalise(account.programme ?? "") === normalise(student.programme) && account.email === expectedEmail;
-        await tx.user.update({ where: { id: account.id }, data: {
-          studentVerified: matches,
-          ...(matches ? { faculty: student!.faculty, programme: student!.programme } : {}),
-        } });
-      }
-      await tx.auditLog.create({ data: { actorId: u.id, action: "SEMESTER_REGISTRY_IMPORTED", entity: "StudentSemester", entityId: semester.id, meta: { label, rows: cleaned.length } } });
+  const rows = s(fd, "csv").split(/\r?\n/).map((l) => l.split(",").map((c) => c.trim())).filter((r) => r.length >= 3 && r[0] && !/^reg/i.test(r[0]));
+  if (!rows.length) go("/admin/registry", { error: "No valid rows. Format: regNumber,fullName,faculty,programme" });
+  for (const [reg, fullName, faculty, programme] of rows) {
+    const regNumber = reg.toUpperCase();
+    await db.studentRegistry.upsert({
+      where: { regNumber }, update: { fullName, faculty, programme: programme || null, active: true },
+      create: { regNumber, fullName, faculty, programme: programme || null },
     });
-  } catch (error) {
-    console.error("[semester registry import]", error);
-    go(back, { error: "The semester import could not be completed. No partial roster should be used; check that the semester name is unique and try again." });
   }
-  revalidatePath("/admin/registry");
-  revalidatePath("/admin/registry/email-verification");
-  go(back, { ok: `Semester roster “${label}” activated with ${cleaned.length} students. Students absent from this list are now inactive for voting. Previous semester records have been archived.` });
-}
-
-export async function closeCurrentSemesterAction() {
-  const u = await requirePermission("registry.manage");
-  const current = await db.studentSemester.findFirst({ where: { isCurrent: true } });
-  if (!current) go("/admin/registry", { error: "There is no active semester to close." });
-  await db.$transaction([
-    db.studentSemester.update({ where: { id: current!.id }, data: { isCurrent: false, closedAt: new Date() } }),
-    db.studentRegistry.updateMany({ where: { active: true }, data: { active: false } }),
-    db.user.updateMany({ where: { studentVerified: true }, data: { studentVerified: false } }),
-    db.auditLog.create({ data: { actorId: u.id, action: "SEMESTER_REGISTRY_CLOSED", entity: "StudentSemester", entityId: current!.id, meta: { label: current!.label } } }),
-  ]);
-  revalidatePath("/admin/registry");
-  go("/admin/registry", { ok: `Semester “${current!.label}” closed. No student remains eligible through the active registry until a new semester roster is uploaded.` });
+  // Reconcile every existing account against all official identity fields and the generated MUST email.
+  const accounts = await db.user.findMany({ where: { regNumber: { not: null } } });
+  const normalise = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  for (const account of accounts) {
+    const r = await db.studentRegistry.findUnique({ where: { regNumber: account.regNumber! } });
+    const expectedEmail = account.regNumber!.toLowerCase() + "@must.ac.mw";
+    const matches = !!r?.active && !!r.programme &&
+      normalise(account.name) === normalise(r.fullName) &&
+      normalise(account.programme ?? "") === normalise(r.programme) &&
+      account.email === expectedEmail;
+    await db.user.update({
+      where: { id: account.id },
+      data: { studentVerified: matches, ...(matches ? { faculty: r!.faculty, programme: r!.programme } : {}) },
+    });
+  }
+  await audit(u.id, "REGISTRY_IMPORTED", "StudentRegistry", undefined, { rows: rows.length });
+  go("/admin/registry", { ok: `Imported ${rows.length} student(s).` });
 }
 
 
