@@ -4,24 +4,24 @@ import { useEffect, useState } from "react";
 
 const slides = [
   {
-    src: "https://www.must.ac.mw/storage/52/must_uploads_20231109104414.png",
-    alt: "MUST academic buildings and central campus walkway",
-    label: "The MUST campus",
+    src: "https://api.mubas.ac.mw/storage/26fea35a-31b4-4d1b-bc30-56b98df08f44/1a227b2f2e7ee8c4bda7b85493a239e0.jpg",
+    alt: "MUBAS campus building and landscaped grounds",
+    label: "MUBAS campus",
   },
   {
-    src: "https://www.must.ac.mw/storage/141/must_uploads_20240216101533.png",
-    alt: "MUST main entrance road and university gate",
-    label: "University entrance",
+    src: "https://api.mubas.ac.mw/storage/29a50733-21e9-47f5-aad1-fc2feba5e1e7/conversions/0e18709311ca7e0952a0b8fb50eb19f0-medium.jpg",
+    alt: "MUBAS students attending a university orientation",
+    label: "Student orientation",
   },
   {
-    src: "https://www.must.ac.mw/imgs/hostel/hostel-bg.png",
-    alt: "MUST student hostel building",
-    label: "Student residences",
+    src: "https://api.mubas.ac.mw/storage/3544ea7b-4ebb-4ac2-9475-3e7bd946e69f/conversions/617f3ba7e184406e9a8c727857b1cf22-medium.jpg",
+    alt: "MUBAS students interacting during orientation",
+    label: "Student community",
   },
   {
-    src: "https://library.must.ac.mw/_next/image?q=75&url=%2Fmust-library.JPG&w=1080",
-    alt: "MUST library exterior and entrance courtyard",
-    label: "The MUST library",
+    src: "https://api.mubas.ac.mw/storage/eb5bc015-532d-4fb2-90ab-0843d9052073/conversions/f584bc66a42c9adf81c6ec222257a447-medium.jpg",
+    alt: "MUBAS university welcome and orientation event",
+    label: "Welcome to MUBAS",
   },
 ];
 
@@ -70,8 +70,8 @@ export function HeroSlideshow() {
         </div>
         <button type="button" onClick={next} aria-label="Next campus photo">›</button>
       </div>
-      <a className="hull-hero-photo-credit" href="https://www.must.ac.mw/" target="_blank" rel="noreferrer">
-        Campus photos: MUST official website
+      <a className="hull-hero-photo-credit" href="https://www.mubas.ac.mw/gallery/picture/2026-new-students-orientation" target="_blank" rel="noreferrer">
+        Photos: MUBAS official website
       </a>
     </div>
   );
