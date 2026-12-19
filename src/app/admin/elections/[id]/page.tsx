@@ -22,7 +22,7 @@ export default async function AdminElection({ params, searchParams }: P) {
   const phase = phaseOf(e);
   const frozen = e.isPublished && new Date() >= e.opensAt;
   const allPositions = await db.position.findMany({ where: { isActive: true }, orderBy: { displayOrder: "asc" } });
-  const [eligible, voters] = await Promise.all([eligibleVoterCount(), db.voteRecord.groupBy({ by: ["voterId"], where: { electionPosition: { electionId: id } } })]);
+  const [eligible, voters] = await Promise.all([eligibleVoterCount(id), db.voteRecord.groupBy({ by: ["voterId"], where: { electionPosition: { electionId: id } } })]);
   // Aggregate tallies visible to commissioners once closed (counts only, never who voted for whom).
   const tallies = phase === "CLOSED" ? await Promise.all(e.positions.map(async (p) => [p.id, await tally(p.id)] as const)) : [];
   const tmap = new Map(tallies);
