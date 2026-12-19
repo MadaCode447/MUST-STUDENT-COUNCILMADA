@@ -21,11 +21,15 @@ export default async function ElectionPage({ params, searchParams }: P) {
   const registryEntry = user?.regNumber
     ? await db.studentRegistry.findUnique({ where: { regNumber: user.regNumber.trim().toUpperCase() } })
     : null;
-  const normalise = (value: string) => value.trim().replace(/\\s+/g, " ").toLocaleLowerCase();
-  const verifiedForElection = !!user && canVote(user) && !!registryEntry?.active && !!registryEntry.programme &&
-    normalise(user.name) === normalise(registryEntry.fullName) &&
-    normalise(user.programme ?? "") === normalise(registryEntry.programme);
-  const voterFaculty = registryEntry?.active ? registryEntry.faculty : null;
+  const semesterMember = user?.regNumber && e.semesterId
+    ? await db.studentSemesterStudent.findUnique({ where: { semesterId_regNumber: { semesterId: e.semesterId, regNumber: user.regNumber.trim().toUpperCase() } } })
+    : null;
+  const normalise = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  const rosterEntry = e.semesterId ? semesterMember : registryEntry?.active ? registryEntry : null;
+  const verifiedForElection = !!user && canVote(user) && !!rosterEntry && !!rosterEntry.programme &&
+    normalise(user.name) === normalise(rosterEntry.fullName) &&
+    normalise(user.programme ?? "") === normalise(rosterEntry.programme);
+  const voterFaculty = rosterEntry?.faculty ?? null;
   const phase = phaseOf(e);
 
   const mine = user ? await db.voteRecord.findMany({ where: { voterId: user.id, electionPosition: { electionId: id } }, select: { electionPositionId: true } }) : [];
@@ -77,7 +81,7 @@ export default async function ElectionPage({ params, searchParams }: P) {
           </section>
         ) : phase === "OPEN" ? (
           !user ? <div className="card">Please <Link href="/login" className="text-must-600 underline">log in</Link> to vote.</div>
-          : !verifiedForElection ? <div className="card border-amber-300 bg-amber-50 text-sm">Your account is not yet eligible to vote. You need a verified email and a registration number matching the current active official student list. Check your <Link className="underline" href="/dashboard">dashboard</Link>.</div>
+          : !verifiedForElection ? <div className="card border-amber-300 bg-amber-50 text-sm">Your account is not yet eligible to vote. You need a verified email and a registration number on the official roster assigned to this election. Check your <Link className="underline" href="/dashboard">dashboard</Link>.</div>
           : hasVoted ? <div className="card border-green-300 bg-green-50">✅ You have voted in this election. Results will be published after verification.</div>
           : eligiblePositions.length === 0 ? <div className="card">No positions on this ballot are open to your faculty.</div>
           : (

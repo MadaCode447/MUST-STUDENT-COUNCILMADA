@@ -283,6 +283,8 @@ model Election {
   closingReminderSentAt DateTime?
   createdAt   DateTime @default(now())
   positions   ElectionPosition[]
+  semesterId  String?
+  semester    StudentSemester? @relation(fields: [semesterId], references: [id], onDelete: SetNull)
 }
 
 model ElectionPosition {
@@ -725,4 +727,31 @@ model AccommodationVacancy {
 model WelfareCounter {
   id    String @id
   value Int    @default(0)
+}
+
+
+// Semester-specific official student rosters. Historical rosters are retained for election audits.
+model StudentSemester {
+  id        String   @id @default(cuid())
+  label     String   @unique
+  startedAt DateTime @default(now())
+  closedAt  DateTime?
+  isCurrent Boolean  @default(true)
+  students  StudentSemesterStudent[]
+  elections Election[]
+
+  @@index([isCurrent])
+}
+
+model StudentSemesterStudent {
+  id         String @id @default(cuid())
+  semesterId String
+  semester   StudentSemester @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  regNumber  String
+  fullName   String
+  faculty    String
+  programme  String
+
+  @@unique([semesterId, regNumber])
+  @@index([regNumber])
 }
