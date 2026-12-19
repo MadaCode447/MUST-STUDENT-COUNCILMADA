@@ -23,3 +23,6 @@ CREATE INDEX "StudentSemesterStudent_regNumber_idx" ON "StudentSemesterStudent"(
 ALTER TABLE "StudentSemesterStudent" ADD CONSTRAINT "StudentSemesterStudent_semesterId_fkey" FOREIGN KEY ("semesterId") REFERENCES "StudentSemester"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE "Election" ADD COLUMN "semesterId" TEXT;
 ALTER TABLE "Election" ADD CONSTRAINT "Election_semesterId_fkey" FOREIGN KEY ("semesterId") REFERENCES "StudentSemester"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- Enforce at most one active semester, including concurrent administrator uploads.
+CREATE UNIQUE INDEX "StudentSemester_single_current_idx" ON "StudentSemester" ("isCurrent") WHERE "isCurrent" = true;
