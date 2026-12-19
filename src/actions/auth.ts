@@ -101,7 +101,10 @@ export async function logoutAction() {
 
 export async function resendVerificationAction() {
   const user = await requireUser();
-  if (user.emailVerifiedAt) go("/dashboard", { ok: "Already verified." });
+  const expectedEmail = user.regNumber ? `${user.regNumber.toLowerCase()}@must.ac.mw` : "";
+  if (user.email === expectedEmail && user.emailVerifiedAt) go("/dashboard", { ok: "Your MUST email is already verified." });
+  if (!expectedEmail || user.email !== expectedEmail)
+    go("/dashboard", { error: "Your official MUST email needs to be set by the Student Registry administrator before it can be verified." });
   if (!rateLimit(`resend:${user.id}`, 3, 3600_000)) go("/dashboard", { error: "Please wait before requesting another email." });
   const token = randomBytes(32).toString("hex");
   await db.emailToken.updateMany({ where: { userId: user.id, type: "VERIFY_EMAIL", usedAt: null }, data: { expiresAt: new Date() } });

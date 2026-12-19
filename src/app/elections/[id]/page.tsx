@@ -21,7 +21,10 @@ export default async function ElectionPage({ params, searchParams }: P) {
   const registryEntry = user?.regNumber
     ? await db.studentRegistry.findUnique({ where: { regNumber: user.regNumber.trim().toUpperCase() } })
     : null;
-  const verifiedForElection = !!user && canVote(user) && !!registryEntry?.active;
+  const normalise = (value: string) => value.trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+  const verifiedForElection = !!user && canVote(user) && !!registryEntry?.active && !!registryEntry.programme &&
+    normalise(user.name) === normalise(registryEntry.fullName) &&
+    normalise(user.programme ?? "") === normalise(registryEntry.programme);
   const voterFaculty = registryEntry?.active ? registryEntry.faculty : null;
   const phase = phaseOf(e);
 

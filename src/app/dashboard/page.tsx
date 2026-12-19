@@ -18,6 +18,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     db.election.findMany({ where: { isPublished: true, closesAt: { gte: now } }, orderBy: { opensAt: "asc" } }),
   ]);
   const unread = notes.filter((n) => !n.readAt).length;
+  const officialEmail = user.regNumber ? `${user.regNumber.toLowerCase()}@must.ac.mw` : "";
+  const officialEmailVerified = !!user.emailVerifiedAt && user.email === officialEmail;
 
   return (
     <Container>
@@ -27,7 +29,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <div className="card mt-4 text-sm">
         <h2 className="font-semibold">Account status</h2>
         <ul className="mt-2 space-y-1">
-          <li>{user.emailVerifiedAt ? "✅ Email verified" : <>⚠️ Email not verified <form action={resendVerificationAction} className="inline"><button className="underline text-must-600">Resend link</button></form></>}</li>
+          <li>{officialEmailVerified ? "✅ MUST email verified" : <>⚠️ MUST email not verified {user.email === officialEmail && officialEmail ? <form action={resendVerificationAction} className="inline"><button className="underline text-must-600">Resend link</button></form> : <span> — contact the Student Registry administrator.</span>}</>}</li>
           <li>{user.studentVerified ? "✅ Student identity verified" : "⚠️ Registration number not found on the official list. Contact the Electoral Commission to be verified."}</li>
           <li>{canVote(user) ? "🗳️ Eligible to vote" : "🚫 Not yet eligible to vote"}</li>
         </ul>
