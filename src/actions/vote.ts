@@ -28,7 +28,7 @@ export async function castVoteAction(fd: FormData) {
     ? await db.studentSemesterStudent.findUnique({ where: { semesterId_regNumber: { semesterId: electionMeta.semesterId, regNumber: user.regNumber.trim().toUpperCase() } } })
     : null;
   const rosterEntry = electionMeta?.semesterId ? semesterEntry : registryEntry?.active ? registryEntry : null;
-  const normalise = (value: string) => value.trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+  const normalise = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
   if (!rosterEntry?.programme ||
       normalise(user.name) !== normalise(rosterEntry.fullName) ||
       normalise(user.programme ?? "") !== normalise(rosterEntry.programme))
@@ -40,7 +40,7 @@ export async function castVoteAction(fd: FormData) {
   });
   if (!election || phaseOf(election) !== "OPEN") go(back, { error: "This election is not open." });
 
-  const eligible = election.positions.filter((p) => !p.faculty || p.faculty === registryEntry.faculty);
+  const eligible = election.positions.filter((p) => !p.faculty || p.faculty === rosterEntry.faculty);
   if (!eligible.length) go(back, { error: "You are not eligible for any position in this election." });
   if (fd.get("confirm") !== "on") go(back, { error: "Please tick the confirmation box. Votes cannot be changed." });
 

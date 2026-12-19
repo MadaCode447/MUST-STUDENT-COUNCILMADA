@@ -24,7 +24,7 @@ export default async function ElectionPage({ params, searchParams }: P) {
   const semesterMember = user?.regNumber && e.semesterId
     ? await db.studentSemesterStudent.findUnique({ where: { semesterId_regNumber: { semesterId: e.semesterId, regNumber: user.regNumber.trim().toUpperCase() } } })
     : null;
-  const normalise = (value: string) => value.trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+  const normalise = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
   const rosterEntry = e.semesterId ? semesterMember : registryEntry?.active ? registryEntry : null;
   const verifiedForElection = !!user && canVote(user) && !!rosterEntry && !!rosterEntry.programme &&
     normalise(user.name) === normalise(rosterEntry.fullName) &&
