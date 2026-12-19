@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { canVote, getUser } from "@/lib/auth";
-import { eligibleVoterCount, phaseOf, tally } from "@/lib/elections";
+import { phaseOf, tally } from "@/lib/elections";
 import { castVoteAction } from "@/actions/vote";
 import { Container, Flash, PageHeader, Progress } from "@/components/ui";
 import { fmtDateTime } from "@/lib/utils";
@@ -26,10 +26,7 @@ export default async function ElectionPage({ params, searchParams }: P) {
   const hasVoted = eligiblePositions.length > 0 && eligiblePositions.every((p) => votedSet.has(p.id));
 
   // Aggregate progress (turnout only, never candidate counts while voting is open).
-  const [eligible, turnoutRows] = await Promise.all([
-    eligibleVoterCount(),
-    db.voteRecord.groupBy({ by: ["voterId"], where: { electionPosition: { electionId: id } } }),
-  ]);
+  const turnoutRows = await db.voteRecord.groupBy({ by: ["voterId"], where: { electionPosition: { electionId: id } } });
   const showResults = !!e.resultsPublishedAt;
   const results = showResults ? await Promise.all(e.positions.map(async (p) => ({ p, t: await tally(p.id) }))) : [];
 
@@ -44,8 +41,7 @@ export default async function ElectionPage({ params, searchParams }: P) {
 
         <div className="card mb-6">
           <h2 className="text-lg font-semibold">Participation</h2>
-          <p className="mb-2 text-sm text-slate-500">{turnoutRows.length} of {eligible} verified students have voted.</p>
-          <Progress value={turnoutRows.length} max={eligible} />
+          <p className="text-sm text-slate-500">{turnoutRows.length} verified students have participated. Position-specific eligibility may differ by faculty.</p>
         </div>
 
         {showResults ? (

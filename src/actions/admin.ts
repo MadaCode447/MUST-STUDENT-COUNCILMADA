@@ -348,9 +348,17 @@ export async function verifyResultsAction(fd: FormData) {
   const id = s(fd, "id");
   const e = await db.election.findUniqueOrThrow({ where: { id } });
   if (phaseOf(e) !== "CLOSED") go(`/admin/elections/${id}`, { error: "Election is not closed yet." });
-  await db.election.update({ where: { id }, data: { resultsVerifiedAt: new Date(), resultsVerifiedById: u.id } });
+  if (e.resultsPublishedAt) go(`/admin/elections/${id}`, { error: "Results have already been published." });
+  if (e.resultsVerifiedAt) go(`/admin/elections/${id}`, { error: "These results have already been verified. Verification cannot be overwritten." });
+
+  // Claim verification atomically so concurrent commissioners cannot replace the verifier.
+  const claimed = await db.election.updateMany({
+    where: { id, resultsVerifiedAt: null, resultsPublishedAt: null },
+    data: { resultsVerifiedAt: new Date(), resultsVerifiedById: u.id },
+  });
+  if (claimed.count !== 1) go(`/admin/elections/${id}`, { error: "Another commissioner has already verified or published these results. Refresh the page." });
   await audit(u.id, "RESULTS_VERIFIED", "Election", id);
-  go(`/admin/elections/${id}`, { ok: "Results verified. They can now be published." });
+  go(`/admin/elections/${id}`, { ok: "Results verified. A different commissioner may publish them." });
 }
 
 /** Step 2: publish. Requires a DIFFERENT person than the verifier (two-person rule). */
@@ -358,9 +366,16 @@ export async function publishResultsAction(fd: FormData) {
   const u = await requirePermission("elections.manage");
   const id = s(fd, "id");
   const e = await db.election.findUniqueOrThrow({ where: { id } });
-  if (phaseOf(e) !== "CLOSED" || !e.resultsVerifiedAt) go(`/admin/elections/${id}`, { error: "Results must be verified first." });
+  if (phaseOf(e) !== "CLOSED" || !e.resultsVerifiedAt || !e.resultsVerifiedById) go(`/admin/elections/${id}`, { error: "Results must be verified first." });
   if (e.resultsVerifiedById === u.id) go(`/admin/elections/${id}`, { error: "A second commissioner must publish (two-person rule)." });
-  await db.election.update({ where: { id }, data: { resultsPublishedAt: new Date() } });
+  if (e.resultsPublishedAt) go(`/admin/elections/${id}`, { error: "Results have already been published." });
+
+  // Atomic one-time publication prevents concurrent duplicate publication.
+  const published = await db.election.updateMany({
+    where: { id, resultsVerifiedAt: { not: null }, resultsVerifiedById: { not: u.id }, resultsPublishedAt: null },
+    data: { resultsPublishedAt: new Date() },
+  });
+  if (published.count !== 1) go(`/admin/elections/${id}`, { error: "Results were already published or the verification state changed. Refresh the page." });
   await audit(u.id, "RESULTS_PUBLISHED", "Election", id);
   await notifyAll({ title: `Results published: ${e.title}`, body: "Verified results are now available.", link: `/elections/${id}` });
   go(`/admin/elections/${id}`, { ok: "Results published." });
