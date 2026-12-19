@@ -18,7 +18,7 @@ export default async function Registry({ searchParams }: { searchParams: Promise
     <>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div><h1 className="text-2xl font-bold">Semester-based Student Registry</h1>
-          <p className="mt-2 max-w-3xl text-sm text-slate-600">Only students on the active semester roster can qualify for elections. Each upload is saved as a permanent semester snapshot; previous rosters are retained for audit and past-election records.</p>
+          <p className="mt-2 max-w-3xl text-sm text-slate-600">New elections use the active semester roster. Each election keeps its assigned roster snapshot even after that semester is archived; previous rosters are retained for audit.</p>
         </div>
         <Link href="/admin/registry/email-verification" className="btn btn-ghost inline-flex">Email verification centre →</Link>
       </div>
@@ -38,7 +38,7 @@ export default async function Registry({ searchParams }: { searchParams: Promise
         <Field label="Semester name" name="semesterName" placeholder="2026-2027 D Semester 1" required />
         <div><label htmlFor="registryFile" className="mb-1 block text-sm font-medium">Choose official CSV file</label><input id="registryFile" name="registryFile" type="file" accept=".csv,text/csv,.tsv,text/tab-separated-values" className="block w-full rounded-lg border border-slate-300 p-2 text-sm" /><p className="mt-1 text-xs text-slate-500">Or paste the CSV/tab-separated contents below.</p></div>
         <TextArea label="Paste CSV or tab-separated rows (optional if a file is selected)" name="csv" rows={8} />
-        <p className="text-xs text-amber-700">Activating this roster automatically archives the previous semester and updates voting eligibility. Historical semester snapshots are retained and are not deleted.</p>
+        <p className="text-xs text-amber-700">Activating this roster archives the previous semester. New elections use the new roster; existing elections keep their original roster snapshots.</p>
         <button className="btn">Validate and activate semester roster</button>
       </form>
       <section className="mt-6">
