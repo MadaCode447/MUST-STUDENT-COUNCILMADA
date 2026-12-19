@@ -17,7 +17,7 @@ export default async function AdminElection({ params, searchParams }: P) {
   const { id } = await params;
   const q = await searchParams;
   const me = await requirePermission("elections.manage");
-  const e = await db.election.findUnique({ where: { id }, include: { positions: { include: { position: true, candidates: true } } } });
+  const e = await db.election.findUnique({ where: { id }, include: { semester: true, positions: { include: { position: true, candidates: true } } } });
   if (!e) notFound();
   const phase = phaseOf(e);
   const frozen = e.isPublished && new Date() >= e.opensAt;
@@ -32,6 +32,7 @@ export default async function AdminElection({ params, searchParams }: P) {
       <Link href="/admin/elections" className="text-sm text-must-600">← Elections</Link>
       <h1 className="text-2xl font-bold">{e.title} <span className="badge">{phase.toLowerCase()}</span></h1>
       <p className="text-sm text-slate-500">{fmtDateTime(e.opensAt)} → {fmtDateTime(e.closesAt)} · turnout {voters.length}/{eligible}</p>
+      <p className="mt-1 text-xs text-slate-500">Eligibility roster: {e.semester?.label ?? "No semester snapshot — voting disabled"}</p>
       <Flash {...q} />
       {frozen && <p className="mt-2 rounded bg-amber-50 p-3 text-sm text-amber-800">Voting has started: dates, positions and candidates are locked to protect the integrity of the election.</p>}
 
