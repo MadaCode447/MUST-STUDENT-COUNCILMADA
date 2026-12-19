@@ -502,9 +502,11 @@ export async function importRegistryAction(fd: FormData) {
   const label = s(fd, "semesterName").replace(/\s+/g, " ");
   if (label.length < 5 || label.length > 100) go(back, { error: "Enter a clear semester name, for example 2026-2027 D Semester 1." });
 
-  const parsed = parseRegistryRows(s(fd, "csv"));
+  const uploadedFile = fd.get("registryFile");
+  const csvText = uploadedFile instanceof File && uploadedFile.size > 0 ? await uploadedFile.text() : s(fd, "csv");
+  const parsed = parseRegistryRows(csvText);
   const rows = parsed.filter((r) => r[0] && !(r[0].toLowerCase().includes("reg") && (r[1] ?? "").toLowerCase().includes("name")));
-  if (!rows.length) go(back, { error: "No student rows found. Paste CSV or tab-separated data." });
+  if (!rows.length) go(back, { error: "No student rows found. Choose a CSV file or paste CSV/tab-separated rows." });
   const seen = new Set<string>();
   const cleaned: { regNumber: string; fullName: string; faculty: string; programme: string }[] = [];
   for (let i = 0; i < rows.length; i++) {
