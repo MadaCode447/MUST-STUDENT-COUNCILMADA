@@ -2,7 +2,7 @@
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
-import { requireUser } from "@/lib/auth";
+import { canVote, requireUser } from "@/lib/auth";
 import { phaseOf } from "@/lib/elections";
 import { rateLimit } from "@/lib/rate-limit";
 import { go } from "@/lib/utils";
@@ -19,20 +19,15 @@ export async function castVoteAction(fd: FormData) {
   const back = `/elections/${electionId}`;
 
   if (!rateLimit(`vote:${user.id}`, 10, 60_000)) go(back, { error: "Too many attempts." });
-  const electionMeta = await db.election.findUnique({ where: { id: electionId }, select: { semesterId: true } });
+  if (!canVote(user)) go(back, { error: "Your official MUST email is not verified for voting." });
   const registryEntry = user.regNumber
     ? await db.studentRegistry.findUnique({ where: { regNumber: user.regNumber.trim().toUpperCase() } })
     : null;
-  const semesterEntry = user.regNumber && electionMeta?.semesterId
-    ? await db.studentSemesterStudent.findUnique({ where: { semesterId_regNumber: { semesterId: electionMeta.semesterId, regNumber: user.regNumber.trim().toUpperCase() } } })
-    : null;
-  const rosterEntry = electionMeta?.semesterId ? semesterEntry : registryEntry?.active ? registryEntry : null;
-  const normalise = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
-  const verifiedOfficialEmail = !!user.regNumber && user.email === `${user.regNumber.toLowerCase()}@must.ac.mw` && !!user.emailVerifiedAt && user.isActive;
-  if (!verifiedOfficialEmail || !rosterEntry?.programme ||
-      normalise(user.name) !== normalise(rosterEntry.fullName) ||
-      normalise(user.programme ?? "") !== normalise(rosterEntry.programme))
-    go(back, { error: "Your account is not listed on this election's official semester roster or your details do not match. Contact the Electoral Commission." });
+  const normalise = (value: string) => value.trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+  if (!registryEntry?.active || !registryEntry.programme ||
+      normalise(user.name) !== normalise(registryEntry.fullName) ||
+      normalise(user.programme ?? "") !== normalise(registryEntry.programme))
+    go(back, { error: "Your account details do not match the active official Student Registry. Contact the Electoral Commission." });
 
   const election = await db.election.findUnique({
     where: { id: electionId },
@@ -40,7 +35,7 @@ export async function castVoteAction(fd: FormData) {
   });
   if (!election || phaseOf(election) !== "OPEN") go(back, { error: "This election is not open." });
 
-  const eligible = election.positions.filter((p) => !p.faculty || p.faculty === rosterEntry.faculty);
+  const eligible = election.positions.filter((p) => !p.faculty || p.faculty === registryEntry.faculty);
   if (!eligible.length) go(back, { error: "You are not eligible for any position in this election." });
   if (fd.get("confirm") !== "on") go(back, { error: "Please tick the confirmation box. Votes cannot be changed." });
 
