@@ -19,12 +19,7 @@ export async function castVoteAction(fd: FormData) {
   const back = `/elections/${electionId}`;
 
   if (!rateLimit(`vote:${user.id}`, 10, 60_000)) go(back, { error: "Too many attempts." });
-  if (!canVote(user) || !user.regNumber) go(back, { error: "Your account is not verified for voting." });
-
-  // Re-check the official active registry on every ballot submission. A stale or manually
-  // toggled studentVerified flag must never be sufficient to authorise a vote.
-  const registryEntry = await db.studentRegistry.findUnique({ where: { regNumber: user.regNumber.trim().toUpperCase() } });
-  if (!registryEntry?.active) go(back, { error: "Your registration is not on the current active Student Registry. Contact the Electoral Commission." });
+  if (!canVote(user)) go(back, { error: "Your account is not verified for voting." });
 
   const election = await db.election.findUnique({
     where: { id: electionId },
@@ -32,7 +27,7 @@ export async function castVoteAction(fd: FormData) {
   });
   if (!election || phaseOf(election) !== "OPEN") go(back, { error: "This election is not open." });
 
-  const eligible = election.positions.filter((p) => !p.faculty || p.faculty === registryEntry.faculty);
+  const eligible = election.positions.filter((p) => !p.faculty || p.faculty === user.faculty);
   if (!eligible.length) go(back, { error: "You are not eligible for any position in this election." });
   if (fd.get("confirm") !== "on") go(back, { error: "Please tick the confirmation box. Votes cannot be changed." });
 

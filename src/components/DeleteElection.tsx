@@ -6,11 +6,11 @@ export function DeleteElection({ id, title, blocked }: { id: string; title: stri
     <section className="card mt-8 border-red-100">
       <h2 className="text-lg font-semibold text-red-800">Delete this election</h2>
       <p className="mt-1 text-sm text-slate-600">
-        Only unpublished future draft elections with no voting activity may be deleted. Published, started, closed or verified elections are retained for transparency and audit purposes.
+        Permanently removes the election, its positions, candidates and every vote cast. This cannot be undone.
         If results were published, they disappear from the public site.
       </p>
       {blocked ? (
-        <p className="mt-3 text-sm text-amber-800">This election is published, has started, has voting activity, or has results verification. It is retained and cannot be permanently deleted.</p>
+        <p className="mt-3 text-sm text-amber-800">Voting is open right now, so this election cannot be deleted.</p>
       ) : (
         <form action={deleteElectionAction} className="mt-3 grid gap-3 sm:max-w-md">
           <input type="hidden" name="id" value={id} />

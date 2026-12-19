@@ -22,12 +22,7 @@ export default async function AdminElection({ params, searchParams }: P) {
   const phase = phaseOf(e);
   const frozen = e.isPublished && new Date() >= e.opensAt;
   const allPositions = await db.position.findMany({ where: { isActive: true }, orderBy: { displayOrder: "asc" } });
-  const voters = await db.voteRecord.groupBy({ by: ["voterId"], where: { electionPosition: { electionId: id } } });
-  const positionTurnout = await Promise.all(e.positions.map(async (p) => ({
-    id: p.id,
-    eligible: await eligibleVoterCount(p.faculty),
-    voted: await db.voteRecord.count({ where: { electionPositionId: p.id } }),
-  })));
+  const [eligible, voters] = await Promise.all([eligibleVoterCount(), db.voteRecord.groupBy({ by: ["voterId"], where: { electionPosition: { electionId: id } } })]);
   // Aggregate tallies visible to commissioners once closed (counts only, never who voted for whom).
   const tallies = phase === "CLOSED" ? await Promise.all(e.positions.map(async (p) => [p.id, await tally(p.id)] as const)) : [];
   const tmap = new Map(tallies);
@@ -36,7 +31,7 @@ export default async function AdminElection({ params, searchParams }: P) {
     <>
       <Link href="/admin/elections" className="text-sm text-must-600">← Elections</Link>
       <h1 className="text-2xl font-bold">{e.title} <span className="badge">{phase.toLowerCase()}</span></h1>
-      <p className="text-sm text-slate-500">{fmtDateTime(e.opensAt)} → {fmtDateTime(e.closesAt)} · {voters.length} distinct students have participated</p>
+      <p className="text-sm text-slate-500">{fmtDateTime(e.opensAt)} → {fmtDateTime(e.closesAt)} · turnout {voters.length}/{eligible}</p>
       <Flash {...q} />
       {frozen && <p className="mt-2 rounded bg-amber-50 p-3 text-sm text-amber-800">Voting has started: dates, positions and candidates are locked to protect the integrity of the election.</p>}
 
@@ -56,7 +51,6 @@ export default async function AdminElection({ params, searchParams }: P) {
       <div className="mt-4 space-y-4">
         {e.positions.map((ep) => {
           const t = tmap.get(ep.id);
-          const turnout = positionTurnout.find((item) => item.id === ep.id);
           return (
             <section key={ep.id} className="card">
               <div className="flex items-center justify-between"><h2 className="text-lg font-semibold">{ep.position.title}{ep.faculty && <span className="badge ml-2">{ep.faculty} only</span>}</h2>
@@ -69,7 +63,7 @@ export default async function AdminElection({ params, searchParams }: P) {
                       {c.status !== "REJECTED" && <form action={setCandidateStatusAction}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="status" value="REJECTED" /><button className="btn btn-ghost btn-sm">Reject</button></form>}
                       <form action={removeCandidateAction}><input type="hidden" name="id" value={c.id} /><button className="btn btn-danger btn-sm">Delete</button></form></span>}</li>))}
               </ul>
-              {turnout && <p className="mt-1 text-xs text-slate-500">Position turnout: {turnout.voted} of {turnout.eligible} eligible students · {t?.cast ?? 0} votes cast · {t?.abstained ?? 0} abstained</p>}
+              {t && <p className="mt-1 text-xs text-slate-500">{t.cast} votes cast · {t.abstained} abstained</p>}
               {!frozen && <details className="mt-2"><summary className="cursor-pointer text-sm text-must-600">+ Add candidate</summary>
                 <form action={saveCandidateAction} className="mt-2 grid gap-3 md:grid-cols-2"><input type="hidden" name="electionPositionId" value={ep.id} />
                   <Field label="Name" name="name" required /><FileField label="Photo" name="photo" /><div className="md:col-span-2"><TextArea label="Manifesto" name="manifesto" rows={4} /></div><div><button className="btn btn-sm">Add</button></div></form></details>}
@@ -89,7 +83,7 @@ export default async function AdminElection({ params, searchParams }: P) {
           {e.resultsPublishedAt && <p className="mt-2 text-green-700">Published {fmtDateTime(e.resultsPublishedAt)}.</p>}
         </section>
       )}
-      <DeleteElection id={id} title={e.title} blocked={e.isPublished || e.opensAt <= new Date() || voters.length > 0 || !!e.resultsVerifiedAt || !!e.resultsPublishedAt} />
+      <DeleteElection id={id} title={e.title} blocked={phase === "OPEN" && !e.isDemo} />
     </>
   );
 }

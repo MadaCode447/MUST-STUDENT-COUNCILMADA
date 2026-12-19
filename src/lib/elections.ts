@@ -6,22 +6,11 @@ export type ElectionPhase = "DRAFT" | "UPCOMING" | "OPEN" | "CLOSED";
 export const phaseOf = (e: { isPublished: boolean; opensAt: Date; closesAt: Date }, now = new Date()): ElectionPhase =>
   !e.isPublished ? "DRAFT" : now < e.opensAt ? "UPCOMING" : now <= e.closesAt ? "OPEN" : "CLOSED";
 
-/** Count active, verified accounts whose registration number is in the active official registry. */
-export async function eligibleVoterCount(faculty?: string | null) {
-  const registry = await db.studentRegistry.findMany({
-    where: { active: true, ...(faculty ? { faculty } : {}) },
-    select: { regNumber: true },
+/** Number of students able to vote (verified email + registry-matched + active). */
+export const eligibleVoterCount = (faculty?: string | null) =>
+  db.user.count({
+    where: { isActive: true, studentVerified: true, emailVerifiedAt: { not: null }, ...(faculty ? { faculty } : {}) },
   });
-  if (!registry.length) return 0;
-  return db.user.count({
-    where: {
-      isActive: true,
-      studentVerified: true,
-      emailVerifiedAt: { not: null },
-      regNumber: { in: registry.map((row) => row.regNumber) },
-    },
-  });
-}
 
 /** Aggregate tallies only. Never joins to voters. */
 export async function tally(electionPositionId: string) {

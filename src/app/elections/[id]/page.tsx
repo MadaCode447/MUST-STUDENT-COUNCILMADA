@@ -18,11 +18,16 @@ export default async function ElectionPage({ params, searchParams }: P) {
   });
   if (!e || !e.isPublished) notFound();
   const user = await getUser();
+  const registryEntry = user?.regNumber
+    ? await db.studentRegistry.findUnique({ where: { regNumber: user.regNumber.trim().toUpperCase() } })
+    : null;
+  const verifiedForElection = !!user && canVote(user) && !!registryEntry?.active;
+  const voterFaculty = registryEntry?.active ? registryEntry.faculty : null;
   const phase = phaseOf(e);
 
   const mine = user ? await db.voteRecord.findMany({ where: { voterId: user.id, electionPosition: { electionId: id } }, select: { electionPositionId: true } }) : [];
   const votedSet = new Set(mine.map((m) => m.electionPositionId));
-  const eligiblePositions = e.positions.filter((p) => !p.faculty || p.faculty === user?.faculty);
+  const eligiblePositions = e.positions.filter((p) => !p.faculty || p.faculty === voterFaculty);
   const hasVoted = eligiblePositions.length > 0 && eligiblePositions.every((p) => votedSet.has(p.id));
 
   // Aggregate progress (turnout only, never candidate counts while voting is open).
@@ -69,7 +74,7 @@ export default async function ElectionPage({ params, searchParams }: P) {
           </section>
         ) : phase === "OPEN" ? (
           !user ? <div className="card">Please <Link href="/login" className="text-must-600 underline">log in</Link> to vote.</div>
-          : !canVote(user) ? <div className="card border-amber-300 bg-amber-50 text-sm">Your account is not yet eligible to vote. You need a verified email and a registration number matching the official student list. Check your <Link className="underline" href="/dashboard">dashboard</Link>.</div>
+          : !verifiedForElection ? <div className="card border-amber-300 bg-amber-50 text-sm">Your account is not yet eligible to vote. You need a verified email and a registration number matching the current active official student list. Check your <Link className="underline" href="/dashboard">dashboard</Link>.</div>
           : hasVoted ? <div className="card border-green-300 bg-green-50">✅ You have voted in this election. Results will be published after verification.</div>
           : eligiblePositions.length === 0 ? <div className="card">No positions on this ballot are open to your faculty.</div>
           : (
