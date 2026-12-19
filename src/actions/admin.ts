@@ -473,7 +473,7 @@ export async function verifyStudentAction(fd: FormData) {
 /** Paste CSV: regNumber,fullName,faculty,programme. Then re-matches existing unverified accounts. */
 function parseRegistryRows(raw: string) {
   const firstLine = raw.split(/\r?\n/, 1)[0] ?? "";
-  const delimiter = firstLine.includes("\\t") ? "\\t" : ",";
+  const delimiter = firstLine.includes("\t") ? "\t" : ",";
   const rows: string[][] = [];
   let cells: string[] = [];
   let value = "";
@@ -483,8 +483,8 @@ function parseRegistryRows(raw: string) {
     if (ch === '"' && quoted && raw[i + 1] === '"') { value += '"'; i++; }
     else if (ch === '"') quoted = !quoted;
     else if (ch === delimiter && !quoted) { cells.push(value.trim()); value = ""; }
-    else if ((ch === "\\n" || ch === "\\r") && !quoted) {
-      if (ch === "\\r" && raw[i + 1] === "\\n") i++;
+    else if ((ch === "\n" || ch === "\r") && !quoted) {
+      if (ch === "\r" && raw[i + 1] === "\n") i++;
       cells.push(value.trim());
       if (cells.some((cell) => cell.length > 0)) rows.push(cells);
       cells = []; value = "";
@@ -499,7 +499,7 @@ function parseRegistryRows(raw: string) {
 export async function importRegistryAction(fd: FormData) {
   const u = await requirePermission("registry.manage");
   const back = "/admin/registry";
-  const label = s(fd, "semesterName").replace(/\\s+/g, " ");
+  const label = s(fd, "semesterName").replace(/\s+/g, " ");
   if (label.length < 5 || label.length > 100) go(back, { error: "Enter a clear semester name, for example 2026-2027 D Semester 1." });
 
   const parsed = parseRegistryRows(s(fd, "csv"));
@@ -509,10 +509,10 @@ export async function importRegistryAction(fd: FormData) {
   const cleaned: { regNumber: string; fullName: string; faculty: string; programme: string }[] = [];
   for (let i = 0; i < rows.length; i++) {
     const [reg, fullName, faculty, programme] = rows[i];
-    const regNumber = (reg ?? "").replace(/\\s+/g, "").toUpperCase();
-    const cleanName = (fullName ?? "").replace(/\\s+/g, " ");
-    const cleanFaculty = (faculty ?? "").replace(/\\s+/g, " ");
-    const cleanProgramme = (programme ?? "").replace(/\\s+/g, " ");
+    const regNumber = (reg ?? "").replace(/\s+/g, "").toUpperCase();
+    const cleanName = (fullName ?? "").replace(/\s+/g, " ");
+    const cleanFaculty = (faculty ?? "").replace(/\s+/g, " ");
+    const cleanProgramme = (programme ?? "").replace(/\s+/g, " ");
     if (!regNumber || !cleanName || !cleanFaculty || !cleanProgramme || rows[i].length < 4)
       go(back, { error: `Row ${i + 1} is incomplete. Every row needs registration number, full name, faculty/school and programme.` });
     if (seen.has(regNumber)) go(back, { error: `Duplicate registration number in the uploaded file: ${regNumber}. Correct the file and upload again.` });
@@ -522,7 +522,7 @@ export async function importRegistryAction(fd: FormData) {
   if (await db.studentSemester.findUnique({ where: { label } }))
     go(back, { error: "That semester name already exists. Use a new label; historical semesters cannot be overwritten." });
 
-  const normalise = (value: string) => value.trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+  const normalise = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
   try {
     await db.$transaction(async (tx) => {
       const current = await tx.studentSemester.findFirst({ where: { isCurrent: true } });
