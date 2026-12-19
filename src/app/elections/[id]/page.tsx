@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { canVote, getUser } from "@/lib/auth";
+import { getUser } from "@/lib/auth";
 import { phaseOf, tally } from "@/lib/elections";
 import { castVoteAction } from "@/actions/vote";
 import { Container, Flash, PageHeader, Progress } from "@/components/ui";
@@ -18,14 +18,20 @@ export default async function ElectionPage({ params, searchParams }: P) {
   });
   if (!e || !e.isPublished) notFound();
   const user = await getUser();
-  const registryEntry = user?.regNumber
-    ? await db.studentRegistry.findUnique({ where: { regNumber: user.regNumber.trim().toUpperCase() } })
+  const rosterEntry = user?.regNumber && e.semesterId
+    ? await db.studentSemesterStudent.findUnique({
+        where: { semesterId_regNumber: { semesterId: e.semesterId, regNumber: user.regNumber.trim().toUpperCase() } },
+      })
     : null;
-  const normalise = (value: string) => value.trim().replace(/\\s+/g, " ").toLocaleLowerCase();
-  const verifiedForElection = !!user && canVote(user) && !!registryEntry?.active && !!registryEntry.programme &&
-    normalise(user.name) === normalise(registryEntry.fullName) &&
-    normalise(user.programme ?? "") === normalise(registryEntry.programme);
-  const voterFaculty = registryEntry?.active ? registryEntry.faculty : null;
+  const normalise = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  const verifiedOfficialEmail = !!user?.regNumber &&
+    user.email === `${user.regNumber.trim().toLowerCase()}@must.ac.mw` &&
+    !!user.emailVerifiedAt && user.isActive;
+  const verifiedForElection = !!user && !!e.semesterId && verifiedOfficialEmail &&
+    !!rosterEntry?.programme &&
+    normalise(user.name) === normalise(rosterEntry.fullName) &&
+    normalise(user.programme ?? "") === normalise(rosterEntry.programme);
+  const voterFaculty = rosterEntry?.faculty ?? null;
   const phase = phaseOf(e);
 
   const mine = user ? await db.voteRecord.findMany({ where: { voterId: user.id, electionPosition: { electionId: id } }, select: { electionPositionId: true } }) : [];
