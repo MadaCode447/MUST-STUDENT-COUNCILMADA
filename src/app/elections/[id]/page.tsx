@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { canVote, getUser } from "@/lib/auth";
+import { getUser } from "@/lib/auth";
 import { phaseOf, tally } from "@/lib/elections";
 import { castVoteAction } from "@/actions/vote";
 import { Container, Flash, PageHeader, Progress } from "@/components/ui";
@@ -26,7 +26,8 @@ export default async function ElectionPage({ params, searchParams }: P) {
     : null;
   const normalise = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
   const rosterEntry = e.semesterId ? semesterMember : registryEntry?.active ? registryEntry : null;
-  const verifiedForElection = !!user && canVote(user) && !!rosterEntry && !!rosterEntry.programme &&
+  const verifiedOfficialEmail = !!user?.regNumber && user.email === `${user.regNumber.toLowerCase()}@must.ac.mw` && !!user.emailVerifiedAt && user.isActive;
+  const verifiedForElection = !!user && verifiedOfficialEmail && !!rosterEntry && !!rosterEntry.programme &&
     normalise(user.name) === normalise(rosterEntry.fullName) &&
     normalise(user.programme ?? "") === normalise(rosterEntry.programme);
   const voterFaculty = rosterEntry?.faculty ?? null;
