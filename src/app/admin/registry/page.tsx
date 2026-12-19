@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
-import { closeCurrentSemesterAction, importRegistryAction } from "@/actions/admin";
+import { importRegistryAction } from "@/actions/admin";
+import { ClearRegistryButton } from "@/components/admin/clear-registry-button";
 import { Flash, TextArea, Field } from "@/components/ui";
 
 export default async function Registry({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
@@ -29,21 +30,21 @@ export default async function Registry({ searchParams }: { searchParams: Promise
       </div>
       {current && <div className="card mb-4 flex flex-wrap items-center justify-between gap-3">
         <div><b>Current semester: {current.label}</b><p className="text-sm text-slate-500">{current._count.students} students currently eligible, subject to account verification.</p></div>
-        <form action={closeCurrentSemesterAction}><button className="btn btn-danger btn-sm">Close this semester</button></form>
+        <ClearRegistryButton />
       </div>}
       <form action={importRegistryAction} className="card space-y-3">
         <h2 className="text-lg font-semibold">Upload a new semester roster</h2>
         <p className="text-sm text-slate-600">Upload the official Registrar list. CSV and tab-separated rows are accepted. Required columns: registration number, full name, faculty/school, programme. A header row is optional.</p>
         <Field label="Semester name" name="semesterName" placeholder="2026-2027 D Semester 1" required />
         <TextArea label="Paste CSV or tab-separated rows" name="csv" rows={12} required />
-        <p className="text-xs text-amber-700">Important: activating this roster automatically closes the previous semester and deactivates students missing from the new list. Historical records are not deleted. Check your file before submitting.</p>
+        <p className="text-xs text-amber-700">Activating this roster automatically archives the previous semester and updates voting eligibility. Historical semester snapshots are retained and are not deleted.</p>
         <button className="btn">Validate and activate semester roster</button>
       </form>
       <section className="mt-6">
         <h2 className="mb-3 text-lg font-semibold">Semester history</h2>
         <div className="space-y-2">
           {semesters.map((semester) => <div key={semester.id} className="card flex flex-wrap items-center justify-between gap-2">
-            <div><b>{semester.label}</b><p className="text-xs text-slate-500">Started {semester.startedAt.toLocaleDateString()} · {semester._count.students} roster records{semester.closedAt ? ` · Closed ${semester.closedAt.toLocaleDateString()}` : ""}</p></div>
+            <div><b>{semester.label}</b><p className="text-xs text-slate-500">Started {semester.startedAt.toLocaleDateString()} · {semester._count.students} roster records{semester.closedAt ? ` · Cleared/closed ${semester.closedAt.toLocaleDateString()}` : ""}</p></div>
             <span className={semester.isCurrent ? "badge bg-green-100 text-green-800" : "badge"}>{semester.isCurrent ? "Current" : "Archived"}</span>
           </div>)}
           {!semesters.length && <p className="text-sm text-slate-500">No semester rosters have been uploaded yet.</p>}
