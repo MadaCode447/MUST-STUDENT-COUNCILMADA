@@ -2,7 +2,7 @@
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
-import { canVote, requireUser } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
 import { phaseOf } from "@/lib/elections";
 import { rateLimit } from "@/lib/rate-limit";
 import { go } from "@/lib/utils";
@@ -19,7 +19,6 @@ export async function castVoteAction(fd: FormData) {
   const back = `/elections/${electionId}`;
 
   if (!rateLimit(`vote:${user.id}`, 10, 60_000)) go(back, { error: "Too many attempts." });
-  if (!canVote(user)) go(back, { error: "Your official MUST email is not verified for voting." });
   const electionMeta = await db.election.findUnique({ where: { id: electionId }, select: { semesterId: true } });
   const registryEntry = user.regNumber
     ? await db.studentRegistry.findUnique({ where: { regNumber: user.regNumber.trim().toUpperCase() } })
@@ -29,7 +28,8 @@ export async function castVoteAction(fd: FormData) {
     : null;
   const rosterEntry = electionMeta?.semesterId ? semesterEntry : registryEntry?.active ? registryEntry : null;
   const normalise = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
-  if (!rosterEntry?.programme ||
+  const verifiedOfficialEmail = !!user.regNumber && user.email === `${user.regNumber.toLowerCase()}@must.ac.mw` && !!user.emailVerifiedAt && user.isActive;
+  if (!verifiedOfficialEmail || !rosterEntry?.programme ||
       normalise(user.name) !== normalise(rosterEntry.fullName) ||
       normalise(user.programme ?? "") !== normalise(rosterEntry.programme))
     go(back, { error: "Your account is not listed on this election's official semester roster or your details do not match. Contact the Electoral Commission." });
