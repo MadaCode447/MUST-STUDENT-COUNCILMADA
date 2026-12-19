@@ -20,14 +20,14 @@ export async function castVoteAction(fd: FormData) {
 
   if (!rateLimit(`vote:${user.id}`, 10, 60_000)) go(back, { error: "Too many attempts." });
   if (!canVote(user)) go(back, { error: "Your official MUST email is not verified for voting." });
-  const election = await db.election.findUnique({ where: { id: electionId }, select: { semesterId: true } });
+  const electionMeta = await db.election.findUnique({ where: { id: electionId }, select: { semesterId: true } });
   const registryEntry = user.regNumber
     ? await db.studentRegistry.findUnique({ where: { regNumber: user.regNumber.trim().toUpperCase() } })
     : null;
-  const semesterEntry = user.regNumber && election?.semesterId
-    ? await db.studentSemesterStudent.findUnique({ where: { semesterId_regNumber: { semesterId: election.semesterId, regNumber: user.regNumber.trim().toUpperCase() } } })
+  const semesterEntry = user.regNumber && electionMeta?.semesterId
+    ? await db.studentSemesterStudent.findUnique({ where: { semesterId_regNumber: { semesterId: electionMeta.semesterId, regNumber: user.regNumber.trim().toUpperCase() } } })
     : null;
-  const rosterEntry = election?.semesterId ? semesterEntry : registryEntry?.active ? registryEntry : null;
+  const rosterEntry = electionMeta?.semesterId ? semesterEntry : registryEntry?.active ? registryEntry : null;
   const normalise = (value: string) => value.trim().replace(/\\s+/g, " ").toLocaleLowerCase();
   if (!rosterEntry?.programme ||
       normalise(user.name) !== normalise(rosterEntry.fullName) ||
