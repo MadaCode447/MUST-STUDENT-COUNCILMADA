@@ -473,19 +473,35 @@ export async function verifyStudentAction(fd: FormData) {
 function parseRegistryRows(raw: string) {
   const firstLine = raw.split(/\r?\n/, 1)[0] ?? "";
   const delimiter = firstLine.includes("\t") ? "\t" : ",";
-  return raw.split(/\r?\n/).filter((line) => line.trim()).map((line) => {
-    const cells: string[] = [];
-    let value = "", quoted = false;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (ch === '"' && quoted && line[i + 1] === '"') { value += '"'; i++; }
-      else if (ch === '"') quoted = !quoted;
-      else if (ch === delimiter && !quoted) { cells.push(value.trim()); value = ""; }
-      else value += ch;
+  const rows: string[][] = [];
+  let cells: string[] = [];
+  let value = "";
+  let quoted = false;
+
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (ch === '"' && quoted && raw[i + 1] === '"') {
+      value += '"';
+      i++;
+    } else if (ch === '"') {
+      quoted = !quoted;
+    } else if (ch === delimiter && !quoted) {
+      cells.push(value.trim());
+      value = "";
+    } else if ((ch === "\n" || ch === "\r") && !quoted) {
+      if (ch === "\r" && raw[i + 1] === "\n") i++;
+      cells.push(value.trim());
+      if (cells.some((cell) => cell.length > 0)) rows.push(cells);
+      cells = [];
+      value = "";
+    } else {
+      value += ch;
     }
-    cells.push(value.trim());
-    return cells;
-  });
+  }
+
+  cells.push(value.trim());
+  if (cells.some((cell) => cell.length > 0)) rows.push(cells);
+  return rows;
 }
 
 export async function importRegistryAction(fd: FormData) {
@@ -494,7 +510,7 @@ export async function importRegistryAction(fd: FormData) {
   const label = s(fd, "semesterName").replace(/\s+/g, " ");
   if (label.length < 5 || label.length > 100) go(back, { error: "Enter a clear semester name, for example 2026-2027 D Semester 1." });
   const parsed = parseRegistryRows(s(fd, "csv"));
-  const rows = parsed.filter((r) => r[0] && !(/reg/i.test(r[0]) && /name/i.test(r[1] ?? "")));
+  const rows = parsed.filter((r) => r[0] && !(r[0].toLowerCase().includes("reg") && (r[1] ?? "").toLowerCase().includes("name")));
   if (!rows.length) go(back, { error: "No student rows found. Paste CSV or tab-separated data." });
   const seen = new Set<string>();
   const cleaned: { regNumber: string; fullName: string; faculty: string; programme: string }[] = [];
@@ -536,7 +552,7 @@ export async function importRegistryAction(fd: FormData) {
         } });
       }
       await tx.auditLog.create({ data: { actorId: u.id, action: "SEMESTER_REGISTRY_IMPORTED", entity: "StudentSemester", entityId: semester.id, meta: { label, rows: cleaned.length } } });
-    });
+    }, { maxWait: 10_000, timeout: 120_000 });
   } catch (error) {
     console.error("[semester registry import]", error);
     go(back, { error: "The semester import could not be completed. No partial roster should be used; check that the semester name is unique and try again." });
