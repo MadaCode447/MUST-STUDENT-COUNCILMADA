@@ -7,7 +7,7 @@ export function ClearRegistryButton() {
     <form
       action={closeCurrentSemesterAction}
       onSubmit={(event) => {
-        if (!window.confirm("Clear the current active registry? Students will no longer be eligible to vote until a new semester roster is uploaded. The archived semester records will NOT be deleted.")) {
+        if (!window.confirm("Close the current semester? Its roster will be archived, not deleted. Elections already assigned to this semester will keep using its saved roster; new elections cannot be created until another semester roster is uploaded.")) {
           event.preventDefault();
         }
       }}
