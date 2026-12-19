@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireStaff } from "@/lib/auth";
 import { can, ROLE_LABELS, type Permission } from "@/lib/permissions";
+import { AdminNotificationCentre, AdminSidebarLinks } from "@/components/admin-notifications";
 
 const LINKS: [string, string, Permission][] = [
   ["/admin/users", "Students & roles", "users.manage"],
@@ -22,16 +23,16 @@ const LINKS: [string, string, Permission][] = [
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await requireStaff();
-  return (
-    <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[220px_1fr]">
-      <aside className="card h-fit !p-3 text-sm">
-        <p className="px-2 pb-2 text-xs uppercase tracking-wide text-slate-400">{ROLE_LABELS[user.role]}</p>
-        <nav className="flex flex-wrap gap-1 lg:flex-col" aria-label="Admin">
-          <Link href="/admin" className="rounded px-2 py-1.5 font-medium hover:bg-must-50">Overview</Link>
-          {LINKS.filter(([, , p]) => can(user.role, p)).map(([h, l]) => <Link key={h} href={h} className="rounded px-2 py-1.5 hover:bg-must-50">{l}</Link>)}
-        </nav>
-      </aside>
-      <div className="min-w-0">{children}</div>
-    </div>
-  );
+  const permitted = LINKS.filter(([, , permission]) => can(user.role, permission)).map(([href, label]) => [href, label] as [string, string]);
+  return <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[220px_1fr]">
+    <aside className="card h-fit !p-3 text-sm">
+      <p className="px-2 pb-2 text-xs uppercase tracking-wide text-slate-400">{ROLE_LABELS[user.role]}</p>
+      <nav className="flex flex-wrap gap-1 lg:flex-col" aria-label="Admin">
+        <Link href="/admin" className="rounded px-2 py-1.5 font-medium hover:bg-must-50">Overview</Link>
+        <AdminNotificationCentre />
+        <AdminSidebarLinks links={permitted} />
+      </nav>
+    </aside>
+    <div className="min-w-0">{children}</div>
+  </div>;
 }
