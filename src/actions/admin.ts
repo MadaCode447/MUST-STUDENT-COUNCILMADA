@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { Role } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -9,7 +10,9 @@ import { notifyAll, notifyUsers } from "@/lib/notify";
 import { fileFrom, uploadFile } from "@/lib/storage";
 import { phaseOf } from "@/lib/elections";
 import { can } from "@/lib/permissions";
-import { go, parseLocal, randomCode, uniqueSlug } from "@/lib/utils";
+import { go, parseLocal, randomCode, uniqueSlug, sha256 } from "@/lib/utils";
+import { mailConfigured, sendMail } from "@/lib/mail";
+import { rateLimit } from "@/lib/rate-limit";
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const opt = (fd: FormData, k: string) => s(fd, k) || null;
@@ -472,12 +475,85 @@ export async function importRegistryAction(fd: FormData) {
       create: { regNumber, fullName, faculty, programme: programme || null },
     });
   }
-  // Match accounts registered before the list was imported.
-  const unverified = await db.user.findMany({ where: { studentVerified: false, regNumber: { not: null } } });
-  for (const user of unverified) {
-    const r = await db.studentRegistry.findUnique({ where: { regNumber: user.regNumber! } });
-    if (r?.active) await db.user.update({ where: { id: user.id }, data: { studentVerified: true, faculty: r.faculty } });
+  // Reconcile every existing account against all official identity fields and the generated MUST email.
+  const accounts = await db.user.findMany({ where: { regNumber: { not: null } } });
+  const normalise = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  for (const account of accounts) {
+    const r = await db.studentRegistry.findUnique({ where: { regNumber: account.regNumber! } });
+    const expectedEmail = account.regNumber!.toLowerCase() + "@must.ac.mw";
+    const matches = !!r?.active && !!r.programme &&
+      normalise(account.name) === normalise(r.fullName) &&
+      normalise(account.programme ?? "") === normalise(r.programme) &&
+      account.email === expectedEmail;
+    await db.user.update({
+      where: { id: account.id },
+      data: { studentVerified: matches, ...(matches ? { faculty: r!.faculty, programme: r!.programme } : {}) },
+    });
   }
   await audit(u.id, "REGISTRY_IMPORTED", "StudentRegistry", undefined, { rows: rows.length });
   go("/admin/registry", { ok: `Imported ${rows.length} student(s).` });
+}
+
+
+/** Send a one-time verification link to the MUST address derived from the official registration number. */
+export async function sendStudentEmailVerificationAction(fd: FormData) {
+  const admin = await requirePermission("registry.manage");
+  const back = "/admin/registry/email-verification";
+  const regNumber = s(fd, "regNumber").toUpperCase();
+  if (!regNumber) go(back, { error: "Select a valid registration number." });
+  if (!rateLimit(`student-email-verify:${admin.id}:${regNumber}`, 3, 60 * 60_000))
+    go(back, { error: "You have sent too many links for this student. Try again later." });
+  if (!mailConfigured()) go(back, { error: "Email delivery is not configured. Ask the website administrator to configure SMTP in Vercel." });
+  const appUrl = process.env.APP_URL?.replace(/\/$/, "");
+  if (!appUrl) go(back, { error: "APP_URL is not configured. Ask the website administrator to set it in Vercel." });
+
+  const registry = await db.studentRegistry.findUnique({ where: { regNumber } });
+  if (!registry?.active || !registry.programme)
+    go(back, { error: "This student is not on the active official registry or has no programme recorded." });
+  const user = await db.user.findUnique({ where: { regNumber } });
+  if (!user) go(back, { error: "This student has not created a Student Council website account yet." });
+  const normalise = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  if (normalise(user.name) !== normalise(registry.fullName) || normalise(user.programme ?? "") !== normalise(registry.programme))
+    go(back, { error: "The account name or programme does not match the official registry. Correct the account details before sending a link." });
+
+  const email = regNumber.toLowerCase() + "@must.ac.mw";
+  const emailOwner = await db.user.findUnique({ where: { email } });
+  if (emailOwner && emailOwner.id !== user.id)
+    go(back, { error: "This generated MUST email is already attached to another account. An administrator must investigate." });
+  if (user.email === email && user.emailVerifiedAt)
+    go(back, { ok: email + " is already verified." });
+
+  const token = randomBytes(32).toString("hex");
+  const expiresAt = new Date(Date.now() + 24 * 60 * 60_000);
+  const tokenRow = await db.$transaction(async (tx) => {
+    await tx.emailToken.updateMany({
+      where: { userId: user.id, type: "VERIFY_EMAIL", usedAt: null },
+      data: { expiresAt: new Date() },
+    });
+    await tx.user.update({
+      where: { id: user.id },
+      data: { email, emailVerifiedAt: null, studentVerified: true, faculty: registry.faculty, programme: registry.programme },
+    });
+    return tx.emailToken.create({
+      data: { userId: user.id, tokenHash: sha256(token), type: "VERIFY_EMAIL", expiresAt },
+    });
+  });
+
+  const sent = await sendMail(
+    email,
+    "Verify your MUST Student Council email",
+    "Hello " + registry.fullName + ",\n\nThe MUST Student Council has requested verification of your official university email address.\n\nClick this link and then press \"Verify my email address\": " + appUrl + "/verify?token=" + token + "\n\nThis link is single-use and expires in 24 hours. If you did not request this, contact the Student Council.\n",
+  );
+  if (!sent) {
+    await db.$transaction([
+      db.emailToken.delete({ where: { id: tokenRow.id } }),
+      db.user.updateMany({
+        where: { id: user.id, email },
+        data: { email: user.email, emailVerifiedAt: user.emailVerifiedAt },
+      }),
+    ]);
+    go(back, { error: "The email could not be sent. Check the SMTP settings and try again." });
+  }
+  await audit(admin.id, "STUDENT_EMAIL_VERIFICATION_SENT", "User", user.id, { regNumber });
+  go(back, { ok: "Verification link sent to " + email + ". It expires in 24 hours." });
 }

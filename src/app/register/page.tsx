@@ -10,16 +10,14 @@ export default async function Register({ searchParams }: { searchParams: Promise
     <Container className="max-w-md">
       <h1 className="text-3xl font-bold">Create your account</h1>
       <p className="mt-2 text-sm text-slate-600">
-        Use your university email and registration number. We check your registration number against the official student list,
-        and your email by sending you a verification link. Both are needed to vote.
+        Enter your official details exactly as they appear on the Student Registry. Your MUST email is generated automatically from your registration number, and must be verified before you can vote.
       </p>
       <div className="card mt-6">
         <Flash {...q} />
         <form action={registerAction} className="space-y-4">
           <Field label="Full name" name="name" required />
-          <Field label="University email" name="email" type="email" required />
           <Field label="Registration number" name="regNumber" required />
-          <Field label="Programme (optional)" name="programme" />
+          <Field label="Programme" name="programme" required />
           <Field label="Year of study (optional)" name="yearOfStudy" type="number" />
           <Field label="Password" name="password" type="password" required help="At least 10 characters." />
           <button className="btn w-full">Register</button>
