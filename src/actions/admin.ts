@@ -609,7 +609,7 @@ export async function closeCurrentSemesterAction() {
   revalidatePath("/admin/registry");
   revalidatePath("/admin/registry/email-verification");
   revalidatePath("/elections");
-  go("/admin/registry", { ok: `Semester “${current!.label}” closed. Student accounts, login details, elections and voting history were retained.` });
+  go("/admin/registry", { ok: `Semester “${current!.label}” closed and archived. Accounts and voting history were retained; elections already assigned to this roster keep their snapshot.` });
 }
 
 
