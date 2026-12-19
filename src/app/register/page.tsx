@@ -10,7 +10,7 @@ export default async function Register({ searchParams }: { searchParams: Promise
     <Container className="max-w-md">
       <h1 className="text-3xl font-bold">Create your account</h1>
       <p className="mt-2 text-sm text-slate-600">
-        Enter your official details exactly as they appear on the Student Registry. Your MUST email is generated automatically from your registration number, and must be verified before you can vote.
+        Enter your official details exactly as they appear on the Student Registry. Your MUST email is generated automatically from your registration number. After your details are checked, the Student Council will send you a verification link.
       </p>
       <div className="card mt-6">
         <Flash {...q} />

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireUser, canVote } from "@/lib/auth";
-import { markNotificationsReadAction, resendVerificationAction } from "@/actions/auth";
+import { markNotificationsReadAction } from "@/actions/auth";
 import { Container, Empty, Flash } from "@/components/ui";
 import { fmtDateTime } from "@/lib/utils";
 
@@ -29,7 +29,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <div className="card mt-4 text-sm">
         <h2 className="font-semibold">Account status</h2>
         <ul className="mt-2 space-y-1">
-          <li>{officialEmailVerified ? "✅ MUST email verified" : <>⚠️ MUST email not verified {user.email === officialEmail && officialEmail ? <form action={resendVerificationAction} className="inline"><button className="underline text-must-600">Resend link</button></form> : <span> — contact the Student Registry administrator.</span>}</>}</li>
+          <li>{officialEmailVerified ? "✅ MUST email verified" : "⚠️ MUST email awaiting verification. The Student Registry administrator must send your verification link."}</li>
           <li>{user.studentVerified ? "✅ Student identity verified" : "⚠️ Registration number not found on the official list. Contact the Electoral Commission to be verified."}</li>
           <li>{canVote(user) ? "🗳️ Eligible to vote" : "🚫 Not yet eligible to vote"}</li>
         </ul>
