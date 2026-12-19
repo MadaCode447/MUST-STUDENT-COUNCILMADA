@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { canVote, getUser } from "@/lib/auth";
-import { eligibleVoterCount, phaseOf, tally } from "@/lib/elections";
+import { phaseOf, tally } from "@/lib/elections";
 import { castVoteAction } from "@/actions/vote";
 import { Container, Flash, PageHeader, Progress } from "@/components/ui";
 import { fmtDateTime } from "@/lib/utils";
@@ -18,18 +18,20 @@ export default async function ElectionPage({ params, searchParams }: P) {
   });
   if (!e || !e.isPublished) notFound();
   const user = await getUser();
+  const registryEntry = user?.regNumber
+    ? await db.studentRegistry.findUnique({ where: { regNumber: user.regNumber.trim().toUpperCase() } })
+    : null;
+  const verifiedForElection = !!user && canVote(user) && !!registryEntry?.active;
+  const voterFaculty = registryEntry?.active ? registryEntry.faculty : null;
   const phase = phaseOf(e);
 
   const mine = user ? await db.voteRecord.findMany({ where: { voterId: user.id, electionPosition: { electionId: id } }, select: { electionPositionId: true } }) : [];
   const votedSet = new Set(mine.map((m) => m.electionPositionId));
-  const eligiblePositions = e.positions.filter((p) => !p.faculty || p.faculty === user?.faculty);
+  const eligiblePositions = e.positions.filter((p) => !p.faculty || p.faculty === voterFaculty);
   const hasVoted = eligiblePositions.length > 0 && eligiblePositions.every((p) => votedSet.has(p.id));
 
   // Aggregate progress (turnout only, never candidate counts while voting is open).
-  const [eligible, turnoutRows] = await Promise.all([
-    eligibleVoterCount(),
-    db.voteRecord.groupBy({ by: ["voterId"], where: { electionPosition: { electionId: id } } }),
-  ]);
+  const turnoutRows = await db.voteRecord.groupBy({ by: ["voterId"], where: { electionPosition: { electionId: id } } });
   const showResults = !!e.resultsPublishedAt;
   const results = showResults ? await Promise.all(e.positions.map(async (p) => ({ p, t: await tally(p.id) }))) : [];
 
@@ -44,8 +46,7 @@ export default async function ElectionPage({ params, searchParams }: P) {
 
         <div className="card mb-6">
           <h2 className="text-lg font-semibold">Participation</h2>
-          <p className="mb-2 text-sm text-slate-500">{turnoutRows.length} of {eligible} verified students have voted.</p>
-          <Progress value={turnoutRows.length} max={eligible} />
+          <p className="text-sm text-slate-500">{turnoutRows.length} verified students have participated. Position-specific eligibility may differ by faculty.</p>
         </div>
 
         {showResults ? (
@@ -73,7 +74,7 @@ export default async function ElectionPage({ params, searchParams }: P) {
           </section>
         ) : phase === "OPEN" ? (
           !user ? <div className="card">Please <Link href="/login" className="text-must-600 underline">log in</Link> to vote.</div>
-          : !canVote(user) ? <div className="card border-amber-300 bg-amber-50 text-sm">Your account is not yet eligible to vote. You need a verified email and a registration number matching the official student list. Check your <Link className="underline" href="/dashboard">dashboard</Link>.</div>
+          : !verifiedForElection ? <div className="card border-amber-300 bg-amber-50 text-sm">Your account is not yet eligible to vote. You need a verified email and a registration number matching the current active official student list. Check your <Link className="underline" href="/dashboard">dashboard</Link>.</div>
           : hasVoted ? <div className="card border-green-300 bg-green-50">✅ You have voted in this election. Results will be published after verification.</div>
           : eligiblePositions.length === 0 ? <div className="card">No positions on this ballot are open to your faculty.</div>
           : (
