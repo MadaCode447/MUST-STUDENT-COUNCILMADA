@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
-import { Role } from "@prisma/client";
+import { Prisma, Role } from "@prisma/client";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { requirePermission } from "@/lib/auth";
@@ -275,12 +275,19 @@ export async function saveElectionAction(fd: FormData) {
   if (closesAt <= opensAt) go("/admin/elections", { error: "Closing must be after opening." });
   const id = opt(fd, "id");
   if (id) {
-    const e = await db.election.findUniqueOrThrow({ where: { id } });
-    // Once voting has started the rules are frozen: no moving dates or unpublishing.
-    if (new Date() >= e.opensAt && e.isPublished) go(`/admin/elections/${id}`, { error: "Voting has started: the election can no longer be edited." });
+    const existing = await db.election.findUniqueOrThrow({ where: { id } });
+    // The roster snapshot is immutable once an election is created.
+    if (existing.semesterId === null) go(`/admin/elections/${id}`, { error: "This older election has no semester roster snapshot. Create a new election after activating the current semester register." });
+    if (new Date() >= existing.opensAt && existing.isPublished) go(`/admin/elections/${id}`, { error: "Voting has started: the election can no longer be edited." });
   }
   const data = { title, description: s(fd, "description"), opensAt, closesAt, isPublished: bool(fd, "isPublished"), guidelinesUrl: opt(fd, "guidelinesUrl") };
-  const e = id ? await db.election.update({ where: { id }, data }) : await db.election.create({ data });
+  let e;
+  if (id) e = await db.election.update({ where: { id }, data });
+  else {
+    const semester = await db.studentSemester.findFirst({ where: { isCurrent: true } });
+    if (!semester) go("/admin/elections", { error: "Upload and activate the current semester Student Registry before creating an election." });
+    e = await db.election.create({ data: { ...data, semesterId: semester!.id } });
+  }
   await audit(u.id, "ELECTION_SAVED", "Election", e.id);
   go(`/admin/elections/${e.id}`, { ok: "Election saved." });
 }
@@ -464,34 +471,143 @@ export async function verifyStudentAction(fd: FormData) {
 }
 
 /** Paste CSV: regNumber,fullName,faculty,programme. Then re-matches existing unverified accounts. */
+function parseRegistryRows(raw: string) {
+  const firstLine = raw.split(/\r?\n/, 1)[0] ?? "";
+  const delimiter = firstLine.includes("\\t") ? "\\t" : ",";
+  const rows: string[][] = [];
+  let cells: string[] = [];
+  let value = "";
+  let quoted = false;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (ch === '"' && quoted && raw[i + 1] === '"') { value += '"'; i++; }
+    else if (ch === '"') quoted = !quoted;
+    else if (ch === delimiter && !quoted) { cells.push(value.trim()); value = ""; }
+    else if ((ch === "\\n" || ch === "\\r") && !quoted) {
+      if (ch === "\\r" && raw[i + 1] === "\\n") i++;
+      cells.push(value.trim());
+      if (cells.some((cell) => cell.length > 0)) rows.push(cells);
+      cells = []; value = "";
+    } else value += ch;
+  }
+  cells.push(value.trim());
+  if (cells.some((cell) => cell.length > 0)) rows.push(cells);
+  return rows;
+}
+
+/** Imports an immutable semester snapshot and atomically switches the active voting roster. */
 export async function importRegistryAction(fd: FormData) {
   const u = await requirePermission("registry.manage");
-  const rows = s(fd, "csv").split(/\r?\n/).map((l) => l.split(",").map((c) => c.trim())).filter((r) => r.length >= 3 && r[0] && !/^reg/i.test(r[0]));
-  if (!rows.length) go("/admin/registry", { error: "No valid rows. Format: regNumber,fullName,faculty,programme" });
-  for (const [reg, fullName, faculty, programme] of rows) {
-    const regNumber = reg.toUpperCase();
-    await db.studentRegistry.upsert({
-      where: { regNumber }, update: { fullName, faculty, programme: programme || null, active: true },
-      create: { regNumber, fullName, faculty, programme: programme || null },
-    });
+  const back = "/admin/registry";
+  const label = s(fd, "semesterName").replace(/\\s+/g, " ");
+  if (label.length < 5 || label.length > 100) go(back, { error: "Enter a clear semester name, for example 2026-2027 D Semester 1." });
+
+  const parsed = parseRegistryRows(s(fd, "csv"));
+  const rows = parsed.filter((r) => r[0] && !(r[0].toLowerCase().includes("reg") && (r[1] ?? "").toLowerCase().includes("name")));
+  if (!rows.length) go(back, { error: "No student rows found. Paste CSV or tab-separated data." });
+  const seen = new Set<string>();
+  const cleaned: { regNumber: string; fullName: string; faculty: string; programme: string }[] = [];
+  for (let i = 0; i < rows.length; i++) {
+    const [reg, fullName, faculty, programme] = rows[i];
+    const regNumber = (reg ?? "").replace(/\\s+/g, "").toUpperCase();
+    const cleanName = (fullName ?? "").replace(/\\s+/g, " ");
+    const cleanFaculty = (faculty ?? "").replace(/\\s+/g, " ");
+    const cleanProgramme = (programme ?? "").replace(/\\s+/g, " ");
+    if (!regNumber || !cleanName || !cleanFaculty || !cleanProgramme || rows[i].length < 4)
+      go(back, { error: `Row ${i + 1} is incomplete. Every row needs registration number, full name, faculty/school and programme.` });
+    if (seen.has(regNumber)) go(back, { error: `Duplicate registration number in the uploaded file: ${regNumber}. Correct the file and upload again.` });
+    seen.add(regNumber);
+    cleaned.push({ regNumber, fullName: cleanName, faculty: cleanFaculty, programme: cleanProgramme });
   }
-  // Reconcile every existing account against all official identity fields and the generated MUST email.
-  const accounts = await db.user.findMany({ where: { regNumber: { not: null } } });
-  const normalise = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
-  for (const account of accounts) {
-    const r = await db.studentRegistry.findUnique({ where: { regNumber: account.regNumber! } });
-    const expectedEmail = account.regNumber!.toLowerCase() + "@must.ac.mw";
-    const matches = !!r?.active && !!r.programme &&
-      normalise(account.name) === normalise(r.fullName) &&
-      normalise(account.programme ?? "") === normalise(r.programme) &&
-      account.email === expectedEmail;
-    await db.user.update({
-      where: { id: account.id },
-      data: { studentVerified: matches, ...(matches ? { faculty: r!.faculty, programme: r!.programme } : {}) },
-    });
+  if (await db.studentSemester.findUnique({ where: { label } }))
+    go(back, { error: "That semester name already exists. Use a new label; historical semesters cannot be overwritten." });
+
+  const normalise = (value: string) => value.trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+  try {
+    await db.$transaction(async (tx) => {
+      const current = await tx.studentSemester.findFirst({ where: { isCurrent: true } });
+      if (current) await tx.studentSemester.update({ where: { id: current.id }, data: { isCurrent: false, closedAt: new Date() } });
+
+      const semester = await tx.studentSemester.create({ data: { label } });
+      for (let offset = 0; offset < cleaned.length; offset += 200) {
+        await tx.studentSemesterStudent.createMany({
+          data: cleaned.slice(offset, offset + 200).map((student) => ({ ...student, semesterId: semester.id })),
+        });
+      }
+
+      // Deactivate old live rows, then bulk-upsert this semester's current roster.
+      await tx.studentRegistry.updateMany({ data: { active: false } });
+      for (let offset = 0; offset < cleaned.length; offset += 100) {
+        const batch = cleaned.slice(offset, offset + 100);
+        const values = batch.map((student) => Prisma.sql`(${randomBytes(12).toString("hex")}, ${student.regNumber}, ${student.fullName}, ${student.faculty}, ${student.programme}, true, CURRENT_TIMESTAMP)`);
+        await tx.$executeRaw(Prisma.sql`
+          INSERT INTO "StudentRegistry" ("id", "regNumber", "fullName", "faculty", "programme", "active", "createdAt")
+          VALUES ${Prisma.join(values)}
+          ON CONFLICT ("regNumber") DO UPDATE SET
+            "fullName" = EXCLUDED."fullName",
+            "faculty" = EXCLUDED."faculty",
+            "programme" = EXCLUDED."programme",
+            "active" = true
+        `);
+      }
+
+      // Existing accounts are reconciled in bulk; email verification is not granted here.
+      const accounts = await tx.user.findMany({ where: { regNumber: { not: null } }, select: { id: true, regNumber: true, name: true, programme: true, email: true } });
+      const byReg = new Map(cleaned.map((student) => [student.regNumber, student]));
+      const verifiedIds: string[] = [];
+      for (const account of accounts) {
+        const reg = account.regNumber?.trim().toUpperCase();
+        const student = reg ? byReg.get(reg) : undefined;
+        if (student && normalise(account.name) === normalise(student.fullName) &&
+            normalise(account.programme ?? "") === normalise(student.programme) &&
+            account.email === reg!.toLowerCase() + "@must.ac.mw") verifiedIds.push(account.id);
+      }
+      await tx.user.updateMany({ where: { regNumber: { not: null } }, data: { studentVerified: false } });
+      for (let offset = 0; offset < verifiedIds.length; offset += 500) {
+        await tx.user.updateMany({ where: { id: { in: verifiedIds.slice(offset, offset + 500) } }, data: { studentVerified: true } });
+      }
+
+      // Attach only untouched, upcoming legacy drafts once. Elections with voting history are never reassigned.
+      const legacyDrafts = await tx.election.findMany({
+        where: { semesterId: null, isPublished: false, opensAt: { gte: new Date() } },
+        select: { id: true },
+      });
+      for (const election of legacyDrafts) {
+        const voteCount = await tx.voteRecord.count({ where: { electionPosition: { electionId: election.id } } });
+        const ballotCount = await tx.ballot.count({ where: { electionPosition: { electionId: election.id } } });
+        if (voteCount === 0 && ballotCount === 0)
+          await tx.election.update({ where: { id: election.id }, data: { semesterId: semester.id } });
+      }
+
+      await tx.auditLog.create({
+        data: { actorId: u.id, action: "SEMESTER_REGISTRY_IMPORTED", entity: "StudentSemester", entityId: semester.id, meta: { label, rows: cleaned.length } },
+      });
+    }, { maxWait: 10_000, timeout: 120_000 });
+  } catch (error) {
+    console.error("[semester registry import]", error);
+    go(back, { error: "The semester import could not be completed. No partial roster should be used. Check that the semester name is unique and try again." });
   }
-  await audit(u.id, "REGISTRY_IMPORTED", "StudentRegistry", undefined, { rows: rows.length });
-  go("/admin/registry", { ok: `Imported ${rows.length} student(s).` });
+  revalidatePath("/admin/registry");
+  revalidatePath("/admin/registry/email-verification");
+  revalidatePath("/admin/elections");
+  revalidatePath("/elections");
+  go(back, { ok: `Semester roster “${label}” activated with ${cleaned.length} students. Previous semester records have been archived.` });
+}
+
+export async function closeCurrentSemesterAction() {
+  const u = await requirePermission("registry.manage");
+  const current = await db.studentSemester.findFirst({ where: { isCurrent: true } });
+  if (!current) go("/admin/registry", { error: "There is no active semester to close." });
+  await db.$transaction(async (tx) => {
+    await tx.studentSemester.update({ where: { id: current!.id }, data: { isCurrent: false, closedAt: new Date() } });
+    await tx.studentRegistry.updateMany({ where: { active: true }, data: { active: false } });
+    await tx.user.updateMany({ where: { studentVerified: true }, data: { studentVerified: false } });
+    await tx.auditLog.create({ data: { actorId: u.id, action: "SEMESTER_REGISTRY_CLOSED", entity: "StudentSemester", entityId: current!.id, meta: { label: current!.label } } });
+  });
+  revalidatePath("/admin/registry");
+  revalidatePath("/admin/registry/email-verification");
+  revalidatePath("/elections");
+  go("/admin/registry", { ok: `Semester “${current!.label}” closed. Student accounts, login details, elections and voting history were retained.` });
 }
 
 
