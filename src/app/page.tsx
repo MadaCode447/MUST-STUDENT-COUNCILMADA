@@ -3,17 +3,14 @@ import { db } from "@/lib/db";
 import { DemoTag, Empty, Progress } from "@/components/ui";
 import { fmtDate, fmtDateTime, mwk } from "@/lib/utils";
 
-const Section = ({ eyebrow, title, href, linkText, tone = "white", children }: {
-  eyebrow?: string; title: string; href?: string; linkText?: string; tone?: "white" | "grey"; children: React.ReactNode;
+const Section = ({ eyebrow, title, href, linkText, children }: {
+  eyebrow?: string; title: string; href?: string; linkText?: string; children: React.ReactNode;
 }) => (
-  <section className={tone === "grey" ? "bg-must-50" : "bg-white"}>
-    <div className="mx-auto max-w-6xl px-4 py-20">
-      <div className="mb-10 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-          <h2 className="section-title mt-1">{title}</h2>
-        </div>
-        {href && <Link href={href} className="text-base text-must-500 hover:underline">{linkText} ›</Link>}
+  <section className="hull-section">
+    <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-10 lg:py-20">
+      <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
+        <div>{eyebrow && <p className="hull-kicker">{eyebrow}</p>}<h2 className="hull-section-title mt-2">{title}</h2></div>
+        {href && <Link href={href} className="hull-more">{linkText} <span>↗</span></Link>}
       </div>
       {children}
     </div>
@@ -34,139 +31,82 @@ export default async function Home() {
 
   return (
     <>
-      {notices.length > 0 && (
-        <div className="bg-must-50 text-center text-sm text-neutral-700">
-          <div className="mx-auto max-w-6xl px-4 py-2.5">
-            <span className="font-semibold">Important</span>{" · "}
-            {notices.map((n, i) => <span key={n.id}>{i > 0 && " · "}<Link className="text-must-500 hover:underline" href={`/news/${n.slug}`}>{n.title}</Link></span>)}
+      {notices.length > 0 && <div className="hull-notice"><div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 sm:px-6 lg:px-10"><strong>IMPORTANT</strong>{notices.map((n) => <Link key={n.id} href={`/news/${n.slug}`}>{n.title} ↗</Link>)}</div></div>}
+
+      <section className="hull-hero">
+        <div className="hull-hero-photo" role="img" aria-label="Malawi University of Science and Technology campus" />
+        <div className="hull-hero-overlay" />
+        <div className="relative mx-auto flex min-h-[590px] max-w-7xl items-end px-4 pb-16 pt-24 sm:px-6 lg:min-h-[700px] lg:px-10 lg:pb-24">
+          <div className="hull-hero-copy">
+            <p className="hull-kicker hull-kicker-light">MALAWI UNIVERSITY OF SCIENCE AND TECHNOLOGY</p>
+            <h1>Make your<br /><span>voice</span> count.</h1>
+            <p>Welcome to the MUST Student Council. Your representative platform for student leadership, campus life, opportunities and support.</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/leadership" className="hull-button hull-button-lime">Meet your leaders <span>↗</span></Link>
+              <Link href="/events" className="hull-button hull-button-clear">Explore campus life</Link>
+            </div>
           </div>
-        </div>
-      )}
-
-      {/* Hero */}
-      <section className="bg-white">
-        <div className="mx-auto max-w-4xl px-4 pb-24 pt-20 text-center sm:pt-32">
-          <p className="eyebrow">Malawi University of Science and Technology</p>
-          <h1 className="mt-4 text-5xl font-semibold leading-[1.05] tracking-tight sm:text-7xl">
-            Your voice.<br />Your council.
-          </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-xl leading-relaxed text-neutral-500">
-            Vote in elections, join events, support student initiatives and tell us what matters to you, all in one place.
-          </p>
-          <div className="mt-9 flex flex-wrap justify-center gap-3">
-            <Link href={openElection ? `/elections/${openElection.id}` : "/elections"} className="btn !px-7 !py-3 !text-base">{openElection ? "Vote now" : "See elections"}</Link>
-            <Link href="/events" className="btn btn-ghost !px-7 !py-3 !text-base">Upcoming events</Link>
-          </div>
-        </div>
-        <div className="mx-auto max-w-6xl px-4 pb-24">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/campus/hero.jpg" alt="Students gathered at the pavilion on the MUST campus" className="aspect-[16/9] w-full rounded-[2rem] object-cover shadow-lift sm:aspect-[21/9]" fetchPriority="high" />
+          <div className="hull-hero-side">STUDENT VOICE <b>•</b> STUDENT ACTION <b>•</b> STUDENT FUTURE</div>
         </div>
       </section>
 
-      {/* Quick links */}
-      <section className="bg-must-50">
-        <div className="mx-auto grid max-w-6xl gap-4 px-4 py-14 sm:grid-cols-2 lg:grid-cols-4" aria-label="Quick links">
-          {[["/elections", "Vote", "Elections and verified results"], ["/events", "Events", "RSVP to what's on"], ["/register", "Register", "Verify as a MUST student"], ["/feedback", "Student services", "Complaints and suggestions"]].map(([h, t, d]) => (
-            <Link key={h} href={h} className="card !p-7">
-              <h2 className="text-xl">{t}</h2>
-              <p className="mt-1.5 text-sm text-neutral-500">{d}</p>
-              <p className="mt-5 text-sm text-must-500">Open ›</p>
-            </Link>
-          ))}
+      <section className="hull-intro">
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-16 sm:px-6 lg:grid-cols-[1.1fr_.9fr] lg:gap-16 lg:px-10 lg:py-20">
+          <div><p className="hull-kicker">WHO WE ARE</p><h2>One campus.<br /><span>One student voice.</span></h2></div>
+          <div className="flex flex-col items-start justify-center"><p className="text-lg leading-relaxed">We represent students and work to make campus life better. Find the information you need, take part in decisions, connect with your community and help shape the future of MUST.</p><Link href="/transparency" className="hull-more mt-7">About the Council <span>↗</span></Link></div>
         </div>
       </section>
 
-      {/* About */}
-      <section className="bg-white">
-        <div className="mx-auto max-w-3xl px-4 py-24 text-center">
-          <p className="eyebrow">About the Council</p>
-          <p className="mt-4 text-2xl font-medium leading-snug tracking-tight sm:text-3xl">
-            The Student Council srepresents every student at MUST: advocating on academic and welfare issues, organising sports, social and cultural life, and keeping leadership open and accountable.
-          </p>
-          {/* TODO(admin): replace with the Council's official welcome message and mission statement. */}
+      <section className="hull-action-band">
+        <div className="mx-auto grid max-w-7xl md:grid-cols-3">
+          <Link href="/elections" className="hull-action-tile"><span>01 / TAKE PART</span><strong>Your vote matters</strong><small>Have a say in who represents you.</small><b>↗</b></Link>
+          <Link href="/feedback" className="hull-action-tile"><span>02 / SPEAK UP</span><strong>We want to hear you</strong><small>Share feedback, ideas and concerns.</small><b>↗</b></Link>
+          <Link href="/societies" className="hull-action-tile"><span>03 / GET INVOLVED</span><strong>Find your people</strong><small>Discover societies and campus activities.</small><b>↗</b></Link>
         </div>
       </section>
 
-      {/* Life at MUST: photo gallery */}
-      <section className="bg-must-50">
-        <div className="mx-auto max-w-6xl px-4 py-20">
-          <p className="eyebrow">Life at MUST</p>
-          <h2 className="section-title mt-1">Where Excellence Reigns</h2>
-          <div className="mt-10 grid auto-rows-[200px] grid-cols-2 gap-4 md:auto-rows-[240px] md:grid-cols-4">
-            {[
-              ["dance", "MUST cultural dance troupe performing on stage", "col-span-2 row-span-2"],
-              ["drones", "Students presenting drone technology to visitors", "col-span-2"],
-              ["auditorium", "Guests and students at a lecture hall event", ""],
-              ["lobby", "Students in the library lobby", ""],
-              ["stairs", "Group photo on the steps of a campus building", "col-span-2"],
-              ["src", "A student representative at an assembly", "col-span-2"],
-            ].map(([f, alt, span]) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={f} src={`/images/campus/${f}.jpg`} alt={alt} loading="lazy" className={`h-full w-full rounded-3xl object-cover shadow-soft transition duration-500 hover:scale-[1.01] hover:shadow-lift ${span}`} />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <Section tone="white" eyebrow="What's on" title="Upcoming events" href="/events" linkText="All events">
-        <div className="grid gap-5 md:grid-cols-3">
-          {events.length === 0 && <div className="md:col-span-3"><Empty>No upcoming events right now.</Empty></div>}
-          {events.map((e) => (
-            <Link key={e.id} href={`/events/${e.id}`} className="card !p-7">
-              <p className="text-xs font-medium uppercase tracking-wide text-must-500">{fmtDateTime(e.startsAt)}</p>
-              <h3 className="mt-2 text-xl">{e.title}{e.isDemo && <DemoTag />}</h3>
-              <p className="mt-1 text-sm text-neutral-500">{e.venue}</p>
-            </Link>
-          ))}
+      <Section eyebrow="THE LATEST" title="What's happening at MUST" href="/news" linkText="All news and updates">
+        <div className="hull-news-grid">
+          {news.length === 0 && <Empty>No announcements yet.</Empty>}
+          {news.map((n, i) => <Link key={n.id} href={`/news/${n.slug}`} className={`hull-news-card hull-news-${i + 1}`}>
+            <div className="hull-news-image"><span>{n.category.replace(/_/g, " ")}</span><b>0{i + 1}</b></div>
+            <div className="hull-news-content"><p>{fmtDate(n.publishedAt!)}</p><h3>{n.title}</h3><strong>Read more ↗</strong></div>
+          </Link>)}
         </div>
       </Section>
 
-      <Section tone="grey" eyebrow="Stay informed" title="Latest news" href="/news" linkText="All news">
-        <div className="grid gap-5 md:grid-cols-3">
-          {news.length === 0 && <div className="md:col-span-3"><Empty>No announcements yet.</Empty></div>}
-          {news.map((n) => (
-            <Link key={n.id} href={`/news/${n.slug}`} className="card !p-7">
-              <span className="badge">{n.category.toLowerCase()}</span>
-              <h3 className="mt-3 text-xl">{n.title}</h3>
-              <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-neutral-500">{n.body}</p>
-              <p className="mt-4 text-xs text-neutral-400">{fmtDate(n.publishedAt!)}</p>
-            </Link>
-          ))}
+      <section className="hull-feature">
+        <div className="hull-feature-image"><img src="/images/campus/dance.jpg" alt="MUST students enjoying campus life" loading="lazy" /></div>
+        <div className="hull-feature-content"><p className="hull-kicker">LIFE AT MUST</p><h2>More than a place to study.</h2><p>Campus life is built by the people, ideas and experiences we share. Find your community and make every moment count.</p><Link href="/societies" className="hull-button hull-button-blue">Discover student life ↗</Link></div>
+      </section>
+
+      <section className="hull-societies-feature">
+        <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-12 sm:px-6 md:grid-cols-[1fr_auto] lg:px-10 lg:py-16">
+          <div><p className="hull-societies-kicker">FIND YOUR COMMUNITY</p><h2>There’s a society for you.</h2><p>Meet people who share your interests, discover new passions and get involved in campus life. Explore the societies at MUST and find where you belong.</p></div>
+          <Link href="/societies" className="hull-societies-button">Explore all societies <span>↗</span></Link>
+        </div>
+      </section>
+
+      <Section eyebrow="SAVE THE DATE" title="Events and activities" href="/events" linkText="See all events">
+        <div className="hull-events">
+          {events.length === 0 && <Empty>No upcoming events right now.</Empty>}
+          {events.map((e) => <Link key={e.id} href={`/events/${e.id}`} className="hull-event-row"><div className="hull-date"><strong>{new Date(e.startsAt).toLocaleDateString("en-GB", { day: "2-digit" })}</strong><span>{new Date(e.startsAt).toLocaleDateString("en-GB", { month: "short" })}</span></div><div className="min-w-0 flex-1"><p>{fmtDateTime(e.startsAt)} · {e.venue}</p><h3>{e.title}{e.isDemo && <DemoTag />}</h3></div><b>↗</b></Link>)}
         </div>
       </Section>
 
-      {leaders.length > 0 && (
-        <Section tone="white" eyebrow="Meet your representatives" title="Council leaders" href="/leadership" linkText="Full leadership">
-          <div className="grid grid-cols-2 gap-5 md:grid-cols-4">
-            {leaders.map((l) => (
-              <div key={l.id} className="card text-center">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {l.photoUrl ? <img src={l.photoUrl} alt={l.name} className="mx-auto h-28 w-28 rounded-full object-cover" /> : <div className="mx-auto grid h-28 w-28 place-items-center rounded-full bg-must-50 text-3xl font-semibold text-neutral-400">{l.name[0]}</div>}
-                <h3 className="mt-4 text-lg">{l.name}</h3><p className="text-sm text-neutral-500">{l.position.title}</p>
-              </div>
-            ))}
-          </div>
-        </Section>
-      )}
+      {leaders.length > 0 && <section className="hull-leadership"><div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-10 lg:py-20"><div className="mb-9 flex flex-wrap items-end justify-between gap-4"><div><p className="hull-kicker hull-kicker-light">THE PEOPLE BEHIND THE VOICE</p><h2 className="hull-section-title text-white">Meet your student leaders</h2></div><Link href="/leadership" className="hull-more hull-more-light">View the full team ↗</Link></div><div className="hull-leaders">{leaders.map((l) => <Link key={l.id} href="/leadership" className="hull-leader">{l.photoUrl ? <img src={l.photoUrl} alt={l.name} loading="lazy" /> : <div className="hull-leader-placeholder">{l.name[0]}</div>}<div><h3>{l.name}</h3><p>{l.position.title}</p></div></Link>)}</div></div></section>}
 
-      {campaigns.length > 0 && (
-        <Section tone="grey" eyebrow="Make a difference" title="Active fundraising" href="/fundraising" linkText="All campaigns">
-          <div className="grid gap-5 md:grid-cols-2">
-            {campaigns.map((c, i) => {
-              const r = Number(raised[i]._sum.amount ?? 0);
-              return (
-                <Link key={c.id} href={`/fundraising/${c.slug}`} className="card !p-8">
-                  <h3 className="text-xl">{c.title}{c.isDemo && <DemoTag />}</h3>
-                  <p className="my-3 text-sm leading-relaxed text-neutral-500">{c.objective}</p>
-                  <Progress value={r} max={Number(c.target)} />
-                  <p className="mt-2 text-sm"><b>{mwk(r)}</b> <span className="text-neutral-500">of {mwk(Number(c.target))}</span></p>
-                </Link>
-              );
-            })}
-          </div>
-        </Section>
-      )}
+      <Section eyebrow="HERE WHEN YOU NEED US" title="Student services">
+        <div className="hull-services">
+          <Link href="/lost-and-found" className="hull-service hull-service-featured"><span>COMMUNITY SUPPORT</span><h3>Lost something?<br />Let's find it.</h3><p>Report lost or found belongings and help reunite students with their property.</p><strong>Go to Lost &amp; Found ↗</strong></Link>
+          <Link href="/welfare" className="hull-service"><span>ACCOMMODATION SUPPORT</span><h3>Accommodation &amp; welfare</h3><p>Report accommodation and welfare concerns, whether you live on or off campus.</p><strong>Get accommodation support ↗</strong></Link>
+          <Link href="/feedback" className="hull-service"><span>STUDENT VOICE</span><h3>Feedback &amp; welfare</h3><p>Tell us what matters to you and raise issues affecting student life.</p><strong>Share feedback ↗</strong></Link>
+        </div>
+      </Section>
+
+      {campaigns.length > 0 && <section className="hull-opportunities"><div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-10 lg:py-20"><div className="mb-8"><p className="hull-kicker">MAKE AN IMPACT</p><h2 className="hull-section-title">Student opportunities</h2></div><div className="grid gap-5 md:grid-cols-2">{campaigns.map((c, i) => { const total = Number(raised[i]._sum.amount ?? 0); return <Link key={c.id} href={`/fundraising/${c.slug}`} className="hull-campaign"><h3>{c.title}{c.isDemo && <DemoTag />}</h3><p>{c.objective}</p><Progress value={total} max={Number(c.target)} /><p><b>{mwk(total)}</b> of {mwk(Number(c.target))}</p></Link>; })}</div></div></section>}
+
+      {openElection && <section className="hull-election"><div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 py-12 sm:px-6 md:flex-row md:items-center lg:px-10"><div><p>YOUR CAMPUS. YOUR CHOICE.</p><h2>Student elections are open.</h2><span>Make your voice count. Take part today.</span></div><Link href={`/elections/${openElection.id}`} className="hull-button hull-button-lime">Vote now ↗</Link></div></section>}
     </>
   );
 }
