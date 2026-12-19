@@ -83,7 +83,7 @@ export default async function ElectionPage({ params, searchParams }: P) {
           </section>
         ) : phase === "OPEN" ? (
           !user ? <div className="card">Please <Link href="/login" className="text-must-600 underline">log in</Link> to vote.</div>
-          : !verifiedForElection ? <div className="card border-amber-300 bg-amber-50 text-sm">Your account is not yet eligible to vote. You need a verified MUST email and a registration number included in this election's semester roster snapshot. Check your <Link className="underline" href="/dashboard">dashboard</Link>.</div>
+          : !verifiedForElection ? <div className="card border-amber-300 bg-amber-50 text-sm">{!e.semesterId ? "This election has no semester roster snapshot and cannot accept votes. Contact the Electoral Commission." : <>Your account is not yet eligible to vote. You need a verified MUST email and a registration number included in this election's semester roster snapshot. Check your <Link className="underline" href="/dashboard">dashboard</Link>.</>}</div>
           : hasVoted ? <div className="card border-green-300 bg-green-50">✅ You have voted in this election. Results will be published after verification.</div>
           : eligiblePositions.length === 0 ? <div className="card">No positions on this ballot are open to your faculty.</div>
           : (
