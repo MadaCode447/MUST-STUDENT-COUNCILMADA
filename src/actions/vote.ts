@@ -20,14 +20,19 @@ export async function castVoteAction(fd: FormData) {
 
   if (!rateLimit(`vote:${user.id}`, 10, 60_000)) go(back, { error: "Too many attempts." });
   if (!canVote(user)) go(back, { error: "Your official MUST email is not verified for voting." });
+  const election = await db.election.findUnique({ where: { id: electionId }, select: { semesterId: true } });
   const registryEntry = user.regNumber
     ? await db.studentRegistry.findUnique({ where: { regNumber: user.regNumber.trim().toUpperCase() } })
     : null;
+  const semesterEntry = user.regNumber && election?.semesterId
+    ? await db.studentSemesterStudent.findUnique({ where: { semesterId_regNumber: { semesterId: election.semesterId, regNumber: user.regNumber.trim().toUpperCase() } } })
+    : null;
+  const rosterEntry = election?.semesterId ? semesterEntry : registryEntry?.active ? registryEntry : null;
   const normalise = (value: string) => value.trim().replace(/\\s+/g, " ").toLocaleLowerCase();
-  if (!registryEntry?.active || !registryEntry.programme ||
-      normalise(user.name) !== normalise(registryEntry.fullName) ||
-      normalise(user.programme ?? "") !== normalise(registryEntry.programme))
-    go(back, { error: "Your account details do not match the active official Student Registry. Contact the Electoral Commission." });
+  if (!rosterEntry?.programme ||
+      normalise(user.name) !== normalise(rosterEntry.fullName) ||
+      normalise(user.programme ?? "") !== normalise(rosterEntry.programme))
+    go(back, { error: "Your account is not listed on this election's official semester roster or your details do not match. Contact the Electoral Commission." });
 
   const election = await db.election.findUnique({
     where: { id: electionId },
