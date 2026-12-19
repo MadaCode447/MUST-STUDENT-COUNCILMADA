@@ -36,7 +36,8 @@ export default async function Registry({ searchParams }: { searchParams: Promise
         <h2 className="text-lg font-semibold">Upload a new semester roster</h2>
         <p className="text-sm text-slate-600">Upload the official Registrar list. CSV and tab-separated rows are accepted. Required columns: registration number, full name, faculty/school, programme. A header row is optional.</p>
         <Field label="Semester name" name="semesterName" placeholder="2026-2027 D Semester 1" required />
-        <TextArea label="Paste CSV or tab-separated rows" name="csv" rows={12} required />
+        <div><label htmlFor="registryFile" className="mb-1 block text-sm font-medium">Choose official CSV file</label><input id="registryFile" name="registryFile" type="file" accept=".csv,text/csv,.tsv,text/tab-separated-values" className="block w-full rounded-lg border border-slate-300 p-2 text-sm" /><p className="mt-1 text-xs text-slate-500">Or paste the CSV/tab-separated contents below.</p></div>
+        <TextArea label="Paste CSV or tab-separated rows (optional if a file is selected)" name="csv" rows={8} />
         <p className="text-xs text-amber-700">Activating this roster automatically archives the previous semester and updates voting eligibility. Historical semester snapshots are retained and are not deleted.</p>
         <button className="btn">Validate and activate semester roster</button>
       </form>
