@@ -97,6 +97,7 @@ export async function assignAcademicCaseAction(fd:FormData){
  if(assigneeId&&!assignee)go(`/admin/academic-affairs/${id}`,{error:"Select an active Academic Affairs officer."});
  await db.academicCase.update({where:{id},data:{assignedToId:assignee?.id??null}});
  await db.academicCaseUpdate.create({data:{caseId:id,authorId:actor.id,kind:"ASSIGNED",message:assignee?`Assigned to ${assignee.name}.`:"Case unassigned.",visibleToStudent:false}});
+ if(assignee)await notifyUsers([assignee.id],{title:"Academic case assigned to you",body:`Case ${item.reference} has been assigned to you.`,link:`/admin/academic-affairs/${id}`}).catch(()=>{});
  go(`/admin/academic-affairs/${id}`,{ok:"Case assignment updated."});
 }
 
