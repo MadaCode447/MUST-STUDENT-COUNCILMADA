@@ -40,9 +40,9 @@ export async function Header() {
       {/* Main bar */}
       <div className="hull-mainbar mx-auto flex min-h-[76px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
         <Link href="/" className="hull-brand group flex min-w-0 items-center gap-3">
-          <span className="hull-brand-mark grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-none bg-[#061b49] p-1 shadow-soft transition duration-300 group-hover:scale-105 sm:h-12 sm:w-12">
+          <span className="hull-brand-mark grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-none bg-white p-0 shadow-soft transition duration-300 group-hover:scale-105 sm:h-12 sm:w-12">
             <img
-              src="https://www.must.ac.mw/imgs/logo/logo-white.png"
+              src="/must-university-logo.svg"
               alt="Malawi University of Science and Technology crest"
               className="h-full w-full object-contain"
             />
