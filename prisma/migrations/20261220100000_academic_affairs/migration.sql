@@ -20,3 +20,6 @@ ALTER TABLE "AcademicFollowUp" ADD CONSTRAINT "AcademicFollowUp_caseId_fkey" FOR
 CREATE TABLE "AcademicCaseCounter" ("id" TEXT NOT NULL,"value" INTEGER NOT NULL DEFAULT 0,CONSTRAINT "AcademicCaseCounter_pkey" PRIMARY KEY ("id"));
 INSERT INTO "AcademicCategory" ("id","name","sortOrder") VALUES
 ('acad_missing_grades','Missing examination grades',10),('acad_incorrect_results','Incorrect examination results',20),('acad_sup','Supplementary examinations (SUP)',30),('acad_carry_over','Carry-over modules',40),('acad_missing_records','Missing examination records',50),('acad_registration','Academic registration problems',60),('acad_timetable','Examination timetable concerns',70),('acad_module','Course or module-related challenges',80),('acad_progression','Academic progression issues',90),('acad_other','Other academic complaints',100);
+
+CREATE TABLE "AcademicSettings" ("id" TEXT NOT NULL DEFAULT 'default',"enabled" BOOLEAN NOT NULL DEFAULT true,"updatedAt" TIMESTAMP(3) NOT NULL,CONSTRAINT "AcademicSettings_pkey" PRIMARY KEY ("id"));
+INSERT INTO "AcademicSettings" ("id","enabled","updatedAt") VALUES ('default',true,CURRENT_TIMESTAMP);
