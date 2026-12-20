@@ -1631,7 +1631,7 @@ html[data-theme="dark"] .hull-event-row:hover { background:var(--panel); }
 }
 
 
-/* MUST first-load splash screen */
+/* MUST Student Representative Council first-load splash screen */
 .msrc-loader {
   position: fixed;
   inset: 0;
@@ -1639,33 +1639,50 @@ html[data-theme="dark"] .hull-event-row:hover { background:var(--panel); }
   display: grid;
   place-items: center;
   background: #fff;
-  color: #b8f7a8;
+  color: #006a43;
   animation: msrc-loader-out 0.35s ease 4.65s forwards;
   pointer-events: none;
 }
 .msrc-loader-content {
-  width: min(88vw, 620px);
+  position: relative;
+  display: grid;
+  width: min(68vw, 224px);
+  aspect-ratio: 1;
+  place-items: center;
+}
+.msrc-loader-spinner {
+  position: absolute;
+  inset: 0;
+  border: 3px solid rgba(0, 106, 67, .12);
+  border-top-color: #006a43;
+  border-right-color: #b8f7a8;
+  border-radius: 50%;
+  animation: msrc-loader-spin .95s linear infinite;
+}
+.msrc-loader-wordmark {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  color: #006a43;
+  font-family: "DM Sans", Arial, Helvetica, sans-serif;
+  font-size: clamp(2.6rem, 12vw, 3.65rem);
+  font-weight: 800;
+  letter-spacing: -.075em;
+  line-height: .78;
 }
-.msrc-loader-mark {
-  font-family: var(--font-montserrat), Arial, Helvetica, sans-serif;
-  font-size: clamp(5rem, 24vw, 9rem);
-  font-weight: 700;
-  letter-spacing: -0.075em;
-  line-height: 1;
-  color: #b8f7a8;
-  animation: must-loader-blink 1.15s ease-in-out infinite;
+.msrc-loader-wordmark span:last-child {
+  margin-top: .22em;
+  font-size: .64em;
+  letter-spacing: -.045em;
 }
-@keyframes must-loader-blink {
-  0%, 100% { opacity: .42; }
-  50% { opacity: 1; }
+@keyframes msrc-loader-spin {
+  to { transform: rotate(360deg); }
 }
 @keyframes msrc-loader-out {
   to { opacity: 0; visibility: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
   .msrc-loader { animation-duration: 0.01ms; animation-delay: 0s; }
-  .msrc-loader-mark { animation: none; opacity: 1; }
+  .msrc-loader-spinner { animation: none; }
 }
