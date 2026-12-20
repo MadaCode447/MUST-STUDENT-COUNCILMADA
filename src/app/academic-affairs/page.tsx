@@ -3,7 +3,8 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { submitAcademicCaseAction } from "@/actions/academic-affairs";
 import { Container, Flash } from "@/components/ui";
-import { FileField, SubmitButton } from "@/components/forms";
+import { FileField } from "@/components/ui";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata={title:"Academic Affairs | MUST Student Council"};
 export default async function AcademicAffairs({searchParams}:{searchParams:Promise<{ok?:string;error?:string}>}){
