@@ -12,6 +12,7 @@ const LINKS: [string, string, Permission][] = [
   ["/admin/societies", "Societies", "societies.manage"],
   ["/admin/lost-and-found", "Lost & Found", "lostfound.manage"],
   ["/admin/welfare", "Accommodation & welfare", "welfare.manage"],
+  ["/admin/academic-affairs", "Academic Affairs", "academic.review"],
   ["/admin/campaigns", "Fundraising", "campaigns.manage"],
   ["/admin/elections", "Elections", "elections.manage"],
   ["/admin/documents", "Documents", "documents.manage"],
