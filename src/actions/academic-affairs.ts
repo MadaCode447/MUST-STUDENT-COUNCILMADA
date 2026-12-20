@@ -3,7 +3,8 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireUser, requirePermission, clientIp } from "@/lib/auth";
 import { notifyUsers } from "@/lib/notify";
-import { fileFrom, uploadFile } from "@/lib/storage";
+import { fileFrom } from "@/lib/storage";
+import { uploadAcademicFile } from "@/lib/academic-storage";
 import { rateLimit } from "@/lib/rate-limit";
 import { audit } from "@/lib/audit";
 import { go, randomCode } from "@/lib/utils";
@@ -19,9 +20,7 @@ async function nextReference(){
 async function upload(fd:FormData){
  const f=fileFrom(fd,"evidence");
  if(!f||f.size===0)return null;
- if(f.type==="application/pdf")return uploadFile(f,"document");
- if(["image/jpeg","image/png","image/webp"].includes(f.type))return uploadFile(f,"image");
- throw new Error("Attach a JPG, PNG, WebP image or PDF.");
+ return uploadAcademicFile(f);
 }
 async function academicTeam(){
  return db.user.findMany({where:{role:{in:["ACADEMIC_AFFAIRS_DIRECTOR","SUPER_ADMIN"]},isActive:true},select:{id:true}});
