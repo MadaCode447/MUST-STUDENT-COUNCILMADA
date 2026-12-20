@@ -848,3 +848,9 @@ model AcademicCaseCounter {
   id    String @id
   value Int    @default(0)
 }
+
+model AcademicSettings {
+  id        String   @id @default("default")
+  enabled   Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+}
