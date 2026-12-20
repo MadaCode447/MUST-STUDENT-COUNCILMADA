@@ -83,7 +83,7 @@ export async function loginAction(fd: FormData) {
   }
   await createSession(user.id);
   await audit(user.id, "LOGIN", "User", user.id);
-  redirect(user.role === "STUDENT" ? "/dashboard" : "/admin");
+  const requested = String(fd.get("next") ?? "");\n  const safeNext = requested.startsWith("/") && !requested.startsWith("//") ? requested : "";\n  redirect(user.role === "STUDENT" ? (safeNext || "/dashboard") : "/admin");
 }
 
 export async function logoutAction() {
