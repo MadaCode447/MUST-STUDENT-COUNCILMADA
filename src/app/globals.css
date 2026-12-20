@@ -1629,3 +1629,78 @@ html[data-theme="dark"] .hull-event-row:hover { background:var(--panel); }
     font-size: clamp(3rem, 13vw, 4.6rem);
   }
 }
+
+
+/* MSRC first-load splash screen */
+.msrc-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  background: #064b2b;
+  color: #fff;
+  animation: msrc-loader-out 0.35s ease 0.78s forwards;
+  pointer-events: none;
+}
+.msrc-loader-content {
+  width: min(82vw, 340px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  animation: msrc-loader-rise 0.55s cubic-bezier(.22,1,.36,1) both;
+}
+.msrc-loader-mark {
+  font-family: "Fjalla One", "Arial Narrow", sans-serif;
+  font-size: clamp(3.6rem, 15vw, 5.4rem);
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  line-height: 1;
+  padding-left: 0.13em;
+  color: #fff;
+  text-shadow: 0 5px 24px rgba(0,0,0,.18);
+}
+.msrc-loader-caption {
+  margin-top: 0.85rem;
+  color: rgba(255,255,255,.82);
+  font-size: 0.78rem;
+  letter-spacing: 0.055em;
+}
+.msrc-loader-track {
+  width: 150px;
+  height: 3px;
+  overflow: hidden;
+  margin-top: 2.1rem;
+  border-radius: 999px;
+  background: rgba(255,255,255,.2);
+}
+.msrc-loader-track span {
+  display: block;
+  width: 42%;
+  height: 100%;
+  border-radius: inherit;
+  background: #a6e35b;
+  animation: msrc-loader-progress 0.85s ease-in-out infinite;
+}
+.msrc-loader-status {
+  margin-top: 0.8rem;
+  color: rgba(255,255,255,.68);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+}
+@keyframes msrc-loader-progress {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(360%); }
+}
+@keyframes msrc-loader-rise {
+  from { opacity: 0; transform: translateY(12px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes msrc-loader-out {
+  to { opacity: 0; visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .msrc-loader { animation-duration: 0.01ms; animation-delay: 0s; }
+  .msrc-loader-content, .msrc-loader-track span { animation: none; }
+}
