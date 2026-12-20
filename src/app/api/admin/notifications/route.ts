@@ -24,6 +24,7 @@ export async function GET() {
   });
   add("elections", can(user.role, "elections.manage"), () => db.candidate.count({ where: { status: "PENDING" } }));
   add("fundraising", can(user.role, "donations.view"), () => db.donation.count({ where: { status: "PENDING" } }));
+  add("academic", can(user.role, "academic.review"), () => db.academicCase.count({ where: { status: { in: ["SUBMITTED", "RECEIVED", "UNDER_REVIEW", "FOLLOW_UP"] }, ...(user.role === "ACADEMIC_AFFAIRS_OFFICER" ? { assignedToId: user.id } : {}) } }));
   add("welfare", can(user.role, "welfare.manage"), async () => {
     const [reports, requests] = await Promise.all([
       db.welfareReport.count({ where: { status: { in: ["SUBMITTED", "UNDER_REVIEW", "AWAITING_RESPONSE"] }, ...(can(user.role, "welfare.confidential") ? {} : { confidential: false }) } }),

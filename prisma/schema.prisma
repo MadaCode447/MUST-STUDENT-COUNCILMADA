@@ -14,6 +14,8 @@ enum Role {
   TREASURER               // campaigns, donations, financial reports
   ELECTORAL_COMMISSIONER  // elections, candidates, results
   WELFARE_OFFICER         // complaints incl. confidential
+  ACADEMIC_AFFAIRS_DIRECTOR
+  ACADEMIC_AFFAIRS_OFFICER
   SUPER_ADMIN             // everything
 }
 
@@ -753,4 +755,102 @@ model StudentSemesterStudent {
 
   @@unique([semesterId, regNumber])
   @@index([regNumber])
+}
+
+
+// ───────────── Academic Affairs case management (independent of Welfare) ─────────────
+enum AcademicCaseStatus {
+  SUBMITTED
+  RECEIVED
+  UNDER_REVIEW
+  FOLLOW_UP
+  AWAITING_STUDENT
+  ESCALATED
+  RESOLVED
+  CLOSED
+}
+
+model AcademicCategory {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(100)
+  createdAt DateTime @default(now())
+  cases     AcademicCase[]
+}
+
+model AcademicCase {
+  id                 String             @id @default(cuid())
+  reference          String             @unique
+  studentId          String
+  studentName        String
+  registrationNumber String
+  studentEmail       String
+  programme          String?
+  yearOfStudy        Int?
+  categoryId         String?
+  category           AcademicCategory?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  categoryName       String
+  moduleName         String?
+  moduleCode         String?
+  academicPeriod     String?
+  examinationPeriod  String?
+  description        String
+  firstNoticedAt     DateTime?
+  evidenceUrl        String?
+  status             AcademicCaseStatus @default(SUBMITTED)
+  assignedToId       String?
+  resolvedAt         DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  updates            AcademicCaseUpdate[]
+  followUps          AcademicFollowUp[]
+
+  @@index([studentId, createdAt])
+  @@index([registrationNumber])
+  @@index([status, createdAt])
+  @@index([categoryId])
+  @@index([assignedToId])
+}
+
+model AcademicCaseUpdate {
+  id               String       @id @default(cuid())
+  caseId           String
+  case             AcademicCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  authorId         String
+  kind             String
+  message          String
+  attachmentUrl    String?
+  visibleToStudent Boolean      @default(true)
+  fromStatus       AcademicCaseStatus?
+  toStatus         AcademicCaseStatus?
+  createdAt        DateTime     @default(now())
+
+  @@index([caseId, createdAt])
+}
+
+model AcademicFollowUp {
+  id             String       @id @default(cuid())
+  caseId         String
+  case           AcademicCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  officeContacted String
+  followedUpAt   DateTime
+  response       String
+  actionTaken    String
+  nextFollowUpAt DateTime?
+  recordedById   String
+  createdAt      DateTime     @default(now())
+
+  @@index([caseId, followedUpAt])
+}
+
+model AcademicCaseCounter {
+  id    String @id
+  value Int    @default(0)
+}
+
+model AcademicSettings {
+  id        String   @id @default("default")
+  enabled   Boolean  @default(true)
+  updatedAt DateTime @updatedAt
 }

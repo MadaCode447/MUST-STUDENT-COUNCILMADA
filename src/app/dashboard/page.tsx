@@ -62,6 +62,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </section>
       </div>
 
+      <section className="mt-8 card"><h2 className="text-xl font-bold">Academic Affairs</h2><p className="mt-2 text-sm text-slate-600">Report missing grades, SUPs, carry-over modules and other academic concerns, then track your case.</p><div className="mt-3 flex flex-wrap gap-2"><Link href="/academic-affairs" className="btn">Submit academic report</Link><Link href="/my-academic-reports" className="btn btn-ghost">My Academic Reports</Link></div></section>
+
       <section className="mt-8">
         <h2 className="text-xl font-bold">My event registrations</h2>
         <div className="mt-3 space-y-2">

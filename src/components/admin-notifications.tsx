@@ -10,6 +10,7 @@ const sections = [
   ["elections", "Elections", "/admin/elections"],
   ["fundraising", "Fundraising", "/admin/campaigns"],
   ["welfare", "Accommodation & welfare", "/admin/welfare"],
+  ["academic", "Academic Affairs", "/admin/academic-affairs"],
   ["events", "Events", "/admin/events"],
   ["complaints", "Complaints", "/admin/feedback"],
 ] as const;
@@ -66,7 +67,7 @@ export function AdminSidebarLinks({ links }: { links: [string, string][] }) {
   const keyByHref: Record<string, string> = {
     "/admin/societies": "societies", "/admin/lost-and-found": "lostFound",
     "/admin/elections": "elections", "/admin/campaigns": "fundraising",
-    "/admin/welfare": "welfare", "/admin/events": "events", "/admin/feedback": "complaints",
+    "/admin/welfare": "welfare", "/admin/academic-affairs": "academic", "/admin/events": "events", "/admin/feedback": "complaints",
   };
   return <>{links.map(([href, label]) => <Link key={href} href={href} className="flex items-center gap-2 rounded px-2 py-1.5 hover:bg-must-50"><span>{label}</span><Badge count={counts[keyByHref[href]] ?? 0} /></Link>)}</>;
 }
