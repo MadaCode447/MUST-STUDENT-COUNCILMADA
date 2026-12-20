@@ -9,7 +9,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 export const metadata={title:"Academic Affairs | MUST Student Council"};
 export default async function AcademicAffairs({searchParams}:{searchParams:Promise<{ok?:string;error?:string}>}){
  const user=await requireUser(),q=await searchParams;
- const categories=await db.academicCategory.findMany({where:{isActive:true},orderBy:{sortOrder:"asc"}});
+ const [categories,settings]=await Promise.all([db.academicCategory.findMany({where:{isActive:true},orderBy:{sortOrder:"asc"}}),db.academicSettings.findUnique({where:{id:"default"}})]);
  return <Container>
   <div className="mb-6"><Link href="/dashboard" className="text-sm text-must-700 hover:underline">← My dashboard</Link>
    <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-must-700">Student Services</p>
@@ -17,7 +17,7 @@ export default async function AcademicAffairs({searchParams}:{searchParams:Promi
    <p className="mt-2 max-w-3xl text-slate-600">Report missing grades, examination concerns, SUPs, carry-over modules and other academic challenges. The SRC will represent you and follow up with the relevant university office. Official academic records can only be changed by authorised university offices.</p>
   </div>
   <Flash {...q}/>
-  <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+  {settings?.enabled===false?<div className="card mt-4"><h2 className="font-semibold">Reporting temporarily unavailable</h2><p className="mt-2 text-sm text-slate-600">The Academic Affairs Directorate has temporarily paused new submissions. You can still view reports already submitted.</p><Link href="/my-academic-reports" className="btn mt-3 inline-flex">My Academic Reports</Link></div>:<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
    <form action={submitAcademicCaseAction} className="card grid gap-4">
     <h2 className="text-xl font-semibold">Submit an academic report</h2>
     <div className="grid gap-3 sm:grid-cols-2">
@@ -45,6 +45,6 @@ export default async function AcademicAffairs({searchParams}:{searchParams:Promi
     <div className="card"><h2 className="font-semibold">Already submitted?</h2><p className="mt-2 text-sm text-slate-600">Check the status of your existing academic reports.</p><Link href="/my-academic-reports" className="btn mt-3 inline-flex">My Academic Reports</Link></div>
     <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><b>Important:</b> SRC follows up and represents students. It does not directly change grades or official academic records.</div>
    </aside>
-  </div>
+  </div>}
  </Container>;
 }
