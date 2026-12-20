@@ -28,6 +28,8 @@ async function academicTeam(){
 
 export async function submitAcademicCaseAction(fd:FormData){
  const user=await requireUser();
+ const settings=await db.academicSettings.findUnique({where:{id:"default"}});
+ if(settings?.enabled===false)go("/academic-affairs",{error:"Academic Affairs reporting is temporarily unavailable. Please contact the SRC."});
  if(!rateLimit(`academic:u:${user.id}`,5,3600_000)||!rateLimit(`academic:ip:${await clientIp()}`,15,3600_000))
   go("/academic-affairs",{error:"Too many reports submitted recently. Please try again later."});
  const p=z.object({
@@ -109,4 +111,21 @@ export async function addAcademicFollowUpAction(fd:FormData){
  await db.academicCaseUpdate.create({data:{caseId:id,authorId:actor.id,kind:"FOLLOW_UP",message:`Follow-up with ${p.data.office}: ${p.data.action}`,visibleToStudent:true}});
  await notifyUsers([item.studentId],{title:"Academic case follow-up recorded",body:`A follow-up was recorded for case ${item.reference}.`,link:`/my-academic-reports/${id}`}).catch(()=>{});
  go(`/admin/academic-affairs/${id}`,{ok:"University follow-up recorded."});
+}
+
+export async function saveAcademicCategoryAction(fd:FormData){
+ const actor=await requirePermission("academic.manage"),id=val(fd,"id"),name=val(fd,"name");
+ if(name.length<3||name.length>120)go("/admin/academic-affairs/settings",{error:"Category name must be 3–120 characters."});
+ const existing=await db.academicCategory.findFirst({where:{name:{equals:name,mode:"insensitive"},...(id?{id:{not:id}}:{})}});
+ if(existing)go("/admin/academic-affairs/settings",{error:"That category already exists."});
+ if(id)await db.academicCategory.update({where:{id},data:{name,isActive:fd.get("isActive")==="on",sortOrder:Number(fd.get("sortOrder"))||100}});
+ else await db.academicCategory.create({data:{name,sortOrder:Number(fd.get("sortOrder"))||100}});
+ await audit(actor.id,"ACADEMIC_CATEGORY_SAVED","AcademicCategory",id||name);
+ go("/admin/academic-affairs/settings",{ok:"Academic category saved."});
+}
+export async function setAcademicServiceAction(fd:FormData){
+ const actor=await requirePermission("academic.manage"),enabled=fd.get("enabled")==="on";
+ await db.academicSettings.upsert({where:{id:"default"},create:{id:"default",enabled},update:{enabled}});
+ await audit(actor.id,"ACADEMIC_SERVICE_TOGGLED","AcademicSettings","default",{enabled});
+ go("/admin/academic-affairs/settings",{ok:enabled?"Academic Affairs reporting is active.":"Academic Affairs reporting has been paused."});
 }
