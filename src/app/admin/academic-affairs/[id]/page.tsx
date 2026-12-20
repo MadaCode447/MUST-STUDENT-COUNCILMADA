@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
-import { notFound as missing } from "next/navigation";
 import { updateAcademicCaseAction,assignAcademicCaseAction,addAcademicFollowUpAction } from "@/actions/academic-affairs";
 import { Flash,FileField } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
