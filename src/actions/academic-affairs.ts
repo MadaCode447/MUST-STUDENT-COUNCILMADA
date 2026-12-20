@@ -84,7 +84,7 @@ export async function updateAcademicCaseAction(fd:FormData){
   await tx.academicCase.update({where:{id},data:{status:next,resolvedAt:next==="RESOLVED"||next==="CLOSED"?new Date():null}});
   await tx.academicCaseUpdate.create({data:{caseId:id,authorId:actor.id,kind:status?"STATUS":"RESPONSE",message,visibleToStudent:!isInternal,fromStatus:item.status,toStatus:status?next:null}});
  });
- if(!isInternal)await notifyUsers([item.studentId],{title:"Update on your academic report",body:`There is an update to case ${item.reference}.`,link:`/my-academic-reports/${id}`}).catch(()=>{});
+ if(!isInternal||!!status)await notifyUsers([item.studentId],{title:"Update on your academic report",body:`There is an update to case ${item.reference}.`,link:`/my-academic-reports/${id}`}).catch(()=>{});
  await audit(actor.id,"ACADEMIC_CASE_UPDATED","AcademicCase",id,{status:next,internal:isInternal});
  go(`/admin/academic-affairs/${id}`,{ok:"Case update saved."});
 }
