@@ -20,6 +20,7 @@ export async function GET(request:Request,{params}:{params:Promise<{id:string}>}
  try{
   const obj=await getAcademicFile(key);if(!obj.Body)return NextResponse.json({error:"File unavailable"},{status:404});
   const bytes=await obj.Body.transformToByteArray();
-  return new Response(bytes,{headers:{"Content-Type":obj.ContentType??"application/octet-stream","Content-Length":String(bytes.byteLength),"Content-Disposition":"inline","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
+  const body=new ArrayBuffer(bytes.byteLength);new Uint8Array(body).set(bytes);
+  return new Response(body,{headers:{"Content-Type":obj.ContentType??"application/octet-stream","Content-Length":String(bytes.byteLength),"Content-Disposition":"inline","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
  }catch{return NextResponse.json({error:"Unable to retrieve file"},{status:404});}
 }
