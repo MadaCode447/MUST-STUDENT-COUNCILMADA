@@ -15,7 +15,11 @@ export function MsrcLoadingScreen() {
   return (
     <div className="msrc-loader" role="status" aria-label="Loading MUST Student Representative Council">
       <div className="msrc-loader-content">
-        <div className="msrc-loader-mark" aria-hidden="true">MUST</div>
+        <span className="msrc-loader-spinner" aria-hidden="true" />
+        <div className="msrc-loader-wordmark" aria-hidden="true">
+          <span>MUST</span>
+          <span>SRC</span>
+        </div>
       </div>
     </div>
   );
