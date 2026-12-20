@@ -75,7 +75,7 @@ export async function addAcademicStudentInfoAction(fd:FormData){
 export async function updateAcademicCaseAction(fd:FormData){
  const actor=await requirePermission("academic.respond"), id=val(fd,"id"), message=val(fd,"message"), status=val(fd,"status");
  const item=await db.academicCase.findUnique({where:{id}});
- if(!item)go("/admin/academic-affairs",{error:"Case not found."});
+ if(!item||(actor.role==="ACADEMIC_AFFAIRS_OFFICER"&&item.assignedToId!==actor.id))go("/admin/academic-affairs",{error:"Case not found or not assigned to you."});
  if(message.length<3||message.length>3000)go(`/admin/academic-affairs/${id}`,{error:"Enter a response or case note."});
  if(status&&!statuses.includes(status as typeof statuses[number]))go(`/admin/academic-affairs/${id}`,{error:"Invalid status."});
  const next=status?status as typeof statuses[number]:item.status;
@@ -106,7 +106,7 @@ export async function addAcademicFollowUpAction(fd:FormData){
  .safeParse({office:val(fd,"office"),date:val(fd,"date"),response:val(fd,"response"),action:val(fd,"action"),next:val(fd,"next")});
  if(!p.success)go(`/admin/academic-affairs/${id}`,{error:p.error.issues[0]?.message??"Check follow-up details."});
  const item=await db.academicCase.findUnique({where:{id}});
- if(!item)go("/admin/academic-affairs",{error:"Case not found."});
+ if(!item||(actor.role==="ACADEMIC_AFFAIRS_OFFICER"&&item.assignedToId!==actor.id))go("/admin/academic-affairs",{error:"Case not found or not assigned to you."});
  await db.academicFollowUp.create({data:{caseId:id,officeContacted:p.data.office,followedUpAt:new Date(p.data.date+"T00:00:00+02:00"),response:p.data.response,actionTaken:p.data.action,nextFollowUpAt:p.data.next?new Date(p.data.next+"T00:00:00+02:00"):null,recordedById:actor.id}});
  await db.academicCaseUpdate.create({data:{caseId:id,authorId:actor.id,kind:"FOLLOW_UP",message:`Follow-up with ${p.data.office}: ${p.data.action}`,visibleToStudent:true}});
  await notifyUsers([item.studentId],{title:"Academic case follow-up recorded",body:`A follow-up was recorded for case ${item.reference}.`,link:`/my-academic-reports/${id}`}).catch(()=>{});
