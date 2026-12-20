@@ -6,7 +6,7 @@ export function MsrcLoadingScreen() {
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setVisible(false), 1100);
+    const timer = window.setTimeout(() => setVisible(false), 3500);
     return () => window.clearTimeout(timer);
   }, []);
 

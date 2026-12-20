@@ -1640,7 +1640,7 @@ html[data-theme="dark"] .hull-event-row:hover { background:var(--panel); }
   place-items: center;
   background: #064b2b;
   color: #fff;
-  animation: msrc-loader-out 0.35s ease 0.78s forwards;
+  animation: msrc-loader-out 0.35s ease 3.15s forwards;
   pointer-events: none;
 }
 .msrc-loader-content {
