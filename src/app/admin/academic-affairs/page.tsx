@@ -8,10 +8,11 @@ export const metadata={title:"Academic Affairs | Admin"};
 const labels:Record<string,string>={SUBMITTED:"Submitted",RECEIVED:"Received",UNDER_REVIEW:"Under Review",FOLLOW_UP:"Follow-up in Progress",AWAITING_STUDENT:"Awaiting Student Response",ESCALATED:"Escalated",RESOLVED:"Resolved",CLOSED:"Closed"};
 export default async function AdminAcademicAffairs({searchParams}:{searchParams:Promise<{q?:string;status?:string;category?:string;ok?:string;error?:string}>}){
  const user=await requirePermission("academic.review");const sp=await searchParams,term=sp.q?.trim();
- const where={...(user.role==="ACADEMIC_AFFAIRS_OFFICER"?{assignedToId:user.id}:{}),...(sp.status?{status:sp.status as any}:{}),...(sp.category?{categoryId:sp.category}:{}),...(term?{OR:[{reference:{contains:term,mode:"insensitive" as const}},{registrationNumber:{contains:term,mode:"insensitive" as const}},{studentName:{contains:term,mode:"insensitive" as const}}]}:{})};
+ const scope=user.role==="ACADEMIC_AFFAIRS_OFFICER"?{assignedToId:user.id}:{};
+ const where={...scope,...(sp.status?{status:sp.status as any}:{}),...(sp.category?{categoryId:sp.category}:{}),...(term?{OR:[{reference:{contains:term,mode:"insensitive" as const}},{registrationNumber:{contains:term,mode:"insensitive" as const}},{studentName:{contains:term,mode:"insensitive" as const}}]}:{})};
  const [cases,total,open,resolved,categories]=await Promise.all([
   db.academicCase.findMany({where,orderBy:{createdAt:"desc"},take:100}),
-  db.academicCase.count(),db.academicCase.count({where:{status:{notIn:["RESOLVED","CLOSED"]}}}),db.academicCase.count({where:{status:"RESOLVED"}}),
+  db.academicCase.count({where:scope}),db.academicCase.count({where:{...scope,status:{notIn:["RESOLVED","CLOSED"]}}}),db.academicCase.count({where:{...scope,status:"RESOLVED"}}),
   db.academicCategory.findMany({orderBy:{sortOrder:"asc"}})
  ]);
  return <div><div className="flex flex-wrap items-center justify-between gap-2"><h1 className="text-2xl font-bold">Academic Affairs reports</h1>{can(user.role,"academic.manage")&&<Link href="/admin/academic-affairs/settings" className="btn btn-ghost">Settings</Link>}</div><p className="mt-1 text-sm text-slate-600">Review and follow up student academic concerns. This dashboard is separate from Accommodation &amp; Welfare.</p><div className="mt-4"><Flash {...sp}/></div>
