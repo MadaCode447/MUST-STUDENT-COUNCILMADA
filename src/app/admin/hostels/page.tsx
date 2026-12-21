@@ -25,7 +25,7 @@ export default async function AdminHostels({ searchParams }: { searchParams: Pro
       <h2 className="text-lg font-semibold">Hostel registrations</h2>
       {hostels.length===0 ? <Empty>No hostels have been registered yet.</Empty> : <div className="mt-4 grid gap-3">
         {hostels.map(h=><article key={h.id} className="rounded-xl border border-slate-200 p-4">
-          <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">{h.name}</h3><p className="text-sm text-slate-600">{h.location}</p><p className="mt-1 text-xs text-slate-500">Status: {h.status.replaceAll("_"," ")}</p></div>
+          <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold"><Link href={`/admin/hostels/${h.id}`} className="text-must-700 hover:underline">{h.name}</Link></h3><p className="text-sm text-slate-600">{h.location}</p><p className="mt-1 text-xs text-slate-500">Status: {h.status.replaceAll("_"," ")}</p></div>
             {h.status!=="ACTIVE" && mayPublish && <form action={publishHostelAction}><input type="hidden" name="id" value={h.id}/><button className="rounded-lg bg-must-600 px-3 py-2 text-sm font-semibold text-white">Approve &amp; publish</button></form>}
           </div>
           <p className="mt-2 text-sm">{h.description}</p>
