@@ -5,7 +5,7 @@ import { Container, PageHeader, Flash } from "@/components/ui";\nimport { getUse
 
 export default async function HostelDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { id } = await params;\n  const sp = await searchParams;\n  const user = await getUser();
-  const h = await db.hostel.findFirst({
+  const [h, settings] = await Promise.all([db.hostel.findFirst({
     where: { id, status: "ACTIVE" },
     include: {
       inspections: { where: { status: "APPROVED", OR: [{ validUntil: null }, { validUntil: { gt: new Date() } }] }, orderBy: { inspectedAt: "desc" }, take: 1 },
@@ -19,7 +19,7 @@ export default async function HostelDetail({ params, searchParams }: { params: P
   const vals = s ? s.responses.flatMap(r=>[r.security,r.cleanliness,r.water,r.electricity,r.bathrooms,r.roomCondition,r.internet,r.affordability,r.management,r.recommend]) : [];
   const satisfaction = vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length*20 : null;
   const overall = official!==null && satisfaction!==null ? official*.6+satisfaction*.4 : null;
-  const recommendation = i?.seriousSafetyConcern ? "Safety review required" : overall===null ? "Not yet rated" : overall>=85 ? "Highly Recommended" : overall>=70 ? "Recommended" : overall>=50 ? "Conditional — Improvements Needed" : "Not Recommended";
+  const recommendation = i?.seriousSafetyConcern ? "Safety review required" : overall===null ? "Not yet rated" : overall>=high ? "Highly Recommended" : overall>=recommendedThreshold ? "Recommended" : overall>=conditional ? "Conditional — Improvements Needed" : "Not Recommended";
   return <>
     <PageHeader title={h.name} sub={h.location}><Link href="/hostels" className="font-semibold underline">← Back to hostel directory</Link></PageHeader>
     <Container>\n      <Flash ok={sp.ok} error={sp.error} />
