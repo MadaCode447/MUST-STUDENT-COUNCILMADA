@@ -339,7 +339,7 @@ export async function updateHostelDetailsAction(fd: FormData) {
   const data={
     name,location,description,paymentArrangement,contactName:nullable(contactName),
     contactPhone:nullable(contactPhone),contactEmail:nullable(contactEmail),
-    monthlyRentMin,monthlyRentMax,distanceKm,roomTypes,facilities,
+    monthlyRentMin,monthlyRentMax,distanceKm,roomTypes,facilities,\n    contactApproved: hostel.contactApproved && contactName === (hostel.contactName ?? "") && contactPhone === (hostel.contactPhone ?? "") && contactEmail === (hostel.contactEmail ?? ""),
     waterAvailable:triState(fd,"waterAvailable"),electricityAvailable:triState(fd,"electricityAvailable"),
     internetAvailable:triState(fd,"internetAvailable"),securityDetails:s(fd,"securityDetails").slice(0,1200),
     sanitationDetails:s(fd,"sanitationDetails").slice(0,1200),photoUrls:[...hostel.photoUrls,...uploaded],
@@ -365,4 +365,16 @@ export async function scheduleHostelInspectionAction(fd: FormData) {
   await audit(user.id,"HOSTEL_INSPECTION_SCHEDULED","HostelInspectionSchedule",schedule.id,{hostelId,inspectorId,scheduledAt});
   await notifyUsers([inspectorId],{title:"SRC hostel inspection scheduled",body:`An inspection of ${hostel.name} has been scheduled for ${scheduledAt.toLocaleString()}.`,link:`/admin/hostels/${hostelId}`}).catch(()=>{});
   go(`/admin/hostels/${hostelId}`,{ok:"Inspection scheduled and the assigned officer has been notified."});
+}
+
+
+export async function approveHostelContactAction(fd: FormData) {
+  const user=await (await import("@/lib/auth")).requirePermission("hostel.publish");
+  const id=s(fd,"hostelId");
+  const hostel=await db.hostel.findUnique({where:{id}});
+  if(!hostel) go("/admin/hostels",{error:"Hostel not found."});
+  if(!hostel.contactName&&!hostel.contactPhone&&!hostel.contactEmail) go(`/admin/hostels/${id}`,{error:"There are no contact details to approve."});
+  await db.hostel.update({where:{id},data:{contactApproved:true}});
+  await audit(user.id,"HOSTEL_CONTACT_APPROVED","Hostel",id,{contactName:!!hostel.contactName,contactPhone:!!hostel.contactPhone,contactEmail:!!hostel.contactEmail});
+  go(`/admin/hostels/${id}`,{ok:"Hostel contact details approved for public display."});
 }
