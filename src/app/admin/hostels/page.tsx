@@ -10,7 +10,7 @@ export const metadata = { title: "Hostel Assessment | Admin" };
 
 export default async function AdminHostels({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const user = await requireUser();
-  const allowed = ["hostel.view","hostel.manage","hostel.register","hostel.review","hostel.publish"].some((p) => can(user.role, p as never, user.permissions));
+  const allowed = ["hostel.view","hostel.manage","hostel.register","hostel.inspect","hostel.review","hostel.publish","hostel.survey.analytics","hostel.recommend","hostel.suspend"].some((p) => can(user.role, p as never, user.permissions));
   if (!allowed) redirect("/dashboard?error=You%20do%20not%20have%20permission%20for%20hostel%20management.");
   const sp = await searchParams;
   const [hostels, settings, totalHostels, pendingInspections, approvedInspections, totalResponses] = await Promise.all([
