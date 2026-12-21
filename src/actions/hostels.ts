@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { notifyUsers } from "@/lib/notify";
-import { go } from "@/lib/utils";
+import { go } from "@/lib/utils";\nimport { uploadFile } from "@/lib/storage";
 
 const s = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
 const nullable = (value: string) => value || null;
@@ -161,4 +161,29 @@ export async function createHostelSurveyPeriodAction(fd: FormData) {
   const period=await db.hostelSurveyPeriod.create({data:{hostelId,title:s(fd,"title").slice(0,120)||"Student hostel survey",opensAt,closesAt,minResponses,createdById:user.id,status:"OPEN"}});
   await audit(user.id,"HOSTEL_SURVEY_PERIOD_CREATED","HostelSurveyPeriod",period.id,{hostelId,minResponses});
   go(`/admin/hostels/${hostelId}`,{ok:"Student survey period created."});
+}
+
+
+export async function submitHostelComplaintAction(fd: FormData) {
+  const user=await (await import("@/lib/auth")).requireUser();
+  if(user.role!=="STUDENT") go("/hostels",{error:"Only student accounts can submit hostel safety reports."});
+  const hostelId=s(fd,"hostelId");
+  const hostel=await db.hostel.findFirst({where:{id:hostelId,status:"ACTIVE"}});
+  if(!hostel) go("/hostels",{error:"That hostel is not available."});
+  const category=s(fd,"category");
+  const allowed=["SECURITY","ELECTRICAL_HAZARD","SANITATION","WATER","MISLEADING_INFORMATION","LANDLORD_CONDUCT","OTHER"];
+  const description=s(fd,"description");
+  if(!allowed.includes(category)||description.length<15||description.length>2000) go(`/hostels/${hostelId}`,{error:"Choose a report category and provide at least 15 characters of detail (maximum 2,000)."});
+  const urgent=fd.get("urgent")==="on";
+  const complaint=await db.hostelComplaint.create({data:{
+    hostelId,reporterId:user.id,category,description,confidential:true,urgent,status:"RECEIVED",
+  }});
+  await audit(user.id,"HOSTEL_SAFETY_REPORT_SUBMITTED","HostelComplaint",complaint.id,{hostelId,category,urgent});
+  const admins=await db.user.findMany({where:{role:"SUPER_ADMIN",isActive:true},select:{id:true}});
+  await notifyUsers(admins.map(a=>a.id),{
+    title:urgent?"Urgent hostel safety report received":"Hostel report received",
+    body:"A confidential student report requires review. Open the hostel administration dashboard.",
+    link:`/admin/hostels/${hostelId}`,
+  }).catch(()=>{});
+  go(`/hostels/${hostelId}`,{ok:"Your confidential report has been sent to the authorised Council team."});
 }
