@@ -30,7 +30,7 @@ Key rules: no secret ever reaches the browser; every server action re-checks the
 
 | Public | Student (login) | Admin (role-based) |
 |---|---|---|
-| `/` home · `/leadership` · `/elections` · `/elections/[id]` · `/events` · `/events/[id]` · `/fundraising` · `/fundraising/[slug]` · `/news` · `/news/[slug]` · `/feedback` · `/feedback/track` · `/documents` · `/transparency` · `/login` · `/register` · `/verify` | `/dashboard` (status, notifications, elections, RSVPs) · `/dashboard/profile` | `/admin` · `users` · `registry` · `positions` · `events` (+RSVP list, attendance, gallery, cancel) · `announcements` · `campaigns` (+donations) · `elections` (+candidates, results) · `documents` · `finance` · `feedback` · `analytics` · `audit` |
+| `/` home · `/leadership` · `/elections` · `/elections/[id]` · `/events` · `/events/[id]` · `/fundraising` · `/fundraising/[slug]` · `/news` · `/news/[slug]` · `/feedback` · `/feedback/track` · `/hostels` · `/hostels/[id]` · `/documents` · `/transparency` · `/login` · `/register` · `/verify` | `/dashboard` (status, notifications, elections, RSVPs) · `/dashboard/profile` | `/admin` · `users` · `registry` · `positions` · `events` (+RSVP list, attendance, gallery, cancel) · `announcements` · `campaigns` (+donations) · `elections` (+candidates, results) · `documents` · `finance` · `feedback` · `analytics` · `audit` |
 
 ## 3. Database design (`prisma/schema.prisma`)
 
@@ -140,3 +140,10 @@ src/components/    Header, Footer, ui (forms, flash, progress), Tracker
 ## 12. Not yet built (honest list)
 
 Password reset · 2FA · live push/SMS/WhatsApp notifications (email + in-app only; `notifyUsers` is the single place to add more) · CSV export of RSVPs/donations · image resizing · automated tests · multi-language. Each is a contained addition.
+
+
+## Hostel Assessment & Accommodation Guide
+
+The SRC hostel directory is available at `/hostels`. Staff access is permission-based under Admin → Hostel Assessment. Public hostel photos use the normal `S3_BUCKET`; inspection evidence must use a separate private bucket configured as `S3_PRIVATE_BUCKET`. The private bucket must not allow anonymous reads or public object URLs. Inspection evidence is delivered only through the authenticated `/api/hostel-evidence/[key]` route.
+
+Hostel database changes are additive Prisma migrations under `prisma/migrations/20261222*_hostel*`. Apply them to an isolated preview database and test the feature before production rollout. Do not run the migrations directly against production before the preview build and access-control checks pass.
