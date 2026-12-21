@@ -6,7 +6,7 @@ import { requirePermission } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { notifyUsers } from "@/lib/notify";
 import { go } from "@/lib/utils";
-import { uploadFile } from "@/lib/storage";
+import { uploadFile, uploadPrivateHostelEvidence } from "@/lib/storage";
 
 const s = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
 const nullable = (value: string) => value || null;
@@ -267,4 +267,18 @@ export async function moderateHostelSurveyResponseAction(fd: FormData) {
   await db.hostelSurveyResponse.update({where:{id},data:{moderated:true}});
   await audit(user.id,"HOSTEL_SURVEY_RESPONSE_HIDDEN","HostelSurveyResponse",id,{periodId:response.periodId,hostelId:response.period.hostelId});
   go(`/admin/hostels/${response.period.hostelId}`,{ok:"Survey response hidden from public aggregate scores."});
+}
+
+
+export async function rejectHostelInspectionAction(fd: FormData) {
+  const user=await (await import("@/lib/auth")).requirePermission("hostel.review");
+  const id=s(fd,"inspectionId");
+  const inspection=await db.hostelInspection.findUnique({where:{id}});
+  if(!inspection || inspection.status!=="SUBMITTED") go("/admin/hostels",{error:"Only submitted inspections can be rejected."});
+  if(inspection.inspectorId===user.id) go(`/admin/hostels/${inspection.hostelId}`,{error:"The inspector cannot review their own inspection."});
+  const reviewNote=s(fd,"reviewNote").slice(0,1500);
+  if(reviewNote.length<5) go(`/admin/hostels/${inspection.hostelId}`,{error:"Provide a reason of at least five characters when rejecting an inspection."});
+  await db.hostelInspection.update({where:{id},data:{status:"REJECTED",approvedById:user.id,approvedAt:new Date(),reviewNote}});
+  await audit(user.id,"HOSTEL_INSPECTION_REJECTED","HostelInspection",id,{hostelId:inspection.hostelId,reason:reviewNote});
+  go(`/admin/hostels/${inspection.hostelId}`,{ok:"Inspection rejected with a review reason. It will not contribute to public scores."});
 }
