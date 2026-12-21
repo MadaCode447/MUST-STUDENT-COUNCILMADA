@@ -103,6 +103,8 @@ model User {
   studentVerified    Boolean   @default(false)
   isActive           Boolean   @default(true)
   emailNotifications Boolean   @default(true)
+  /// Explicit per-user grants for feature-scoped access.
+  permissions        String[]  @default([])
   createdAt          DateTime  @default(now())
 
   tokens        EmailToken[]
