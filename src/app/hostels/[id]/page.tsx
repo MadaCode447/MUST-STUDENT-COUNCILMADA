@@ -13,7 +13,7 @@ export default async function HostelDetail({ params, searchParams }: { params: P
     where: { id, status: "ACTIVE" },
     include: {
       inspections: { where: { status: "APPROVED", OR: [{ validUntil: null }, { validUntil: { gt: new Date() } }] }, orderBy: { inspectedAt: "desc" }, take: 1 },
-      surveyPeriods: { include: { responses: { where: { moderated: false } } }, orderBy: { createdAt: "desc" } },
+      surveyPeriods: { include: { responses: { where: { moderated: false }, orderBy: { createdAt: "desc" }, take: 500 } }, orderBy: { createdAt: "desc" } },
       complaints: { where: { reporterId: user?.id ?? "anonymous-no-user" }, orderBy: { createdAt: "desc" }, take: 10 },
     },
   }), db.hostelSettings.findUnique({ where: { id: "default" } })]);
