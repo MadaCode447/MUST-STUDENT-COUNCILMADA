@@ -15,7 +15,8 @@ export default async function AdminHostelDetail({params,searchParams}:{params:Pr
     surveyPeriods:{orderBy:{createdAt:"desc"},take:20,_count:{select:{responses:true}}},
     complaints:{orderBy:{createdAt:"desc"},take:50},
   }});
-  if(!h) notFound();\n  const settings=await db.hostelSettings.findUnique({where:{id:"default"}});
+  if(!h) notFound();
+  const settings=await db.hostelSettings.findUnique({where:{id:"default"}});
   const mayInspect=can(user.role,"hostel.inspect",user.permissions);
   const mayReview=can(user.role,"hostel.review",user.permissions);
   const mayManage=can(user.role,"hostel.manage",user.permissions);
