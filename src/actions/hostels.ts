@@ -339,7 +339,8 @@ export async function updateHostelDetailsAction(fd: FormData) {
   const data={
     name,location,description,paymentArrangement,contactName:nullable(contactName),
     contactPhone:nullable(contactPhone),contactEmail:nullable(contactEmail),
-    monthlyRentMin,monthlyRentMax,distanceKm,roomTypes,facilities,\n    contactApproved: hostel.contactApproved && contactName === (hostel.contactName ?? "") && contactPhone === (hostel.contactPhone ?? "") && contactEmail === (hostel.contactEmail ?? ""),
+    monthlyRentMin,monthlyRentMax,distanceKm,roomTypes,facilities,
+    contactApproved: hostel.contactApproved && contactName === (hostel.contactName ?? "") && contactPhone === (hostel.contactPhone ?? "") && contactEmail === (hostel.contactEmail ?? ""),
     waterAvailable:triState(fd,"waterAvailable"),electricityAvailable:triState(fd,"electricityAvailable"),
     internetAvailable:triState(fd,"internetAvailable"),securityDetails:s(fd,"securityDetails").slice(0,1200),
     sanitationDetails:s(fd,"sanitationDetails").slice(0,1200),photoUrls:[...hostel.photoUrls,...uploaded],
