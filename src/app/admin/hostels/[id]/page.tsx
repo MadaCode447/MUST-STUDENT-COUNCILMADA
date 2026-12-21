@@ -16,8 +16,8 @@ export default async function AdminHostelDetail({params,searchParams}:{params:Pr
     complaints:{orderBy:{createdAt:"desc"},take:50},
   }});
   if(!h) notFound();
-  const mayInspect=can(user.role,"hostel.inspect",user.permissions)||can(user.role,"hostel.manage",user.permissions);
-  const mayReview=can(user.role,"hostel.review",user.permissions)||can(user.role,"hostel.manage",user.permissions);
+  const mayInspect=can(user.role,"hostel.inspect",user.permissions);
+  const mayReview=can(user.role,"hostel.review",user.permissions);
   const mayManage=can(user.role,"hostel.manage",user.permissions);
   return <div className="mx-auto max-w-5xl px-4 py-8">
     <Link href="/admin/hostels" className="text-sm font-medium text-must-700 hover:underline">← Back to hostel registrations</Link>
