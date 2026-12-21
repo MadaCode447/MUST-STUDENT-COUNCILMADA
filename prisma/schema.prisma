@@ -875,7 +875,13 @@ enum HostelInspectionStatus {
   REJECTED
 }
 
-enum HostelScheduleStatus {\n  SCHEDULED\n  COMPLETED\n  CANCELLED\n}\n\nenum HostelSurveyStatus {
+enum HostelScheduleStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum HostelSurveyStatus {
   DRAFT
   OPEN
   CLOSED
