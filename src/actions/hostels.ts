@@ -265,7 +265,7 @@ export async function suspendHostelAction(fd: FormData) {
 }
 
 export async function updateHostelSettingsAction(fd: FormData) {
-  const user=await (await import("@/lib/auth")).requirePermission("hostel.manage");
+  const user=await (await import("@/lib/auth")).requirePermission("hostel.recommend");
   const values={
     inspectionValidityMonths:Number(s(fd,"inspectionValidityMonths")),
     minSurveyResponses:Number(s(fd,"minSurveyResponses")),
