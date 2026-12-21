@@ -15,7 +15,7 @@ export default async function AdminHostelDetail({params,searchParams}:{params:Pr
     surveyPeriods:{orderBy:{createdAt:"desc"},take:20,_count:{select:{responses:true}}},
     complaints:{orderBy:{createdAt:"desc"},take:50},
   }});
-  if(!h) notFound();
+  if(!h) notFound();\n  const settings=await db.hostelSettings.findUnique({where:{id:"default"}});
   const mayInspect=can(user.role,"hostel.inspect",user.permissions);
   const mayReview=can(user.role,"hostel.review",user.permissions);
   const mayManage=can(user.role,"hostel.manage",user.permissions);
@@ -57,7 +57,7 @@ export default async function AdminHostelDetail({params,searchParams}:{params:Pr
     {mayManage&&<form action={createHostelSurveyPeriodAction} className="mt-6 card grid gap-3 p-5">
       <h2 className="text-lg font-semibold">Open a student survey period</h2><input type="hidden" name="hostelId" value={h.id}/>
       <label className="text-sm font-medium">Survey title<input name="title" maxLength={120} defaultValue="Student hostel experience survey" className="input mt-1 w-full"/></label>
-      <div className="grid gap-3 sm:grid-cols-3"><label className="text-sm font-medium">Opens<input required type="datetime-local" name="opensAt" className="input mt-1 w-full"/></label><label className="text-sm font-medium">Closes<input required type="datetime-local" name="closesAt" className="input mt-1 w-full"/></label><label className="text-sm font-medium">Minimum responses<input required type="number" min="3" max="500" name="minResponses" defaultValue="5" className="input mt-1 w-full"/></label></div>
+      <div className="grid gap-3 sm:grid-cols-3"><label className="text-sm font-medium">Opens<input required type="datetime-local" name="opensAt" className="input mt-1 w-full"/></label><label className="text-sm font-medium">Closes<input required type="datetime-local" name="closesAt" className="input mt-1 w-full"/></label><label className="text-sm font-medium">Minimum responses<input required type="number" min="3" max="500" name="minResponses" defaultValue={settings?.minSurveyResponses??5} className="input mt-1 w-full"/></label></div>
       <button className="w-fit rounded-lg bg-must-600 px-5 py-2.5 font-semibold text-white">Create student survey</button>
     </form>}
     <section className="mt-6 card p-5"><h2 className="text-lg font-semibold">Student survey periods</h2>
