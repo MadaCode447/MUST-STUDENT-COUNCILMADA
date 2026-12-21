@@ -18,10 +18,10 @@ export default async function AdminHostelDetail({params,searchParams}:{params:Pr
   }});
   if(!h) notFound();
   const settings=await db.hostelSettings.findUnique({where:{id:"default"}});
-  const inspectors=mayManage?await db.user.findMany({where:{isActive:true,OR:[{role:"SUPER_ADMIN"},{permissions:{has:"hostel.inspect"}}]},select:{id:true,name:true},orderBy:{name:"asc"}}):[];
   const mayInspect=can(user.role,"hostel.inspect",user.permissions);
   const mayReview=can(user.role,"hostel.review",user.permissions);
   const mayManage=can(user.role,"hostel.manage",user.permissions);
+  const inspectors=mayManage?await db.user.findMany({where:{isActive:true,OR:[{role:"SUPER_ADMIN"},{permissions:{has:"hostel.inspect"}}]},select:{id:true,name:true},orderBy:{name:"asc"}}):[];
   const mayAnalytics=can(user.role,"hostel.survey.analytics",user.permissions);
   return <div className="mx-auto max-w-5xl px-4 py-8">
     <Link href="/admin/hostels" className="text-sm font-medium text-must-700 hover:underline">← Back to hostel registrations</Link>
