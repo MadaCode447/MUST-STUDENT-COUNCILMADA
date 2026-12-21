@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { Flash, Empty } from "@/components/ui";
-import { approveHostelInspectionAction, createHostelSurveyPeriodAction, submitHostelInspectionAction, updateHostelComplaintAction, moderateHostelSurveyResponseAction, rejectHostelInspectionAction } from "@/actions/hostels";
+import { approveHostelInspectionAction, createHostelSurveyPeriodAction, submitHostelInspectionAction, updateHostelComplaintAction, moderateHostelSurveyResponseAction, rejectHostelInspectionAction, updateHostelDetailsAction } from "@/actions/hostels";
 
 export default async function AdminHostelDetail({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{ok?:string;error?:string}>}) {
   const user=await requireUser();
@@ -30,6 +30,30 @@ export default async function AdminHostelDetail({params,searchParams}:{params:Pr
       <p className="mt-2 text-sm">Contact: {h.contactName??"Not supplied"} · {h.contactPhone??""} · {h.contactEmail??""}</p>
       <p className="mt-2 text-sm">Facilities: {h.facilities.join(", ")||"Not supplied"}</p>
     </section>
+    {mayManage && <form action={updateHostelDetailsAction} className="mt-6 card grid gap-3 p-5">
+      <h2 className="text-lg font-semibold">Update hostel information</h2>
+      <input type="hidden" name="hostelId" value={h.id}/>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="text-sm font-medium">Hostel name<input required name="name" defaultValue={h.name} maxLength={120} className="input mt-1 w-full"/></label>
+        <label className="text-sm font-medium">Location<input required name="location" defaultValue={h.location} maxLength={160} className="input mt-1 w-full"/></label>
+        <label className="text-sm font-medium">Distance from campus (km)<input name="distanceKm" type="number" min="0" max="500" step="0.1" defaultValue={h.distanceKm??""} className="input mt-1 w-full"/></label>
+        <label className="text-sm font-medium">Minimum monthly rent (MWK)<input name="monthlyRentMin" type="number" min="0" step="1" defaultValue={h.monthlyRentMin===null?"":Number(h.monthlyRentMin)} className="input mt-1 w-full"/></label>
+        <label className="text-sm font-medium">Maximum monthly rent (MWK)<input name="monthlyRentMax" type="number" min="0" step="1" defaultValue={h.monthlyRentMax===null?"":Number(h.monthlyRentMax)} className="input mt-1 w-full"/></label>
+        <label className="text-sm font-medium">Payment arrangements<input name="paymentArrangement" defaultValue={h.paymentArrangement} maxLength={500} className="input mt-1 w-full"/></label>
+        <label className="text-sm font-medium">Contact person<input name="contactName" defaultValue={h.contactName??""} maxLength={120} className="input mt-1 w-full"/></label>
+        <label className="text-sm font-medium">Contact phone<input name="contactPhone" defaultValue={h.contactPhone??""} maxLength={40} className="input mt-1 w-full"/></label>
+        <label className="text-sm font-medium">Contact email<input name="contactEmail" type="email" defaultValue={h.contactEmail??""} className="input mt-1 w-full"/></label>
+        {([[ "waterAvailable","Water",h.waterAvailable ],["electricityAvailable","Electricity",h.electricityAvailable],["internetAvailable","Internet",h.internetAvailable]] as const).map(([key,label,value])=><label key={key} className="text-sm font-medium">{label}<select name={key} defaultValue={value===null?"":value?"yes":"no"} className="input mt-1 w-full"><option value="">Not assessed</option><option value="yes">Available</option><option value="no">Not available</option></select></label>)}
+      </div>
+      <label className="text-sm font-medium">Description<textarea name="description" defaultValue={h.description} maxLength={2500} rows={3} className="input mt-1 w-full"/></label>
+      <label className="text-sm font-medium">Room types (comma-separated)<input name="roomTypes" defaultValue={h.roomTypes.join(", ")} className="input mt-1 w-full"/></label>
+      <label className="text-sm font-medium">Facilities (comma-separated)<input name="facilities" defaultValue={h.facilities.join(", ")} className="input mt-1 w-full"/></label>
+      <label className="text-sm font-medium">Security information<textarea name="securityDetails" defaultValue={h.securityDetails} maxLength={1200} rows={2} className="input mt-1 w-full"/></label>
+      <label className="text-sm font-medium">Sanitation information<textarea name="sanitationDetails" defaultValue={h.sanitationDetails} maxLength={1200} rows={2} className="input mt-1 w-full"/></label>
+      <label className="text-sm font-medium">Add more hostel photos (JPG/PNG/WebP, 5 MB each)<input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple className="input mt-1 w-full"/></label>
+      <p className="text-xs text-slate-500">Existing photos are kept. Contact details remain private unless a Super Admin approves publication.</p>
+      <button className="w-fit rounded-lg bg-must-600 px-5 py-2.5 font-semibold text-white">Save hostel information</button>
+    </form>}
     {mayInspect && <form action={submitHostelInspectionAction} className="mt-6 card grid gap-4 p-5">
       <h2 className="text-lg font-semibold">Submit an SRC physical inspection</h2><input type="hidden" name="hostelId" value={h.id}/>
       <label className="text-sm font-medium">Inspection date<input required type="date" name="inspectedAt" defaultValue={new Date().toISOString().slice(0,10)} className="input mt-1 w-full"/></label>
