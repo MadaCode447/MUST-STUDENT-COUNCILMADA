@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requirePermission, requireUser } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Flash, Empty } from "@/components/ui";
 import { setHostelPermissionsAction } from "@/actions/hostels";
