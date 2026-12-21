@@ -5,7 +5,8 @@ import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { notifyUsers } from "@/lib/notify";
-import { go } from "@/lib/utils";\nimport { uploadFile } from "@/lib/storage";
+import { go } from "@/lib/utils";
+import { uploadFile } from "@/lib/storage";
 
 const s = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
 const nullable = (value: string) => value || null;
@@ -95,7 +96,8 @@ function scoreForm(fd: FormData, key: string, max: number) {
 
 export async function submitHostelSurveyAction(fd: FormData) {
   const user = await (await import("@/lib/auth")).requireUser();
-  if (user.role !== "STUDENT") go("/hostels", { error: "Only student accounts can submit hostel surveys." });\n  const periodId = s(fd, "periodId");
+  if (user.role !== "STUDENT") go("/hostels", { error: "Only student accounts can submit hostel surveys." });
+  const periodId = s(fd, "periodId");
   const period = await db.hostelSurveyPeriod.findUnique({ where: { id: periodId }, include: { hostel: true } });
   if (!period || period.status !== "OPEN" || period.opensAt > new Date() || period.closesAt < new Date()) {
     go("/hostels", { error: "This student survey is not currently open." });
@@ -154,7 +156,8 @@ export async function createHostelSurveyPeriodAction(fd: FormData) {
   const hostel=await db.hostel.findUnique({where:{id:hostelId}});
   if(!hostel) go("/admin/hostels",{error:"Hostel not found."});
   const opensAt=new Date(`${s(fd,"opensAt")}:00+02:00`), closesAt=new Date(`${s(fd,"closesAt")}:00+02:00`);
-  const settings=await db.hostelSettings.findUnique({where:{id:"default"}});\n  const minResponses=Number(s(fd,"minResponses")||settings?.minSurveyResponses||5);
+  const settings=await db.hostelSettings.findUnique({where:{id:"default"}});
+  const minResponses=Number(s(fd,"minResponses")||settings?.minSurveyResponses||5);
   if(Number.isNaN(opensAt.getTime())||Number.isNaN(closesAt.getTime())||closesAt<=opensAt||!Number.isInteger(minResponses)||minResponses<3||minResponses>500) {
     go(`/admin/hostels/${hostelId}`,{error:"Enter valid survey dates and a response threshold from 3 to 500."});
   }
