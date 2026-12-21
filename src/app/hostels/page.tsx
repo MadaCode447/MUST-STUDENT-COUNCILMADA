@@ -27,7 +27,8 @@ export default async function HostelsPage({searchParams}:{searchParams:Promise<{
         ...(sp.internet==="yes"?{internetAvailable:true}:sp.internet==="no"?{internetAvailable:false}:{}),
         ...(rentMax!==null&&Number.isFinite(rentMax)?{monthlyRentMin:{lte:rentMax}}:{}),
         ...(distanceMax!==null&&Number.isFinite(distanceMax)?{distanceKm:{lte:distanceMax}}:{}),
-        ...(sp.security?{securityDetails:{contains:sp.security,mode:"insensitive"}}:{}),\n        ...(sp.facility?{facilities:{has:sp.facility}}:{})},
+        ...(sp.security?{securityDetails:{contains:sp.security,mode:"insensitive"}}:{}),
+        ...(sp.facility?{facilities:{has:sp.facility}}:{})},
       include:{
         inspections:{where:{status:"APPROVED",OR:[{validUntil:null},{validUntil:{gt:new Date()}}]},orderBy:{inspectedAt:"desc"},take:1},
         surveyPeriods:{include:{responses:{where:{moderated:false}}},orderBy:{createdAt:"desc"}},
@@ -66,7 +67,9 @@ export default async function HostelsPage({searchParams}:{searchParams:Promise<{
         <label className="text-sm font-medium">Maximum monthly rent (MWK)<input type="number" min="0" name="rentMax" defaultValue={sp.rentMax??""} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"/></label>
         <label className="text-sm font-medium">Maximum distance (km)<input type="number" min="0" name="distanceMax" defaultValue={sp.distanceMax??""} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"/></label>
         <label className="text-sm font-medium">Minimum overall score<input type="number" min="0" max="100" name="scoreMin" defaultValue={sp.scoreMin??""} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"/></label>
-        <label className="text-sm font-medium">Security keyword<input name="security" defaultValue={sp.security??""} placeholder="e.g. guarded" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"/></label>\n        <label className="text-sm font-medium">Facility<input name="facility" defaultValue={sp.facility??""} placeholder="e.g. kitchen" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"/></label>\n        <label className="text-sm font-medium">Recommendation<select name="recommendation" defaultValue={sp.recommendation??""} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"><option value="">Any recommendation</option><option>Highly Recommended</option><option>Recommended</option><option>Conditional — Improvements Needed</option><option>Not Recommended</option><option>Not yet rated</option><option>Safety review required</option></select></label>
+        <label className="text-sm font-medium">Security keyword<input name="security" defaultValue={sp.security??""} placeholder="e.g. guarded" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"/></label>
+        <label className="text-sm font-medium">Facility<input name="facility" defaultValue={sp.facility??""} placeholder="e.g. kitchen" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"/></label>
+        <label className="text-sm font-medium">Recommendation<select name="recommendation" defaultValue={sp.recommendation??""} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"><option value="">Any recommendation</option><option>Highly Recommended</option><option>Recommended</option><option>Conditional — Improvements Needed</option><option>Not Recommended</option><option>Not yet rated</option><option>Safety review required</option></select></label>
         <label className="text-sm font-medium">Sort by<select name="sort" defaultValue={sp.sort??"rating"} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"><option value="rating">Highest overall score</option><option value="cheapest">Lowest starting rent</option><option value="closest">Closest to campus</option><option value="recent">Recently inspected</option></select></label>
         <button className="self-end rounded-lg bg-must-600 px-4 py-2 font-semibold text-white">Apply filters</button>
       </form>
