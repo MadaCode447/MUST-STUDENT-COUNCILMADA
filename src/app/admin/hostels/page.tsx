@@ -10,12 +10,12 @@ export const metadata = { title: "Hostel Assessment | Admin" };
 
 export default async function AdminHostels({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const user = await requireUser();
-  const allowed = ["hostel.manage","hostel.register","hostel.review","hostel.publish"].some((p) => can(user.role, p as never));
+  const allowed = ["hostel.manage","hostel.register","hostel.review","hostel.publish"].some((p) => can(user.role, p as never, user.permissions));
   if (!allowed) redirect("/dashboard?error=You%20do%20not%20have%20permission%20for%20hostel%20management.");
   const sp = await searchParams;
   const hostels = await db.hostel.findMany({ orderBy: [{ status: "asc" }, { createdAt: "desc" }], take: 100 });
-  const mayRegister = can(user.role, "hostel.register") || can(user.role, "hostel.manage");
-  const mayPublish = can(user.role, "hostel.publish") || can(user.role, "hostel.manage");
+  const mayRegister = can(user.role, "hostel.register", user.permissions) || can(user.role, "hostel.manage", user.permissions);
+  const mayPublish = can(user.role, "hostel.publish", user.permissions) || can(user.role, "hostel.manage", user.permissions);
   return <div className="mx-auto max-w-6xl px-4 py-8">
     <Link href="/admin" className="text-sm font-medium text-must-700 hover:underline">← Admin dashboard</Link>
     <h1 className="mt-3 text-2xl font-bold">Hostel Assessment &amp; Accommodation Guide</h1>\n    {can(user.role,"users.manage",user.permissions) && <p className="mt-2 text-sm"><Link href="/admin/hostels/permissions" className="font-semibold text-must-700 underline">Manage individual hostel permissions</Link></p>}
