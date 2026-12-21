@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { Flash, Empty } from "@/components/ui";
-import { approveHostelInspectionAction, createHostelSurveyPeriodAction, submitHostelInspectionAction } from "@/actions/hostels";
+import { approveHostelInspectionAction, createHostelSurveyPeriodAction, submitHostelInspectionAction, updateHostelComplaintAction } from "@/actions/hostels";
 
 export default async function AdminHostelDetail({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{ok?:string;error?:string}>}) {
   const user=await requireUser();
@@ -12,7 +12,7 @@ export default async function AdminHostelDetail({params,searchParams}:{params:Pr
   if(!["hostel.manage","hostel.inspect","hostel.review","hostel.survey.analytics"].some(p=>can(user.role,p as never))) redirect("/admin/hostels");
   const h=await db.hostel.findUnique({where:{id},include:{
     inspections:{orderBy:{createdAt:"desc"},take:20},
-    surveyPeriods:{orderBy:{createdAt:"desc"},take:20,_count:{select:{responses:true}}},
+    surveyPeriods:{orderBy:{createdAt:"desc"},take:20,_count:{select:{responses:true}}},\n    complaints:{orderBy:{createdAt:"desc"},take:50},
   }});
   if(!h) notFound();
   const mayInspect=can(user.role,"hostel.inspect")||can(user.role,"hostel.manage");
@@ -39,7 +39,7 @@ export default async function AdminHostelDetail({params,searchParams}:{params:Pr
       <p className="text-xs text-slate-500">Submitted inspections remain private until an authorised reviewer approves them. Inspection validity is set to six months.</p>
       <button className="w-fit rounded-lg bg-must-600 px-5 py-2.5 font-semibold text-white">Submit inspection for review</button>
     </form>}
-    <section className="mt-6 card p-5"><h2 className="text-lg font-semibold">Inspection history</h2>
+    {mayReview && <section className="mt-6 card p-5"><h2 className="text-lg font-semibold">Confidential student reports</h2>\n      {h.complaints.length===0?<Empty>No confidential reports have been submitted for this hostel.</Empty>:<div className="mt-3 grid gap-3">{h.complaints.map(q=><article key={q.id} className="rounded-lg border p-3">\n        <div className="flex flex-wrap justify-between gap-2"><strong>{q.category.replaceAll("_"," ")}</strong><span className="text-xs">{q.status}{q.urgent?" · URGENT":""}</span></div>\n        <p className="mt-2 whitespace-pre-wrap text-sm">{q.description}</p><p className="mt-1 text-xs text-slate-500">Submitted {q.createdAt.toLocaleString()} · confidential</p>\n        <form action={updateHostelComplaintAction} className="mt-3 grid gap-2 sm:grid-cols-[1fr_2fr_auto]"><input type="hidden" name="complaintId" value={q.id}/><select name="status" defaultValue={q.status==="RECEIVED"?"UNDER_REVIEW":q.status} className="input"><option value="UNDER_REVIEW">Under review</option><option value="ACTION_REQUIRED">Action required</option><option value="RESOLVED">Resolved</option><option value="CLOSED">Closed</option></select><input name="resolutionNote" maxLength={1500} defaultValue={q.resolutionNote??""} placeholder="Internal resolution note" className="input"/><button className="rounded-lg border px-3 py-2 text-sm font-semibold">Update</button></form>\n      </article>)}</div>}\n    </section>}\n    <section className="mt-6 card p-5"><h2 className="text-lg font-semibold">Inspection history</h2>
       {h.inspections.length===0?<Empty>No inspections recorded.</Empty>:<div className="mt-3 grid gap-3">{h.inspections.map(i=><article key={i.id} className="rounded-lg border p-3">
         <div className="flex flex-wrap justify-between gap-2"><strong>{i.inspectedAt.toLocaleDateString()} · {i.status}</strong><span className="text-xs text-slate-500">{i.seriousSafetyConcern?"Safety concern flagged":"No serious safety concern flagged"}</span></div>
         <p className="mt-1 text-sm">{i.notes||"No notes."}</p>
