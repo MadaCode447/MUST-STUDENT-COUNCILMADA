@@ -1,0 +1,62 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { db } from "@/lib/db";
+import { requireUser } from "@/lib/auth";
+import { can } from "@/lib/permissions";
+import { Flash, Empty } from "@/components/ui";
+import { registerHostelAction, publishHostelAction } from "@/actions/hostels";
+
+export const metadata = { title: "Hostel Assessment | Admin" };
+
+export default async function AdminHostels({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const user = await requireUser();
+  const allowed = ["hostel.manage","hostel.register","hostel.review","hostel.publish"].some((p) => can(user.role, p as never));
+  if (!allowed) redirect("/dashboard?error=You%20do%20not%20have%20permission%20for%20hostel%20management.");
+  const sp = await searchParams;
+  const hostels = await db.hostel.findMany({ orderBy: [{ status: "asc" }, { createdAt: "desc" }], take: 100 });
+  const mayRegister = can(user.role, "hostel.register") || can(user.role, "hostel.manage");
+  const mayPublish = can(user.role, "hostel.publish") || can(user.role, "hostel.manage");
+  return <div className="mx-auto max-w-6xl px-4 py-8">
+    <Link href="/admin" className="text-sm font-medium text-must-700 hover:underline">← Admin dashboard</Link>
+    <h1 className="mt-3 text-2xl font-bold">Hostel Assessment &amp; Accommodation Guide</h1>
+    <p className="mt-1 text-sm text-slate-600">Register and review accommodation providers used by MUST students. A registration is private until it is approved and published.</p>
+    <div className="mt-4"><Flash ok={sp.ok} error={sp.error}/></div>
+    <section className="mt-6 card p-5">
+      <h2 className="text-lg font-semibold">Hostel registrations</h2>
+      {hostels.length===0 ? <Empty>No hostels have been registered yet.</Empty> : <div className="mt-4 grid gap-3">
+        {hostels.map(h=><article key={h.id} className="rounded-xl border border-slate-200 p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">{h.name}</h3><p className="text-sm text-slate-600">{h.location}</p><p className="mt-1 text-xs text-slate-500">Status: {h.status.replaceAll("_"," ")}</p></div>
+            {h.status!=="ACTIVE" && mayPublish && <form action={publishHostelAction}><input type="hidden" name="id" value={h.id}/><button className="rounded-lg bg-must-600 px-3 py-2 text-sm font-semibold text-white">Approve &amp; publish</button></form>}
+          </div>
+          <p className="mt-2 text-sm">{h.description}</p>
+          <p className="mt-2 text-xs text-slate-500">Rent: {h.monthlyRentMin===null?"Not provided":`MWK ${Number(h.monthlyRentMin).toLocaleString()}`} · Submitted {h.createdAt.toLocaleDateString()}</p>
+        </article>)}
+      </div>}
+    </section>
+    {mayRegister && <form action={registerHostelAction} className="mt-8 card grid gap-4 p-5">
+      <h2 className="text-lg font-semibold">Register a hostel</h2>
+      <p className="text-sm text-slate-600">This form records accommodation information. SRC inspection scores and student ratings are added separately and cannot be entered by the hostel owner.</p>
+      <div className="grid gap-3 md:grid-cols-2">
+        <label className="text-sm font-medium">Hostel name<input required name="name" minLength={3} maxLength={120} className="input mt-1 w-full"/></label>
+        <label className="text-sm font-medium">Location / area<input required name="location" maxLength={160} placeholder="e.g. Thyolo, Goliati, Luchenza" className="input mt-1 w-full"/></label>
+        <label className="text-sm font-medium">Distance from campus (km)<input name="distanceKm" type="number" min="0" step="0.1" className="input mt-1 w-full"/></label>
+        <label className="text-sm font-medium">Minimum monthly rent (MWK)<input name="monthlyRentMin" type="number" min="0" step="1" className="input mt-1 w-full"/></label>
+        <label className="text-sm font-medium">Maximum monthly rent (MWK)<input name="monthlyRentMax" type="number" min="0" step="1" className="input mt-1 w-full"/></label>
+        <label className="text-sm font-medium">Payment arrangements<input name="paymentArrangement" maxLength={500} placeholder="Monthly, termly, deposit..." className="input mt-1 w-full"/></label>
+        <label className="text-sm font-medium">Contact person<input name="contactName" maxLength={120} className="input mt-1 w-full"/></label>
+        <label className="text-sm font-medium">Contact phone<input name="contactPhone" maxLength={40} className="input mt-1 w-full"/></label>
+        <label className="text-sm font-medium">Contact email<input name="contactEmail" type="email" className="input mt-1 w-full"/></label>
+        <label className="text-sm font-medium">Water availability<select name="waterAvailable" className="input mt-1 w-full"><option value="">Not yet verified</option><option value="yes">Available</option><option value="no">Not available</option></select></label>
+        <label className="text-sm font-medium">Electricity availability<select name="electricityAvailable" className="input mt-1 w-full"><option value="">Not yet verified</option><option value="yes">Available</option><option value="no">Not available</option></select></label>
+        <label className="text-sm font-medium">Internet availability<select name="internetAvailable" className="input mt-1 w-full"><option value="">Not yet verified</option><option value="yes">Available</option><option value="no">Not available</option></select></label>
+      </div>
+      <label className="text-sm font-medium">Description<textarea name="description" maxLength={2500} rows={3} className="input mt-1 w-full"/></label>
+      <label className="text-sm font-medium">Room types (comma-separated)<input name="roomTypes" className="input mt-1 w-full" placeholder="Single, shared, self-contained"/></label>
+      <label className="text-sm font-medium">Facilities (comma-separated)<input name="facilities" className="input mt-1 w-full" placeholder="Kitchen, laundry, study area"/></label>
+      <label className="text-sm font-medium">Security information<textarea name="securityDetails" maxLength={1200} rows={2} className="input mt-1 w-full"/></label>
+      <label className="text-sm font-medium">Sanitation information<textarea name="sanitationDetails" maxLength={1200} rows={2} className="input mt-1 w-full"/></label>
+      <p className="text-xs text-slate-500">Contact details remain hidden from the public until explicitly approved. Photos can be added in a later registration update.</p>
+      <button className="w-fit rounded-lg bg-must-600 px-5 py-2.5 font-semibold text-white">Submit hostel for verification</button>
+    </form>}
+  </div>;
+}
