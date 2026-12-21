@@ -33,7 +33,7 @@ export default async function AdminHostels({ searchParams }: { searchParams: Pro
         </article>)}
       </div>}
     </section>
-    {mayRegister && <form action={registerHostelAction} className="mt-8 card grid gap-4 p-5">
+    {mayRegister && <form action={registerHostelAction} encType="multipart/form-data" className="mt-8 card grid gap-4 p-5">
       <h2 className="text-lg font-semibold">Register a hostel</h2>
       <p className="text-sm text-slate-600">This form records accommodation information. SRC inspection scores and student ratings are added separately and cannot be entered by the hostel owner.</p>
       <div className="grid gap-3 md:grid-cols-2">
@@ -50,7 +50,7 @@ export default async function AdminHostels({ searchParams }: { searchParams: Pro
         <label className="text-sm font-medium">Electricity availability<select name="electricityAvailable" className="input mt-1 w-full"><option value="">Not yet verified</option><option value="yes">Available</option><option value="no">Not available</option></select></label>
         <label className="text-sm font-medium">Internet availability<select name="internetAvailable" className="input mt-1 w-full"><option value="">Not yet verified</option><option value="yes">Available</option><option value="no">Not available</option></select></label>
       </div>
-      <label className="text-sm font-medium">Description<textarea name="description" maxLength={2500} rows={3} className="input mt-1 w-full"/></label>
+      <label className="text-sm font-medium">Description<textarea name="description" maxLength={2500} rows={3} className="input mt-1 w-full"/></label>\n      <label className="text-sm font-medium">Hostel photos (up to 6, JPG/PNG/WebP, 5 MB each)<input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple className="input mt-1 w-full"/></label>
       <label className="text-sm font-medium">Room types (comma-separated)<input name="roomTypes" className="input mt-1 w-full" placeholder="Single, shared, self-contained"/></label>
       <label className="text-sm font-medium">Facilities (comma-separated)<input name="facilities" className="input mt-1 w-full" placeholder="Kitchen, laundry, study area"/></label>
       <label className="text-sm font-medium">Security information<textarea name="securityDetails" maxLength={1200} rows={2} className="input mt-1 w-full"/></label>
