@@ -5,23 +5,70 @@ import { Container, Field, Flash } from "@/components/ui";
 
 export const metadata = { title: "Register" };
 
+const schoolOrder = [
+  "Malawi Institute of Technology (MIT)",
+  "Ndata School of Climate and Earth Sciences (NSCES)",
+  "Academy of Medical Sciences (AMS)",
+  "Bingu School of Culture and Heritage (BISCH)",
+] as const;
+
+// Keep school grouping consistent with MUST's published school structure.
+// The programme values themselves still come directly from the active Student Registry.
+const programmeSchool: Record<string, (typeof schoolOrder)[number]> = {
+  "Bachelor Of Engineering Biomedical Engineering (Hons)": "Malawi Institute of Technology (MIT)",
+  "Bachelor Of Engineering Chemical Engineering (Hons)": "Malawi Institute of Technology (MIT)",
+  "Bachelor Of Engineering In Manufacturing Engineering (Hons)": "Malawi Institute of Technology (MIT)",
+  "Bachelor Of Engineering Metallurgy And Materials Engineering (Hons)": "Malawi Institute of Technology (MIT)",
+  "Bachelor Of Science In Business Information Technology": "Malawi Institute of Technology (MIT)",
+  "Bachelor Of Science In Computer Systems And Security": "Malawi Institute of Technology (MIT)",
+  "Bachelor Of Science In Food Science And Technology": "Malawi Institute of Technology (MIT)",
+  "Bachelor Of Science In Sciences Education": "Malawi Institute of Technology (MIT)",
+
+  "Bachelor Of Science In Disaster Risk Management": "Ndata School of Climate and Earth Sciences (NSCES)",
+  "Bachelor Of Science In Earth Sciences": "Ndata School of Climate and Earth Sciences (NSCES)",
+  "Bachelor Of Science In Geo-Information And Earth Observation Science": "Ndata School of Climate and Earth Sciences (NSCES)",
+  "Bachelor Of Science In Meteorology And Climate Sciences": "Ndata School of Climate and Earth Sciences (NSCES)",
+  "Bachelor Of Science In Petroleum Resources (Oil And Gas)": "Ndata School of Climate and Earth Sciences (NSCES)",
+  "Bachelor Of Science In Sustainable Energy Systems": "Ndata School of Climate and Earth Sciences (NSCES)",
+  "Bachelor Of Science In Water Science And Management": "Ndata School of Climate and Earth Sciences (NSCES)",
+  "Bachelor Of Engineering In Sustainable Energy Engineering (Honours)": "Ndata School of Climate and Earth Sciences (NSCES)",
+
+  "Bachelor Of Science In Immunology": "Academy of Medical Sciences (AMS)",
+  "Bachelor Of Science In Medical Imaging (Diagnostic Radiography)": "Academy of Medical Sciences (AMS)",
+  "Bachelor Of Science In Medical Imaging (Diagnostic Ultrasound)": "Academy of Medical Sciences (AMS)",
+  "Bachelor Of Science In Medical Microbiology": "Academy of Medical Sciences (AMS)",
+  "Bachelor Of Science In Sports Sciences": "Academy of Medical Sciences (AMS)",
+
+  "Bachelor Of Arts In African Musicology": "Bingu School of Culture and Heritage (BISCH)",
+  "Bachelor Of Arts In Archives And Record Management": "Bingu School of Culture and Heritage (BISCH)",
+  "Bachelor Of Arts In Cultural Economy": "Bingu School of Culture and Heritage (BISCH)",
+  "Bachelor Of Arts In Indigenous Knowledge Systems And Practices": "Bingu School of Culture and Heritage (BISCH)",
+  "Bachelor Of Arts Language, Communication And Culture": "Bingu School of Culture and Heritage (BISCH)",
+};
+
 export default async function Register({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const q = await searchParams;
-  // Build the dropdown from active official Student Registry entries so the
-  // submitted programme matches the exact value used by registration checks.
+  // Programme names remain sourced from active official Student Registry records.
   const programmeRows = await db.studentRegistry.findMany({
     where: { active: true, programme: { not: null } },
-    select: { faculty: true, programme: true },
-    distinct: ["faculty", "programme"],
-    orderBy: [{ faculty: "asc" }, { programme: "asc" }],
+    select: { programme: true },
+    distinct: ["programme"],
+    orderBy: { programme: "asc" },
   });
-  const programmesBySchool = new Map<string, string[]>();
+
+  const programmesBySchool = new Map<string, string[]>(
+    schoolOrder.map((school) => [school, []])
+  );
+  const unassignedProgrammes: string[] = [];
+
   for (const row of programmeRows) {
     if (!row.programme) continue;
-    const school = row.faculty.trim() || "Other programmes";
-    const existing = programmesBySchool.get(school) ?? [];
-    existing.push(row.programme);
-    programmesBySchool.set(school, existing);
+    const school = programmeSchool[row.programme];
+    if (!school) {
+      unassignedProgrammes.push(row.programme);
+      continue;
+    }
+    programmesBySchool.get(school)?.push(row.programme);
   }
 
   return (
@@ -36,29 +83,37 @@ export default async function Register({ searchParams }: { searchParams: Promise
           <Field label="Full name" name="name" required />
           <Field label="Registration number" name="regNumber" required />
           <div>
-            <label htmlFor="programme" className="label">Programme *</label>
+            <label htmlFor="programme" className="label">School and Programme *</label>
             <select
               id="programme"
               name="programme"
               required
-              disabled={programmesBySchool.size === 0}
+              disabled={programmeRows.length === 0 || unassignedProgrammes.length > 0}
               defaultValue=""
               className="input"
             >
               <option value="" disabled>
-                {programmesBySchool.size === 0 ? "Programmes are not available yet" : "Select your programme"}
+                {programmeRows.length === 0
+                  ? "Programmes are not available yet"
+                  : unassignedProgrammes.length > 0
+                    ? "Programme list needs school verification"
+                    : "Select your programme"}
               </option>
-              {[...programmesBySchool.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([school, programmes]) => (
-                <optgroup key={school} label={school}>
-                  {programmes.map((programme) => (
-                    <option key={programme} value={programme}>{programme}</option>
-                  ))}
-                </optgroup>
-              ))}
+              {schoolOrder.map((school) => {
+                const programmes = programmesBySchool.get(school) ?? [];
+                return programmes.length > 0 ? (
+                  <optgroup key={school} label={school}>
+                    {programmes.map((programme) => (
+                      <option key={programme} value={programme}>{programme}</option>
+                    ))}
+                  </optgroup>
+                ) : null;
+              })}
             </select>
             <p className="mt-1.5 text-xs text-neutral-500">
-              Choose the programme exactly as it appears on your official Student Registry record.
-              {programmesBySchool.size === 0 && " Please contact the Student Council because the active student programme list has not been uploaded."}
+              Select your programme under the school that offers it. Programme names match the active Student Registry.
+              {programmeRows.length === 0 && " Please contact the Student Council because the active student programme list has not been uploaded."}
+              {unassignedProgrammes.length > 0 && " Registration is temporarily unavailable until every listed programme has been assigned to its correct school."}
             </p>
           </div>
           <Field label="Year of study (optional)" name="yearOfStudy" type="number" />
