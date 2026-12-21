@@ -36,20 +36,20 @@ export default async function HostelDetail({ params, searchParams }: { params: P
       {h.photoUrls.length>0 && <div className="mb-6 grid gap-3 sm:grid-cols-2">{h.photoUrls.map((url,n)=><img key={url} src={url} alt={`${h.name} photo ${n+1}`} className="h-56 w-full rounded-xl object-cover" />)}</div>}
       <div className="grid gap-6 md:grid-cols-2">
         <section className="card p-5"><h2 className="text-lg font-semibold">Accommodation information</h2>
-          <p className="mt-3 text-sm">{h.description || "No description supplied."}</p>
+          <p className="mt-3 text-sm">{h.description || "No description supplied."}</p>\n          <p className="mt-2 text-sm"><strong>Distance from campus:</strong> {h.distanceKm===null?"Not provided":`${h.distanceKm} km`}</p>
           <p className="mt-3 text-sm"><strong>Rent:</strong> {h.monthlyRentMin!==null ? `MWK ${Number(h.monthlyRentMin).toLocaleString()}` : "Not provided"}{h.monthlyRentMax!==null ? ` – MWK ${Number(h.monthlyRentMax).toLocaleString()}` : ""}</p>
           <p className="mt-2 text-sm"><strong>Payment:</strong> {h.paymentArrangement || "Not provided"}</p>
           <p className="mt-2 text-sm"><strong>Room types:</strong> {h.roomTypes.join(", ") || "Not provided"}</p>
           <p className="mt-2 text-sm"><strong>Facilities:</strong> {h.facilities.join(", ") || "Not provided"}</p>
           <p className="mt-2 text-sm"><strong>Water:</strong> {h.waterAvailable===null ? "Not assessed" : h.waterAvailable ? "Available" : "Not available"}</p>
           <p className="mt-2 text-sm"><strong>Electricity:</strong> {h.electricityAvailable===null ? "Not assessed" : h.electricityAvailable ? "Available" : "Not available"}</p>
-          <p className="mt-2 text-sm"><strong>Internet:</strong> {h.internetAvailable===null ? "Not assessed" : h.internetAvailable ? "Available" : "Not available"}</p>
+          <p className="mt-2 text-sm"><strong>Internet:</strong> {h.internetAvailable===null ? "Not assessed" : h.internetAvailable ? "Available" : "Not available"}</p>\n          <p className="mt-2 text-sm"><strong>Security information:</strong> {h.securityDetails || "Not provided"}</p>\n          <p className="mt-2 text-sm"><strong>Sanitation and hygiene:</strong> {h.sanitationDetails || "Not provided"}</p>
           {h.contactApproved && <div className="mt-4 border-t pt-3 text-sm"><strong>Approved contact details</strong><p>{h.contactName}</p><p>{h.contactPhone}</p><p>{h.contactEmail}</p></div>}
         </section>
         <section className="card p-5"><h2 className="text-lg font-semibold">SRC assessment and student feedback</h2>
           <p className="mt-3 text-2xl font-bold">{overall===null ? "Not yet rated" : `${overall.toFixed(1)} / 100`}</p>
           <p className="mt-1 text-sm font-semibold">{recommendation}</p>
-          <div className="mt-4 space-y-2 text-sm"><p>SRC inspection score: {official===null ? "Unavailable" : `${official.toFixed(1)} / 100`}</p><p>Student satisfaction: {satisfaction===null ? "Unavailable — minimum response threshold not reached" : `${satisfaction.toFixed(1)} / 100`}</p><p>Student responses: {s?.responses.length ?? 0}</p><p>Last approved inspection: {i?.inspectedAt.toLocaleDateString() ?? "Not available"}</p></div>
+          <div className="mt-4 space-y-2 text-sm"><p>SRC inspection score: {official===null ? "Unavailable" : `${official.toFixed(1)} / 100`}</p><p>Student satisfaction: {satisfaction===null ? "Unavailable — minimum response threshold not reached" : `${satisfaction.toFixed(1)} / 100`}</p><p>Student responses: {s?.responses.length ?? 0}</p><p>Last approved inspection: {i?.inspectedAt.toLocaleDateString() ?? "Not available"}</p>{i&&<div className="mt-3 grid grid-cols-2 gap-2 border-t pt-3 text-xs"><p>Security: {i.securityScore}/10</p><p>Sanitation: {i.sanitationScore}/10</p><p>Water: {i.waterScore}/10</p><p>Electricity: {i.electricityScore}/10</p><p>Room condition: {i.roomConditionScore}/10</p><p>Internet: {i.internetScore}/10</p><p>Affordability: {i.affordabilityScore}/10</p><p>Management: {i.managementScore}/10</p></div>}</div>
           {i?.seriousSafetyConcern && <p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">A serious safety concern has been flagged. A positive recommendation is withheld pending review.</p>}
         </section>
       </div>
