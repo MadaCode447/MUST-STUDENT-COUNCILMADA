@@ -19,7 +19,7 @@ export default async function HostelsPage({ searchParams }: { searchParams: Prom
   const sp = await searchParams;
   const q = (sp.q ?? "").trim();
   const location = (sp.location ?? "").trim();
-  const hostels = await db.hostel.findMany({
+  const [hostels, settings] = await Promise.all([db.hostel.findMany({
     where: {
       status: "ACTIVE",
       ...(q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { location: { contains: q, mode: "insensitive" } }] } : {}),
@@ -39,7 +39,7 @@ export default async function HostelsPage({ searchParams }: { searchParams: Prom
     const satisfaction = surveyValues.length ? surveyValues.reduce((a,b)=>a+b,0) / surveyValues.length * 20 : null;
     const overall = official !== null && satisfaction !== null ? official * 0.6 + satisfaction * 0.4 : null;
     const blocked = !!inspection?.seriousSafetyConcern;
-    const recommendation = blocked ? "Safety review required" : overall === null ? "Not yet rated" : overall >= 85 ? "Highly Recommended" : overall >= 70 ? "Recommended" : overall >= 50 ? "Conditional — Improvements Needed" : "Not Recommended";
+    const recommendation = blocked ? "Safety review required" : overall === null ? "Not yet rated" : overall >= high ? "Highly Recommended" : overall >= recommended ? "Recommended" : overall >= conditional ? "Conditional — Improvements Needed" : "Not Recommended";
     return { hostel: h, official, satisfaction, overall, recommendation, inspectedAt: inspection?.inspectedAt ?? null, responseCount: survey?.responses.length ?? 0 };
   });
   const sorted = [...entries].sort((a,b) => sp.sort === "cheapest"
