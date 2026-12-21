@@ -14,7 +14,9 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
     can(u.role, "feedback.review") ? db.feedback.count({ where: { status: { in: ["RECEIVED", "UNDER_REVIEW"] }, ...(can(u.role, "feedback.confidential") ? {} : { confidential: false }) } }) : null,
     can(u.role, "donations.view") ? db.donation.aggregate({ where: { status: "CONFIRMED" }, _sum: { amount: true } }) : null,
   ]);
-  const hostelCount = can(u.role, "hostel.manage", u.permissions) || can(u.role, "hostel.register", u.permissions) || can(u.role, "hostel.review", u.permissions) ? await db.hostel.count({ where: { status: "PENDING_VERIFICATION" } }) : null;\n  const tiles: [string, string | number | null][] = [\n    ...(hostelCount !== null ? [["Hostel registrations awaiting review", hostelCount] as [string, string | number]] : []),
+  const hostelCount = can(u.role, "hostel.manage", u.permissions) || can(u.role, "hostel.register", u.permissions) || can(u.role, "hostel.review", u.permissions) ? await db.hostel.count({ where: { status: "PENDING_VERIFICATION" } }) : null;
+  const tiles: [string, string | number | null][] = [
+    ...(hostelCount !== null ? [["Hostel registrations awaiting review", hostelCount] as [string, string | number]] : []),
     ["Registered students", students], ["Upcoming events", events], ["Open complaints", openFeedback],
     ["Confirmed donations", donated ? mwk(Number(donated._sum.amount ?? 0)) : null],
   ];
