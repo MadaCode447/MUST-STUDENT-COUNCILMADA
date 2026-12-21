@@ -12,7 +12,7 @@ function inspectionScore(i: {
     i.roomConditionScore*15+i.internetScore*5+i.affordabilityScore*10+i.managementScore*10)/10;
 }
 
-export default async function HostelsPage({searchParams}:{searchParams:Promise<{q?:string;location?:string;sort?:string;water?:string;electricity?:string;internet?:string;rentMax?:string;distanceMax?:string;scoreMin?:string;security?:string}>}) {
+export default async function HostelsPage({searchParams}:{searchParams:Promise<{q?:string;location?:string;sort?:string;water?:string;electricity?:string;internet?:string;rentMax?:string;distanceMax?:string;scoreMin?:string;security?:string;facility?:string;recommendation?:string}>}) {
   const sp=await searchParams;
   const q=(sp.q??"").trim(), location=(sp.location??"").trim();
   const rentMax=sp.rentMax?Number(sp.rentMax):null, distanceMax=sp.distanceMax?Number(sp.distanceMax):null;
@@ -27,7 +27,7 @@ export default async function HostelsPage({searchParams}:{searchParams:Promise<{
         ...(sp.internet==="yes"?{internetAvailable:true}:sp.internet==="no"?{internetAvailable:false}:{}),
         ...(rentMax!==null&&Number.isFinite(rentMax)?{monthlyRentMin:{lte:rentMax}}:{}),
         ...(distanceMax!==null&&Number.isFinite(distanceMax)?{distanceKm:{lte:distanceMax}}:{}),
-        ...(sp.security?{securityDetails:{contains:sp.security,mode:"insensitive"}}:{})},
+        ...(sp.security?{securityDetails:{contains:sp.security,mode:"insensitive"}}:{}),\n        ...(sp.facility?{facilities:{has:sp.facility}}:{})},
       include:{
         inspections:{where:{status:"APPROVED",OR:[{validUntil:null},{validUntil:{gt:new Date()}}]},orderBy:{inspectedAt:"desc"},take:1},
         surveyPeriods:{include:{responses:{where:{moderated:false}}},orderBy:{createdAt:"desc"}},
@@ -48,7 +48,7 @@ export default async function HostelsPage({searchParams}:{searchParams:Promise<{
     const recommendation=inspection?.seriousSafetyConcern?"Safety review required":overall===null?"Not yet rated":overall>=high?"Highly Recommended":overall>=recommended?"Recommended":overall>=conditional?"Conditional — Improvements Needed":"Not Recommended";
     return {hostel:h,official,satisfaction,overall,recommendation,inspectionDate:inspection?.inspectedAt??null,responseCount:period?.responses.length??0};
   });
-  const filtered=entries.filter(entry=>scoreMin===null||!Number.isFinite(scoreMin)|| (entry.overall!==null&&entry.overall>=scoreMin));
+  const filtered=entries.filter(entry=>(scoreMin===null||!Number.isFinite(scoreMin)||(entry.overall!==null&&entry.overall>=scoreMin))&&(!sp.recommendation||entry.recommendation===sp.recommendation));
   const sorted=[...filtered].sort((a,b)=>sp.sort==="cheapest"
     ?Number(a.hostel.monthlyRentMin??999999999)-Number(b.hostel.monthlyRentMin??999999999)
     :sp.sort==="closest"?(a.hostel.distanceKm??999999)-(b.hostel.distanceKm??999999)
@@ -66,7 +66,7 @@ export default async function HostelsPage({searchParams}:{searchParams:Promise<{
         <label className="text-sm font-medium">Maximum monthly rent (MWK)<input type="number" min="0" name="rentMax" defaultValue={sp.rentMax??""} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"/></label>
         <label className="text-sm font-medium">Maximum distance (km)<input type="number" min="0" name="distanceMax" defaultValue={sp.distanceMax??""} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"/></label>
         <label className="text-sm font-medium">Minimum overall score<input type="number" min="0" max="100" name="scoreMin" defaultValue={sp.scoreMin??""} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"/></label>
-        <label className="text-sm font-medium">Security keyword<input name="security" defaultValue={sp.security??""} placeholder="e.g. guarded" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"/></label>
+        <label className="text-sm font-medium">Security keyword<input name="security" defaultValue={sp.security??""} placeholder="e.g. guarded" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"/></label>\n        <label className="text-sm font-medium">Facility<input name="facility" defaultValue={sp.facility??""} placeholder="e.g. kitchen" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"/></label>\n        <label className="text-sm font-medium">Recommendation<select name="recommendation" defaultValue={sp.recommendation??""} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"><option value="">Any recommendation</option><option>Highly Recommended</option><option>Recommended</option><option>Conditional — Improvements Needed</option><option>Not Recommended</option><option>Not yet rated</option><option>Safety review required</option></select></label>
         <label className="text-sm font-medium">Sort by<select name="sort" defaultValue={sp.sort??"rating"} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"><option value="rating">Highest overall score</option><option value="cheapest">Lowest starting rent</option><option value="closest">Closest to campus</option><option value="recent">Recently inspected</option></select></label>
         <button className="self-end rounded-lg bg-must-600 px-4 py-2 font-semibold text-white">Apply filters</button>
       </form>
