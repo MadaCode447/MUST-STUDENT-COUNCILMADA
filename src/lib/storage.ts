@@ -84,5 +84,5 @@ export async function readPrivateHostelEvidence(key: string) {
     forcePathStyle: !!process.env.S3_ENDPOINT,
     credentials: { accessKeyId: process.env.S3_ACCESS_KEY_ID!, secretAccessKey: process.env.S3_SECRET_ACCESS_KEY! },
   });
-  return client.send(new GetObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }));
+  return client.send(new GetObjectCommand({ Bucket: process.env.S3_PRIVATE_BUCKET, Key: key }));
 }
