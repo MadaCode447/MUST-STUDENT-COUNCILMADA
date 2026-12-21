@@ -1007,3 +1007,14 @@ model HostelComplaint {
   @@index([reporterId])
   @@index([urgent, status])
 }
+
+
+model HostelSettings {
+  id                           String   @id @default("default")
+  inspectionValidityMonths     Int      @default(6)
+  minSurveyResponses           Int      @default(5)
+  highlyRecommendedThreshold   Int      @default(85)
+  recommendedThreshold         Int      @default(70)
+  conditionalThreshold         Int      @default(50)
+  updatedAt                    DateTime @updatedAt
+}
