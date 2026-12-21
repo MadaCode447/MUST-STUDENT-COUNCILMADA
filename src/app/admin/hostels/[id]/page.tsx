@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { Flash, Empty } from "@/components/ui";
-import { approveHostelInspectionAction, createHostelSurveyPeriodAction, submitHostelInspectionAction, updateHostelComplaintAction, moderateHostelSurveyResponseAction, rejectHostelInspectionAction, updateHostelDetailsAction, scheduleHostelInspectionAction } from "@/actions/hostels";
+import { approveHostelInspectionAction, createHostelSurveyPeriodAction, submitHostelInspectionAction, updateHostelComplaintAction, moderateHostelSurveyResponseAction, rejectHostelInspectionAction, updateHostelDetailsAction, scheduleHostelInspectionAction, approveHostelContactAction } from "@/actions/hostels";
 
 export default async function AdminHostelDetail({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{ok?:string;error?:string}>}) {
   const user=await requireUser();
@@ -30,7 +30,7 @@ export default async function AdminHostelDetail({params,searchParams}:{params:Pr
     <section className="mt-6 card p-5"><h2 className="text-lg font-semibold">Registration details</h2>
       <p className="mt-2 text-sm">{h.description}</p><p className="mt-2 text-sm">Rent: {h.monthlyRentMin===null?"Not supplied":`MWK ${Number(h.monthlyRentMin).toLocaleString()}`}{h.monthlyRentMax===null?"":` – MWK ${Number(h.monthlyRentMax).toLocaleString()}`}</p>
       <p className="mt-2 text-sm">Contact: {h.contactName??"Not supplied"} · {h.contactPhone??""} · {h.contactEmail??""}</p>
-      <p className="mt-2 text-sm">Facilities: {h.facilities.join(", ")||"Not supplied"}</p>
+      <p className="mt-2 text-sm">Facilities: {h.facilities.join(", ")||"Not supplied"}</p>\n      <p className="mt-2 text-xs text-slate-500">Public contact approval: {h.contactApproved?"Approved":"Not approved"}</p>\n      {!h.contactApproved && can(user.role,"hostel.publish",user.permissions) && <form action={approveHostelContactAction} className="mt-3"><input type="hidden" name="hostelId" value={h.id}/><button className="rounded-lg border px-3 py-2 text-sm font-semibold">Approve contact details for public display</button></form>}
     </section>
     {mayManage && <form action={updateHostelDetailsAction} className="mt-6 card grid gap-3 p-5">
       <h2 className="text-lg font-semibold">Update hostel information</h2>
