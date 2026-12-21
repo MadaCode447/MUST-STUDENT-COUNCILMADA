@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ key: string }> }) {
   const user = await getUser();
-  if (!user || !["hostel.view", "hostel.inspect", "hostel.review"].some((permission) =>
+  if (!user || !["hostel.view", "hostel.manage", "hostel.inspect", "hostel.review"].some((permission) =>
     can(user.role, permission as never, user.permissions)
   )) return new Response("Not found", { status: 404 });
 
