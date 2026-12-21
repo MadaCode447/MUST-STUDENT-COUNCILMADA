@@ -2,7 +2,6 @@ import Link from "next/link";
 import { getUser } from "@/lib/auth";
 import { logoutAction } from "@/actions/auth";
 import { isStaff } from "@/lib/permissions";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { MobileNavigation } from "@/components/MobileNavigation";
 
 const EMAIL = "studentcouncil@must.ac.mw";
@@ -27,7 +26,7 @@ export async function Header() {
         <div className="mx-auto flex h-9 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-10">
           <div className="flex items-center gap-5">
             <a href={`mailto:${EMAIL}`} className="transition hover:text-black">{EMAIL}</a>
-            <a href={`tel:${PHONE.replace(/\s/g, "")}`} className="transition hover:text-black">{PHONE}</a>
+            <a href={`tel:${PHONE.replace(/\\s/g, "")}`} className="transition hover:text-black">{PHONE}</a>
           </div>
           <div className="flex items-center gap-5">
             <Link href="/elections" className="transition hover:text-black">Vote</Link>
@@ -72,7 +71,6 @@ export async function Header() {
         </form>
 
         <div className="hull-header-actions flex shrink-0 items-center gap-2">
-          <ThemeToggle />
           {user ? (
             <>
               <Link className="btn btn-sm" href={isStaff(user.role) ? "/admin" : "/dashboard"}>{isStaff(user.role) ? "Admin" : "Dashboard"}</Link>
