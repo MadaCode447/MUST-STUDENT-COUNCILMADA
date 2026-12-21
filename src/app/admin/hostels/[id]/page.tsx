@@ -9,7 +9,7 @@ import { approveHostelInspectionAction, createHostelSurveyPeriodAction, submitHo
 export default async function AdminHostelDetail({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{ok?:string;error?:string}>}) {
   const user=await requireUser();
   const {id}=await params, sp=await searchParams;
-  if(!["hostel.view","hostel.manage","hostel.register","hostel.inspect","hostel.review","hostel.publish","hostel.survey.analytics","hostel.suspend"].some(p=>can(user.role,p as never,user.permissions))) redirect("/admin/hostels");
+  if(!["hostel.view","hostel.manage","hostel.register","hostel.inspect","hostel.review","hostel.publish","hostel.survey.analytics","hostel.recommend","hostel.suspend"].some(p=>can(user.role,p as never,user.permissions))) redirect("/admin/hostels");
   const h=await db.hostel.findUnique({where:{id},include:{
     inspections:{orderBy:{createdAt:"desc"},take:20},
     inspectionSchedules:{orderBy:{scheduledAt:"desc"},take:30},
