@@ -187,3 +187,18 @@ export async function submitHostelComplaintAction(fd: FormData) {
   }).catch(()=>{});
   go(`/hostels/${hostelId}`,{ok:"Your confidential report has been sent to the authorised Council team."});
 }
+
+
+export async function updateHostelComplaintAction(fd: FormData) {
+  const user=await (await import("@/lib/auth")).requirePermission("hostel.review");
+  const id=s(fd,"complaintId");
+  const status=s(fd,"status");
+  if(!["UNDER_REVIEW","ACTION_REQUIRED","RESOLVED","CLOSED"].includes(status)) go("/admin/hostels",{error:"Choose a valid complaint status."});
+  const complaint=await db.hostelComplaint.findUnique({where:{id}});
+  if(!complaint) go("/admin/hostels",{error:"Confidential report not found."});
+  const resolutionNote=s(fd,"resolutionNote").slice(0,1500);
+  await db.hostelComplaint.update({where:{id},data:{status:status as "UNDER_REVIEW"|"ACTION_REQUIRED"|"RESOLVED"|"CLOSED",assignedToId:user.id,resolutionNote}});
+  await audit(user.id,"HOSTEL_COMPLAINT_STATUS_CHANGED","HostelComplaint",id,{hostelId:complaint.hostelId,from:complaint.status,to:status});
+  if(complaint.reporterId) await notifyUsers([complaint.reporterId],{title:"Update on your hostel report",body:"The Student Council has updated the status of your confidential hostel report.",link:`/hostels/${complaint.hostelId}`}).catch(()=>{});
+  go(`/admin/hostels/${complaint.hostelId}`,{ok:"Confidential hostel report updated."});
+}
