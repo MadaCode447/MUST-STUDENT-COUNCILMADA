@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { Flash, Empty } from "@/components/ui";
-import { registerHostelAction, publishHostelAction } from "@/actions/hostels";
+import { registerHostelAction, publishHostelAction, suspendHostelAction, updateHostelSettingsAction } from "@/actions/hostels";
 
 export const metadata = { title: "Hostel Assessment | Admin" };
 
@@ -13,7 +13,7 @@ export default async function AdminHostels({ searchParams }: { searchParams: Pro
   const allowed = ["hostel.manage","hostel.register","hostel.review","hostel.publish"].some((p) => can(user.role, p as never, user.permissions));
   if (!allowed) redirect("/dashboard?error=You%20do%20not%20have%20permission%20for%20hostel%20management.");
   const sp = await searchParams;
-  const hostels = await db.hostel.findMany({ orderBy: [{ status: "asc" }, { createdAt: "desc" }], take: 100 });
+  const [hostels, settings] = await Promise.all([\n    db.hostel.findMany({ orderBy: [{ status: "asc" }, { createdAt: "desc" }], take: 100 }),\n    db.hostelSettings.findUnique({ where: { id: "default" } }),\n  ]);
   const mayRegister = can(user.role, "hostel.register", user.permissions) || can(user.role, "hostel.manage", user.permissions);
   const mayPublish = can(user.role, "hostel.publish", user.permissions) || can(user.role, "hostel.manage", user.permissions);
   return <div className="mx-auto max-w-6xl px-4 py-8">
@@ -26,14 +26,14 @@ export default async function AdminHostels({ searchParams }: { searchParams: Pro
       {hostels.length===0 ? <Empty>No hostels have been registered yet.</Empty> : <div className="mt-4 grid gap-3">
         {hostels.map(h=><article key={h.id} className="rounded-xl border border-slate-200 p-4">
           <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold"><Link href={`/admin/hostels/${h.id}`} className="text-must-700 hover:underline">{h.name}</Link></h3><p className="text-sm text-slate-600">{h.location}</p><p className="mt-1 text-xs text-slate-500">Status: {h.status.replaceAll("_"," ")}</p></div>
-            {h.status!=="ACTIVE" && mayPublish && <form action={publishHostelAction}><input type="hidden" name="id" value={h.id}/><button className="rounded-lg bg-must-600 px-3 py-2 text-sm font-semibold text-white">Approve &amp; publish</button></form>}
+            {h.status!=="ACTIVE" && mayPublish && <form action={publishHostelAction} className="grid gap-2"><input type="hidden" name="id" value={h.id}/><label className="flex items-center gap-2 text-xs"><input type="checkbox" name="approveContact"/> Publish contact details</label><button className="rounded-lg bg-must-600 px-3 py-2 text-sm font-semibold text-white">Approve &amp; publish</button></form>}\n            {h.status==="ACTIVE" && can(user.role,"hostel.suspend",user.permissions) && <form action={suspendHostelAction} className="flex gap-2"><input type="hidden" name="id" value={h.id}/><input name="reason" placeholder="Reason for suspension" className="input max-w-48"/><button className="rounded-lg border border-red-300 px-3 py-2 text-xs font-semibold text-red-700">Suspend</button></form>}
           </div>
           <p className="mt-2 text-sm">{h.description}</p>
           <p className="mt-2 text-xs text-slate-500">Rent: {h.monthlyRentMin===null?"Not provided":`MWK ${Number(h.monthlyRentMin).toLocaleString()}`} · Submitted {h.createdAt.toLocaleDateString()}</p>
         </article>)}
       </div>}
     </section>
-    {mayRegister && <form action={registerHostelAction} encType="multipart/form-data" className="mt-8 card grid gap-4 p-5">
+    {can(user.role,"hostel.manage",user.permissions) && <form action={updateHostelSettingsAction} className="mt-8 card grid gap-3 p-5">\n      <h2 className="text-lg font-semibold">Assessment settings</h2>\n      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">\n        <label className="text-sm font-medium">Inspection validity (months)<input type="number" min="1" max="24" name="inspectionValidityMonths" defaultValue={settings?.inspectionValidityMonths??6} className="input mt-1 w-full"/></label>\n        <label className="text-sm font-medium">Minimum survey responses<input type="number" min="3" max="500" name="minSurveyResponses" defaultValue={settings?.minSurveyResponses??5} className="input mt-1 w-full"/></label>\n        <label className="text-sm font-medium">Highly recommended score<input type="number" min="1" max="100" name="highlyRecommendedThreshold" defaultValue={settings?.highlyRecommendedThreshold??85} className="input mt-1 w-full"/></label>\n        <label className="text-sm font-medium">Recommended score<input type="number" min="1" max="99" name="recommendedThreshold" defaultValue={settings?.recommendedThreshold??70} className="input mt-1 w-full"/></label>\n        <label className="text-sm font-medium">Conditional score<input type="number" min="0" max="98" name="conditionalThreshold" defaultValue={settings?.conditionalThreshold??50} className="input mt-1 w-full"/></label>\n      </div>\n      <button className="w-fit rounded-lg bg-must-600 px-4 py-2 text-sm font-semibold text-white">Save settings</button>\n    </form>}\n    {mayRegister && <form action={registerHostelAction} encType="multipart/form-data" className="mt-8 card grid gap-4 p-5">
       <h2 className="text-lg font-semibold">Register a hostel</h2>
       <p className="text-sm text-slate-600">This form records accommodation information. SRC inspection scores and student ratings are added separately and cannot be entered by the hostel owner.</p>
       <div className="grid gap-3 md:grid-cols-2">
