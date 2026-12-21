@@ -300,3 +300,44 @@ export async function rejectHostelInspectionAction(fd: FormData) {
   await audit(user.id,"HOSTEL_INSPECTION_REJECTED","HostelInspection",id,{hostelId:inspection.hostelId,reason:reviewNote});
   go(`/admin/hostels/${inspection.hostelId}`,{ok:"Inspection rejected with a review reason. It will not contribute to public scores."});
 }
+
+
+export async function updateHostelDetailsAction(fd: FormData) {
+  const user=await (await import("@/lib/auth")).requirePermission("hostel.manage");
+  const id=s(fd,"hostelId");
+  const hostel=await db.hostel.findUnique({where:{id}});
+  if(!hostel) go("/admin/hostels",{error:"Hostel not found."});
+  const name=s(fd,"name"), location=s(fd,"location");
+  const description=s(fd,"description"), paymentArrangement=s(fd,"paymentArrangement");
+  const contactName=s(fd,"contactName"), contactPhone=s(fd,"contactPhone"), contactEmail=s(fd,"contactEmail");
+  const minRaw=s(fd,"monthlyRentMin"), maxRaw=s(fd,"monthlyRentMax"), distanceRaw=s(fd,"distanceKm");
+  const monthlyRentMin=minRaw===""?null:Number(minRaw), monthlyRentMax=maxRaw===""?null:Number(maxRaw);
+  const distanceKm=distanceRaw===""?null:Number(distanceRaw);
+  if(name.length<3||name.length>120||location.length<2||location.length>160||description.length>2500||
+    paymentArrangement.length>500||contactName.length>120||contactPhone.length>40||
+    (contactEmail!==""&&!z.string().email().safeParse(contactEmail).success)||
+    (monthlyRentMin!==null&&(!Number.isFinite(monthlyRentMin)||monthlyRentMin<0))||
+    (monthlyRentMax!==null&&(!Number.isFinite(monthlyRentMax)||monthlyRentMax<0))||
+    (monthlyRentMin!==null&&monthlyRentMax!==null&&monthlyRentMax<monthlyRentMin)||
+    (distanceKm!==null&&(!Number.isFinite(distanceKm)||distanceKm<0||distanceKm>500))) {
+    go(`/admin/hostels/${id}`,{error:"Check the hostel name, location, rent, distance and contact details."});
+  }
+  const newPhotos=fd.getAll("photos").filter((value):value is File=>value instanceof File&&value.size>0);
+  if(newPhotos.length>6) go(`/admin/hostels/${id}`,{error:"Upload no more than six additional photos at a time."});
+  let uploaded:string[]=[];
+  try { uploaded=(await Promise.all(newPhotos.map(file=>uploadFile(file,"image")))).filter((url):url is string=>!!url); }
+  catch(error) { go(`/admin/hostels/${id}`,{error:error instanceof Error?error.message:"Photos could not be uploaded."}); }
+  const roomTypes=s(fd,"roomTypes").split(",").map(v=>v.trim()).filter(Boolean).slice(0,20);
+  const facilities=s(fd,"facilities").split(",").map(v=>v.trim()).filter(Boolean).slice(0,40);
+  const data={
+    name,location,description,paymentArrangement,contactName:nullable(contactName),
+    contactPhone:nullable(contactPhone),contactEmail:nullable(contactEmail),
+    monthlyRentMin,monthlyRentMax,distanceKm,roomTypes,facilities,
+    waterAvailable:triState(fd,"waterAvailable"),electricityAvailable:triState(fd,"electricityAvailable"),
+    internetAvailable:triState(fd,"internetAvailable"),securityDetails:s(fd,"securityDetails").slice(0,1200),
+    sanitationDetails:s(fd,"sanitationDetails").slice(0,1200),photoUrls:[...hostel.photoUrls,...uploaded],
+  };
+  await db.hostel.update({where:{id},data});
+  await audit(user.id,"HOSTEL_DETAILS_UPDATED","Hostel",id,{name,location,photosAdded:uploaded.length});
+  go(`/admin/hostels/${id}`,{ok:"Hostel information updated."});
+}
