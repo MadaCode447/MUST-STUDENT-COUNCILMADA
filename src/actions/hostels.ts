@@ -81,7 +81,7 @@ export async function publishHostelAction(fd: FormData) {
   const hostel = await db.hostel.findUnique({ where: { id } });
   if (!hostel) go("/admin/hostels", { error: "Hostel not found." });
   if (hostel.status === "SUSPENDED" || hostel.status === "ARCHIVED") go("/admin/hostels", { error: "A suspended or archived hostel cannot be published." });
-  await db.hostel.update({ where: { id }, data: { status: "ACTIVE" } });
+  await db.hostel.update({ where: { id }, data: { status: "ACTIVE", contactApproved: fd.get("approveContact") === "on" } });
   await audit(user.id, "HOSTEL_PUBLISHED", "Hostel", id, { previousStatus: hostel.status });
   go("/admin/hostels", { ok: "Hostel is now visible in the public directory." });
 }
@@ -154,7 +154,7 @@ export async function createHostelSurveyPeriodAction(fd: FormData) {
   const hostel=await db.hostel.findUnique({where:{id:hostelId}});
   if(!hostel) go("/admin/hostels",{error:"Hostel not found."});
   const opensAt=new Date(`${s(fd,"opensAt")}:00+02:00`), closesAt=new Date(`${s(fd,"closesAt")}:00+02:00`);
-  const minResponses=Number(s(fd,"minResponses")||5);
+  const settings=await db.hostelSettings.findUnique({where:{id:"default"}});\n  const minResponses=Number(s(fd,"minResponses")||settings?.minSurveyResponses||5);
   if(Number.isNaN(opensAt.getTime())||Number.isNaN(closesAt.getTime())||closesAt<=opensAt||!Number.isInteger(minResponses)||minResponses<3||minResponses>500) {
     go(`/admin/hostels/${hostelId}`,{error:"Enter valid survey dates and a response threshold from 3 to 500."});
   }
@@ -220,4 +220,37 @@ export async function setHostelPermissionsAction(fd: FormData) {
   await db.user.update({where:{id:userId},data:{permissions:Array.from(new Set(selected))}});
   await audit(actor.id,"HOSTEL_PERMISSIONS_UPDATED","User",userId,{permissions:Array.from(new Set(selected))});
   go("/admin/hostels/permissions",{ok:`Hostel permissions updated for ${target.name}.`});
+}
+
+
+export async function suspendHostelAction(fd: FormData) {
+  const user=await (await import("@/lib/auth")).requirePermission("hostel.suspend");
+  const id=s(fd,"id");
+  const hostel=await db.hostel.findUnique({where:{id}});
+  if(!hostel) go("/admin/hostels",{error:"Hostel not found."});
+  await db.hostel.update({where:{id},data:{status:"SUSPENDED"}});
+  await audit(user.id,"HOSTEL_SUSPENDED","Hostel",id,{previousStatus:hostel.status,reason:s(fd,"reason").slice(0,1000)});
+  go("/admin/hostels",{ok:"Hostel listing suspended and removed from the public directory."});
+}
+
+export async function updateHostelSettingsAction(fd: FormData) {
+  const user=await (await import("@/lib/auth")).requirePermission("hostel.manage");
+  const values={
+    inspectionValidityMonths:Number(s(fd,"inspectionValidityMonths")),
+    minSurveyResponses:Number(s(fd,"minSurveyResponses")),
+    highlyRecommendedThreshold:Number(s(fd,"highlyRecommendedThreshold")),
+    recommendedThreshold:Number(s(fd,"recommendedThreshold")),
+    conditionalThreshold:Number(s(fd,"conditionalThreshold")),
+  };
+  if(!Number.isInteger(values.inspectionValidityMonths)||values.inspectionValidityMonths<1||values.inspectionValidityMonths>24||
+    !Number.isInteger(values.minSurveyResponses)||values.minSurveyResponses<3||values.minSurveyResponses>500||
+    !Number.isInteger(values.highlyRecommendedThreshold)||!Number.isInteger(values.recommendedThreshold)||!Number.isInteger(values.conditionalThreshold)||
+    values.highlyRecommendedThreshold<1||values.highlyRecommendedThreshold>100||
+    values.recommendedThreshold<1||values.recommendedThreshold>=values.highlyRecommendedThreshold||
+    values.conditionalThreshold<0||values.conditionalThreshold>=values.recommendedThreshold) {
+    go("/admin/hostels",{error:"Check the inspection validity, response threshold and recommendation score bands."});
+  }
+  await db.hostelSettings.upsert({where:{id:"default"},create:{id:"default",...values},update:values});
+  await audit(user.id,"HOSTEL_SETTINGS_UPDATED","HostelSettings","default",values);
+  go("/admin/hostels",{ok:"Hostel assessment settings saved."});
 }
