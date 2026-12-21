@@ -14,12 +14,20 @@ function inspectionScore(i: {
 
 export default async function HostelsPage({searchParams}:{searchParams:Promise<{q?:string;location?:string;sort?:string;water?:string;electricity?:string;internet?:string;rentMax?:string;distanceMax?:string;scoreMin?:string;security?:string}>}) {
   const sp=await searchParams;
-  const q=(sp.q??"").trim(), location=(sp.location??"").trim();\n  const rentMax=sp.rentMax?Number(sp.rentMax):null, distanceMax=sp.distanceMax?Number(sp.distanceMax):null;\n  const scoreMin=sp.scoreMin?Number(sp.scoreMin):null;
+  const q=(sp.q??"").trim(), location=(sp.location??"").trim();
+  const rentMax=sp.rentMax?Number(sp.rentMax):null, distanceMax=sp.distanceMax?Number(sp.distanceMax):null;
+  const scoreMin=sp.scoreMin?Number(sp.scoreMin):null;
   const [hostels,settings]=await Promise.all([
     db.hostel.findMany({
       where:{status:"ACTIVE",
         ...(q?{OR:[{name:{contains:q,mode:"insensitive"}},{location:{contains:q,mode:"insensitive"}}]}:{}),
-        ...(location?{location:{contains:location,mode:"insensitive"}}:{}),\n        ...(sp.water==="yes"?{waterAvailable:true}:sp.water==="no"?{waterAvailable:false}:{}),\n        ...(sp.electricity==="yes"?{electricityAvailable:true}:sp.electricity==="no"?{electricityAvailable:false}:{}),\n        ...(sp.internet==="yes"?{internetAvailable:true}:sp.internet==="no"?{internetAvailable:false}:{}),\n        ...(rentMax!==null&&Number.isFinite(rentMax)?{monthlyRentMin:{lte:rentMax}}:{}),\n        ...(distanceMax!==null&&Number.isFinite(distanceMax)?{distanceKm:{lte:distanceMax}}:{}),\n        ...(sp.security?{securityDetails:{contains:sp.security,mode:"insensitive"}}:{})},
+        ...(location?{location:{contains:location,mode:"insensitive"}}:{}),
+        ...(sp.water==="yes"?{waterAvailable:true}:sp.water==="no"?{waterAvailable:false}:{}),
+        ...(sp.electricity==="yes"?{electricityAvailable:true}:sp.electricity==="no"?{electricityAvailable:false}:{}),
+        ...(sp.internet==="yes"?{internetAvailable:true}:sp.internet==="no"?{internetAvailable:false}:{}),
+        ...(rentMax!==null&&Number.isFinite(rentMax)?{monthlyRentMin:{lte:rentMax}}:{}),
+        ...(distanceMax!==null&&Number.isFinite(distanceMax)?{distanceKm:{lte:distanceMax}}:{}),
+        ...(sp.security?{securityDetails:{contains:sp.security,mode:"insensitive"}}:{})},
       include:{
         inspections:{where:{status:"APPROVED",OR:[{validUntil:null},{validUntil:{gt:new Date()}}]},orderBy:{inspectedAt:"desc"},take:1},
         surveyPeriods:{include:{responses:{where:{moderated:false}}},orderBy:{createdAt:"desc"}},
@@ -40,7 +48,8 @@ export default async function HostelsPage({searchParams}:{searchParams:Promise<{
     const recommendation=inspection?.seriousSafetyConcern?"Safety review required":overall===null?"Not yet rated":overall>=high?"Highly Recommended":overall>=recommended?"Recommended":overall>=conditional?"Conditional — Improvements Needed":"Not Recommended";
     return {hostel:h,official,satisfaction,overall,recommendation,inspectionDate:inspection?.inspectedAt??null,responseCount:period?.responses.length??0};
   });
-  const filtered=entries.filter(entry=>scoreMin===null||!Number.isFinite(scoreMin)|| (entry.overall!==null&&entry.overall>=scoreMin));\n  const sorted=[...filtered].sort((a,b)=>sp.sort==="cheapest"
+  const filtered=entries.filter(entry=>scoreMin===null||!Number.isFinite(scoreMin)|| (entry.overall!==null&&entry.overall>=scoreMin));
+  const sorted=[...filtered].sort((a,b)=>sp.sort==="cheapest"
     ?Number(a.hostel.monthlyRentMin??999999999)-Number(b.hostel.monthlyRentMin??999999999)
     :sp.sort==="closest"?(a.hostel.distanceKm??999999)-(b.hostel.distanceKm??999999)
     :sp.sort==="recent"?(b.inspectionDate?.getTime()??0)-(a.inspectionDate?.getTime()??0)
@@ -51,7 +60,14 @@ export default async function HostelsPage({searchParams}:{searchParams:Promise<{
       <form action="/hostels" method="get" className="card mb-6 grid gap-3 p-4 md:grid-cols-3 xl:grid-cols-4">
         <label className="text-sm font-medium">Search<input name="q" defaultValue={q} placeholder="Hostel name or area" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"/></label>
         <label className="text-sm font-medium">Location<input name="location" defaultValue={location} placeholder="Area or town" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"/></label>
-        <label className="text-sm font-medium">Water<select name="water" defaultValue={sp.water??""} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"><option value="">Any / unknown</option><option value="yes">Available</option><option value="no">Not available</option></select></label>\n        <label className="text-sm font-medium">Electricity<select name="electricity" defaultValue={sp.electricity??""} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"><option value="">Any / unknown</option><option value="yes">Available</option><option value="no">Not available</option></select></label>\n        <label className="text-sm font-medium">Internet<select name="internet" defaultValue={sp.internet??""} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"><option value="">Any / unknown</option><option value="yes">Available</option><option value="no">Not available</option></select></label>\n        <label className="text-sm font-medium">Maximum monthly rent (MWK)<input type="number" min="0" name="rentMax" defaultValue={sp.rentMax??""} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"/></label>\n        <label className="text-sm font-medium">Maximum distance (km)<input type="number" min="0" name="distanceMax" defaultValue={sp.distanceMax??""} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"/></label>\n        <label className="text-sm font-medium">Minimum overall score<input type="number" min="0" max="100" name="scoreMin" defaultValue={sp.scoreMin??""} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"/></label>\n        <label className="text-sm font-medium">Security keyword<input name="security" defaultValue={sp.security??""} placeholder="e.g. guarded" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"/></label>\n        <label className="text-sm font-medium">Sort by<select name="sort" defaultValue={sp.sort??"rating"} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"><option value="rating">Highest overall score</option><option value="cheapest">Lowest starting rent</option><option value="closest">Closest to campus</option><option value="recent">Recently inspected</option></select></label>
+        <label className="text-sm font-medium">Water<select name="water" defaultValue={sp.water??""} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"><option value="">Any / unknown</option><option value="yes">Available</option><option value="no">Not available</option></select></label>
+        <label className="text-sm font-medium">Electricity<select name="electricity" defaultValue={sp.electricity??""} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"><option value="">Any / unknown</option><option value="yes">Available</option><option value="no">Not available</option></select></label>
+        <label className="text-sm font-medium">Internet<select name="internet" defaultValue={sp.internet??""} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"><option value="">Any / unknown</option><option value="yes">Available</option><option value="no">Not available</option></select></label>
+        <label className="text-sm font-medium">Maximum monthly rent (MWK)<input type="number" min="0" name="rentMax" defaultValue={sp.rentMax??""} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"/></label>
+        <label className="text-sm font-medium">Maximum distance (km)<input type="number" min="0" name="distanceMax" defaultValue={sp.distanceMax??""} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"/></label>
+        <label className="text-sm font-medium">Minimum overall score<input type="number" min="0" max="100" name="scoreMin" defaultValue={sp.scoreMin??""} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"/></label>
+        <label className="text-sm font-medium">Security keyword<input name="security" defaultValue={sp.security??""} placeholder="e.g. guarded" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"/></label>
+        <label className="text-sm font-medium">Sort by<select name="sort" defaultValue={sp.sort??"rating"} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"><option value="rating">Highest overall score</option><option value="cheapest">Lowest starting rent</option><option value="closest">Closest to campus</option><option value="recent">Recently inspected</option></select></label>
         <button className="self-end rounded-lg bg-must-600 px-4 py-2 font-semibold text-white">Apply filters</button>
       </form>
       {sorted.length===0?<Empty>No active hostels match your search yet. The directory will show hostels after they are registered and approved for publication.</Empty>:
