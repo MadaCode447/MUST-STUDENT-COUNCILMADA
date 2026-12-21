@@ -95,7 +95,7 @@ function scoreForm(fd: FormData, key: string, max: number) {
 
 export async function submitHostelSurveyAction(fd: FormData) {
   const user = await (await import("@/lib/auth")).requireUser();
-  const periodId = s(fd, "periodId");
+  if (user.role !== "STUDENT") go("/hostels", { error: "Only student accounts can submit hostel surveys." });\n  const periodId = s(fd, "periodId");
   const period = await db.hostelSurveyPeriod.findUnique({ where: { id: periodId }, include: { hostel: true } });
   if (!period || period.status !== "OPEN" || period.opensAt > new Date() || period.closesAt < new Date()) {
     go("/hostels", { error: "This student survey is not currently open." });
@@ -153,7 +153,7 @@ export async function createHostelSurveyPeriodAction(fd: FormData) {
   const hostelId=s(fd,"hostelId");
   const hostel=await db.hostel.findUnique({where:{id:hostelId}});
   if(!hostel) go("/admin/hostels",{error:"Hostel not found."});
-  const opensAt=new Date(s(fd,"opensAt")), closesAt=new Date(s(fd,"closesAt"));
+  const opensAt=new Date(`${s(fd,"opensAt")}:00+02:00`), closesAt=new Date(`${s(fd,"closesAt")}:00+02:00`);
   const minResponses=Number(s(fd,"minResponses")||5);
   if(Number.isNaN(opensAt.getTime())||Number.isNaN(closesAt.getTime())||closesAt<=opensAt||!Number.isInteger(minResponses)||minResponses<3||minResponses>500) {
     go(`/admin/hostels/${hostelId}`,{error:"Enter valid survey dates and a response threshold from 3 to 500."});
