@@ -24,14 +24,14 @@ export type Permission =
   | "academic.review"
   | "academic.respond"
   | "academic.assign"
-  | "academic.analytics";
+  | "academic.analytics"\n  | "hostel.view"\n  | "hostel.manage"\n  | "hostel.register"\n  | "hostel.inspect"\n  | "hostel.review"\n  | "hostel.publish"\n  | "hostel.survey.analytics"\n  | "hostel.recommend"\n  | "hostel.suspend";
 
 const ALL: Permission[] = [
   "users.manage", "registry.manage", "positions.manage", "events.manage", "announcements.manage",
   "documents.manage", "campaigns.manage", "donations.view", "finance.manage", "elections.manage",
   "feedback.review", "feedback.confidential", "analytics.view", "audit.view",
   "societies.manage", "societies.approve", "lostfound.manage", "welfare.manage", "welfare.confidential",
-  "academic.manage", "academic.review", "academic.respond", "academic.assign", "academic.analytics",
+  "academic.manage", "academic.review", "academic.respond", "academic.assign", "academic.analytics",\n  "hostel.view", "hostel.manage", "hostel.register", "hostel.inspect", "hostel.review",\n  "hostel.publish", "hostel.survey.analytics", "hostel.recommend", "hostel.suspend",
 ];
 
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
