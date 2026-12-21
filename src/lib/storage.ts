@@ -52,8 +52,8 @@ export const fileFrom = (fd: FormData, name: string) => {
 
 /** Upload inspection evidence without exposing a public object URL. Returns only its private object key. */
 export async function uploadPrivateHostelEvidence(file: File): Promise<string> {
-  if (!process.env.S3_BUCKET || !process.env.S3_ACCESS_KEY_ID || !process.env.S3_SECRET_ACCESS_KEY) {
-    throw new Error("Private file storage is not configured.");
+  if (!process.env.S3_PRIVATE_BUCKET || !process.env.S3_ACCESS_KEY_ID || !process.env.S3_SECRET_ACCESS_KEY) {
+    throw new Error("Private file storage is not configured. Set S3_PRIVATE_BUCKET to a non-public bucket before uploading inspection evidence.");
   }
   const allowed = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
   if (!allowed.has(file.type)) throw new Error("Evidence must be a JPG, PNG, WebP or PDF file.");
@@ -67,7 +67,7 @@ export async function uploadPrivateHostelEvidence(file: File): Promise<string> {
   const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "pdf";
   const key = `private-hostel-evidence-${Date.now()}-${randomBytes(12).toString("hex")}.${extension}`;
   await client.send(new PutObjectCommand({
-    Bucket: process.env.S3_BUCKET, Key: key, Body: Buffer.from(await file.arrayBuffer()),
+    Bucket: process.env.S3_PRIVATE_BUCKET, Key: key, Body: Buffer.from(await file.arrayBuffer()),
     ContentType: file.type, Metadata: { visibility: "private", purpose: "hostel-inspection-evidence" },
   }));
   return key;
@@ -75,7 +75,7 @@ export async function uploadPrivateHostelEvidence(file: File): Promise<string> {
 
 /** Read a private inspection evidence object after the caller has verified authorization. */
 export async function readPrivateHostelEvidence(key: string) {
-  if (!process.env.S3_BUCKET || !process.env.S3_ACCESS_KEY_ID || !process.env.S3_SECRET_ACCESS_KEY) {
+  if (!process.env.S3_PRIVATE_BUCKET || !process.env.S3_ACCESS_KEY_ID || !process.env.S3_SECRET_ACCESS_KEY) {
     throw new Error("Private file storage is not configured.");
   }
   client ??= new S3Client({
