@@ -47,7 +47,7 @@ export async function registerHostelAction(fd: FormData) {
     contactName: s(fd, "contactName"), contactPhone: s(fd, "contactPhone"), contactEmail: s(fd, "contactEmail"),
     monthlyRentMin: optionalNumber(fd, "monthlyRentMin"), monthlyRentMax: optionalNumber(fd, "monthlyRentMax"),
     paymentArrangement: s(fd, "paymentArrangement"),
-    roomTypes: fd.getAll("roomTypes").map(String), facilities: fd.getAll("facilities").map(String),
+    roomTypes: s(fd, "roomTypes").split(",").map((v) => v.trim()).filter(Boolean), facilities: s(fd, "facilities").split(",").map((v) => v.trim()).filter(Boolean),
     waterAvailable: triState(fd, "waterAvailable"), electricityAvailable: triState(fd, "electricityAvailable"),
     internetAvailable: triState(fd, "internetAvailable"), securityDetails: s(fd, "securityDetails"),
     sanitationDetails: s(fd, "sanitationDetails"),
@@ -84,4 +84,81 @@ export async function publishHostelAction(fd: FormData) {
   await db.hostel.update({ where: { id }, data: { status: "ACTIVE" } });
   await audit(user.id, "HOSTEL_PUBLISHED", "Hostel", id, { previousStatus: hostel.status });
   go("/admin/hostels", { ok: "Hostel is now visible in the public directory." });
+}
+
+
+const scoreKeys = ["security","cleanliness","water","electricity","bathrooms","roomCondition","internet","affordability","management","recommend"] as const;
+function scoreForm(fd: FormData, key: string, max: number) {
+  const value = Number(s(fd, key));
+  return Number.isInteger(value) && value >= 1 && value <= max ? value : null;
+}
+
+export async function submitHostelSurveyAction(fd: FormData) {
+  const user = await (await import("@/lib/auth")).requireUser();
+  const periodId = s(fd, "periodId");
+  const period = await db.hostelSurveyPeriod.findUnique({ where: { id: periodId }, include: { hostel: true } });
+  if (!period || period.status !== "OPEN" || period.opensAt > new Date() || period.closesAt < new Date()) {
+    go("/hostels", { error: "This student survey is not currently open." });
+  }
+  const values = Object.fromEntries(scoreKeys.map((key) => [key, scoreForm(fd, key, 5)])) as Record<(typeof scoreKeys)[number], number | null>;
+  if (scoreKeys.some((key) => values[key] === null)) go(`/hostels/${period.hostelId}`, { error: "Please answer every rating question from 1 to 5." });
+  const feedback = s(fd, "feedback");
+  if (feedback.length > 1200) go(`/hostels/${period.hostelId}`, { error: "Keep feedback under 1,200 characters." });
+  await db.hostelSurveyResponse.upsert({
+    where: { periodId_studentId: { periodId, studentId: user.id } },
+    create: { periodId, studentId: user.id, ...values as Record<string, number>, feedback },
+    update: { ...values as Record<string, number>, feedback, moderated: false },
+  });
+  await audit(user.id, "HOSTEL_SURVEY_RESPONSE_SAVED", "HostelSurveyPeriod", periodId, { hostelId: period.hostelId });
+  go(`/hostels/${period.hostelId}`, { ok: "Your feedback has been saved privately. You can update it while the survey remains open." });
+}
+
+export async function submitHostelInspectionAction(fd: FormData) {
+  const user = await (await import("@/lib/auth")).requirePermission("hostel.inspect");
+  const hostelId = s(fd, "hostelId");
+  const hostel = await db.hostel.findUnique({ where: { id: hostelId } });
+  if (!hostel || hostel.status === "SUSPENDED" || hostel.status === "ARCHIVED") go("/admin/hostels", { error: "This hostel cannot currently be inspected." });
+  const inspectedAt = new Date(s(fd, "inspectedAt"));
+  if (Number.isNaN(inspectedAt.getTime()) || inspectedAt.getTime() > Date.now() + 86400000) go(`/admin/hostels/${hostelId}`, { error: "Enter a valid inspection date." });
+  const scoreFields = {
+    securityScore: scoreForm(fd,"securityScore",10), sanitationScore: scoreForm(fd,"sanitationScore",10),
+    waterScore: scoreForm(fd,"waterScore",10), electricityScore: scoreForm(fd,"electricityScore",10),
+    roomConditionScore: scoreForm(fd,"roomConditionScore",10), internetScore: scoreForm(fd,"internetScore",10),
+    affordabilityScore: scoreForm(fd,"affordabilityScore",10), managementScore: scoreForm(fd,"managementScore",10),
+  };
+  if (Object.values(scoreFields).some(v=>v===null)) go(`/admin/hostels/${hostelId}`, { error: "All eight inspection scores must be between 1 and 10." });
+  const validUntil = new Date(inspectedAt);
+  validUntil.setMonth(validUntil.getMonth()+6);
+  const inspection = await db.hostelInspection.create({ data: {
+    hostelId, inspectorId: user.id, inspectedAt, validUntil,
+    ...scoreFields as Record<string,number>, notes: s(fd,"notes").slice(0,3000),
+    seriousSafetyConcern: fd.get("seriousSafetyConcern")==="on", status: "SUBMITTED",
+  }});
+  await audit(user.id,"HOSTEL_INSPECTION_SUBMITTED","HostelInspection",inspection.id,{hostelId});
+  go(`/admin/hostels/${hostelId}`,{ok:"Inspection submitted for independent review. It is not public until approved."});
+}
+
+export async function approveHostelInspectionAction(fd: FormData) {
+  const user = await (await import("@/lib/auth")).requirePermission("hostel.review");
+  const id=s(fd,"inspectionId");
+  const inspection=await db.hostelInspection.findUnique({where:{id}});
+  if(!inspection || inspection.status!=="SUBMITTED") go("/admin/hostels",{error:"Only submitted inspections can be reviewed."});
+  await db.hostelInspection.update({where:{id},data:{status:"APPROVED",approvedById:user.id,approvedAt:new Date(),reviewNote:s(fd,"reviewNote").slice(0,1500)}});
+  await audit(user.id,"HOSTEL_INSPECTION_APPROVED","HostelInspection",id,{hostelId:inspection.hostelId,seriousSafetyConcern:inspection.seriousSafetyConcern});
+  go(`/admin/hostels/${inspection.hostelId}`,{ok:"Inspection approved. Its score can now contribute to the public guide."});
+}
+
+export async function createHostelSurveyPeriodAction(fd: FormData) {
+  const user=await (await import("@/lib/auth")).requirePermission("hostel.manage");
+  const hostelId=s(fd,"hostelId");
+  const hostel=await db.hostel.findUnique({where:{id:hostelId}});
+  if(!hostel) go("/admin/hostels",{error:"Hostel not found."});
+  const opensAt=new Date(s(fd,"opensAt")), closesAt=new Date(s(fd,"closesAt"));
+  const minResponses=Number(s(fd,"minResponses")||5);
+  if(Number.isNaN(opensAt.getTime())||Number.isNaN(closesAt.getTime())||closesAt<=opensAt||!Number.isInteger(minResponses)||minResponses<3||minResponses>500) {
+    go(`/admin/hostels/${hostelId}`,{error:"Enter valid survey dates and a response threshold from 3 to 500."});
+  }
+  const period=await db.hostelSurveyPeriod.create({data:{hostelId,title:s(fd,"title").slice(0,120)||"Student hostel survey",opensAt,closesAt,minResponses,createdById:user.id,status:"OPEN"}});
+  await audit(user.id,"HOSTEL_SURVEY_PERIOD_CREATED","HostelSurveyPeriod",period.id,{hostelId,minResponses});
+  go(`/admin/hostels/${hostelId}`,{ok:"Student survey period created."});
 }
