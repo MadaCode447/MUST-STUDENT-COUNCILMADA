@@ -257,3 +257,14 @@ export async function updateHostelSettingsAction(fd: FormData) {
   await audit(user.id,"HOSTEL_SETTINGS_UPDATED","HostelSettings","default",values);
   go("/admin/hostels",{ok:"Hostel assessment settings saved."});
 }
+
+
+export async function moderateHostelSurveyResponseAction(fd: FormData) {
+  const user=await (await import("@/lib/auth")).requirePermission("hostel.survey.analytics");
+  const id=s(fd,"responseId");
+  const response=await db.hostelSurveyResponse.findUnique({where:{id},include:{period:true}});
+  if(!response) go("/admin/hostels",{error:"Survey response not found."});
+  await db.hostelSurveyResponse.update({where:{id},data:{moderated:true}});
+  await audit(user.id,"HOSTEL_SURVEY_RESPONSE_HIDDEN","HostelSurveyResponse",id,{periodId:response.periodId,hostelId:response.period.hostelId});
+  go(`/admin/hostels/${response.period.hostelId}`,{ok:"Survey response hidden from public aggregate scores."});
+}
