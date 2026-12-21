@@ -875,7 +875,7 @@ enum HostelInspectionStatus {
   REJECTED
 }
 
-enum HostelSurveyStatus {
+enum HostelScheduleStatus {\n  SCHEDULED\n  COMPLETED\n  CANCELLED\n}\n\nenum HostelSurveyStatus {
   DRAFT
   OPEN
   CLOSED
@@ -948,6 +948,23 @@ model HostelInspection {
 
   @@index([hostelId, status, inspectedAt])
   @@index([validUntil])
+}
+
+
+model HostelInspectionSchedule {
+  id           String               @id @default(cuid())
+  hostelId     String
+  hostel       Hostel               @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+  inspectorId  String
+  createdById  String
+  scheduledAt  DateTime
+  status       HostelScheduleStatus @default(SCHEDULED)
+  notes        String               @default("")
+  createdAt    DateTime             @default(now())
+  inspection   HostelInspection?
+
+  @@index([hostelId, status, scheduledAt])
+  @@index([inspectorId, status])
 }
 
 model HostelSurveyPeriod {
