@@ -19,7 +19,8 @@ export default async function AdminHostelDetail({params,searchParams}:{params:Pr
   const settings=await db.hostelSettings.findUnique({where:{id:"default"}});
   const mayInspect=can(user.role,"hostel.inspect",user.permissions);
   const mayReview=can(user.role,"hostel.review",user.permissions);
-  const mayManage=can(user.role,"hostel.manage",user.permissions);\n  const mayAnalytics=can(user.role,"hostel.survey.analytics",user.permissions);
+  const mayManage=can(user.role,"hostel.manage",user.permissions);
+  const mayAnalytics=can(user.role,"hostel.survey.analytics",user.permissions);
   return <div className="mx-auto max-w-5xl px-4 py-8">
     <Link href="/admin/hostels" className="text-sm font-medium text-must-700 hover:underline">← Back to hostel registrations</Link>
     <h1 className="mt-3 text-2xl font-bold">{h.name}</h1><p className="text-sm text-slate-600">{h.location} · {h.status.replaceAll("_"," ")}</p>
@@ -62,7 +63,9 @@ export default async function AdminHostelDetail({params,searchParams}:{params:Pr
       <button className="w-fit rounded-lg bg-must-600 px-5 py-2.5 font-semibold text-white">Create student survey</button>
     </form>}
     <section className="mt-6 card p-5"><h2 className="text-lg font-semibold">Student survey periods</h2>
-      {h.surveyPeriods.length===0?<Empty>No survey periods created.</Empty>:<div className="mt-3 grid gap-2">{h.surveyPeriods.map(p=><div key={p.id} className="flex flex-wrap justify-between gap-2 rounded-lg border p-3 text-sm"><div><strong>{p.title}</strong><p className="text-xs text-slate-500">{p.opensAt.toLocaleString()} – {p.closesAt.toLocaleString()}</p></div><span>{p.status} · {p._count.responses} responses (minimum {p.minResponses})</span></div>)}\n        {mayAnalytics && h.surveyPeriods.flatMap(p=>p.responses.map(r=><article key={r.id} className="rounded-lg border p-3 text-sm"><div className="flex justify-between gap-2"><strong>Anonymous student feedback</strong><span className="text-xs text-slate-500">{r.createdAt.toLocaleDateString()}</span></div><p className="mt-2">Ratings average: {((r.security+r.cleanliness+r.water+r.electricity+r.bathrooms+r.roomCondition+r.internet+r.affordability+r.management+r.recommend)/10).toFixed(1)} / 5</p>{r.feedback&&<p className="mt-2 whitespace-pre-wrap">{r.feedback}</p>}<form action={moderateHostelSurveyResponseAction} className="mt-2"><input type="hidden" name="responseId" value={r.id}/><button className="rounded-lg border px-3 py-1.5 text-xs font-semibold">Hide from public scores</button></form></article>))}\n      </div>}
+      {h.surveyPeriods.length===0?<Empty>No survey periods created.</Empty>:<div className="mt-3 grid gap-2">{h.surveyPeriods.map(p=><div key={p.id} className="flex flex-wrap justify-between gap-2 rounded-lg border p-3 text-sm"><div><strong>{p.title}</strong><p className="text-xs text-slate-500">{p.opensAt.toLocaleString()} – {p.closesAt.toLocaleString()}</p></div><span>{p.status} · {p._count.responses} responses (minimum {p.minResponses})</span></div>)}
+        {mayAnalytics && h.surveyPeriods.flatMap(p=>p.responses.map(r=><article key={r.id} className="rounded-lg border p-3 text-sm"><div className="flex justify-between gap-2"><strong>Anonymous student feedback</strong><span className="text-xs text-slate-500">{r.createdAt.toLocaleDateString()}</span></div><p className="mt-2">Ratings average: {((r.security+r.cleanliness+r.water+r.electricity+r.bathrooms+r.roomCondition+r.internet+r.affordability+r.management+r.recommend)/10).toFixed(1)} / 5</p>{r.feedback&&<p className="mt-2 whitespace-pre-wrap">{r.feedback}</p>}<form action={moderateHostelSurveyResponseAction} className="mt-2"><input type="hidden" name="responseId" value={r.id}/><button className="rounded-lg border px-3 py-1.5 text-xs font-semibold">Hide from public scores</button></form></article>))}
+      </div>}
     </section>
   </div>;
 }
