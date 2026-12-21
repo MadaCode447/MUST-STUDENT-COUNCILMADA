@@ -938,6 +938,7 @@ model HostelInspection {
   inspectorId           String
   inspectedAt           DateTime
   validUntil            DateTime?
+  renewalNotifiedAt     DateTime?
   status                HostelInspectionStatus @default(DRAFT)
   securityScore         Int
   sanitationScore       Int
