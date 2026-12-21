@@ -21,6 +21,8 @@ export default async function AdminHostels({ searchParams }: { searchParams: Pro
     db.hostel.count(),
     db.hostelInspection.count({ where: { status: "SUBMITTED" } }),
     db.hostelInspection.count({ where: { status: "APPROVED" } }),
+    db.hostelInspection.count({ where: { status: "APPROVED", validUntil: { gt: now, lte: in30d } } }),
+    db.hostelInspection.count({ where: { status: "APPROVED", validUntil: { lt: now } } }),
     db.hostelSurveyResponse.count(),
   ]);
   const mayRegister = can(user.role, "hostel.register", user.permissions);
