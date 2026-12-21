@@ -1,5 +1,5 @@
 import "server-only";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
 import { randomBytes } from "node:crypto";
 
 export const storageConfigured = () =>
@@ -48,3 +48,41 @@ export const fileFrom = (fd: FormData, name: string) => {
   const f = fd.get(name);
   return f instanceof File ? f : null;
 };
+
+
+/** Upload inspection evidence without exposing a public object URL. Returns only its private object key. */
+export async function uploadPrivateHostelEvidence(file: File): Promise<string> {
+  if (!process.env.S3_BUCKET || !process.env.S3_ACCESS_KEY_ID || !process.env.S3_SECRET_ACCESS_KEY) {
+    throw new Error("Private file storage is not configured.");
+  }
+  const allowed = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
+  if (!allowed.has(file.type)) throw new Error("Evidence must be a JPG, PNG, WebP or PDF file.");
+  if (file.size > 5 * 1024 * 1024) throw new Error("Each evidence file must be 5 MB or smaller.");
+  client ??= new S3Client({
+    region: process.env.S3_REGION || "auto",
+    endpoint: process.env.S3_ENDPOINT || undefined,
+    forcePathStyle: !!process.env.S3_ENDPOINT,
+    credentials: { accessKeyId: process.env.S3_ACCESS_KEY_ID!, secretAccessKey: process.env.S3_SECRET_ACCESS_KEY! },
+  });
+  const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "pdf";
+  const key = `private-hostel-evidence-${Date.now()}-${randomBytes(12).toString("hex")}.${extension}`;
+  await client.send(new PutObjectCommand({
+    Bucket: process.env.S3_BUCKET, Key: key, Body: Buffer.from(await file.arrayBuffer()),
+    ContentType: file.type, Metadata: { visibility: "private", purpose: "hostel-inspection-evidence" },
+  }));
+  return key;
+}
+
+/** Read a private inspection evidence object after the caller has verified authorization. */
+export async function readPrivateHostelEvidence(key: string) {
+  if (!process.env.S3_BUCKET || !process.env.S3_ACCESS_KEY_ID || !process.env.S3_SECRET_ACCESS_KEY) {
+    throw new Error("Private file storage is not configured.");
+  }
+  client ??= new S3Client({
+    region: process.env.S3_REGION || "auto",
+    endpoint: process.env.S3_ENDPOINT || undefined,
+    forcePathStyle: !!process.env.S3_ENDPOINT,
+    credentials: { accessKeyId: process.env.S3_ACCESS_KEY_ID!, secretAccessKey: process.env.S3_SECRET_ACCESS_KEY! },
+  });
+  return client.send(new GetObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }));
+}
