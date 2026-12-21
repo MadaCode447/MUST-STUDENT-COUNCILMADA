@@ -138,11 +138,8 @@ export async function submitHostelInspectionAction(fd: FormData) {
   };
   if (Object.values(scoreFields).some(v=>v===null)) go(`/admin/hostels/${hostelId}`, { error: "All eight inspection scores must be between 1 and 10." });
   const scheduleId=s(fd,"scheduleId");
-  let schedule=null;
-  if(scheduleId) {
-    schedule=await db.hostelInspectionSchedule.findFirst({where:{id:scheduleId,hostelId,inspectorId:user.id,status:"SCHEDULED"}});
-    if(!schedule) go(`/admin/hostels/${hostelId}`,{error:"The selected inspection schedule is invalid or is assigned to another officer."});
-  }
+  const schedule=scheduleId?await db.hostelInspectionSchedule.findFirst({where:{id:scheduleId,hostelId,inspectorId:user.id,status:"SCHEDULED"}}):null;
+  if(scheduleId&&!schedule) go(`/admin/hostels/${hostelId}`,{error:"The selected inspection schedule is invalid or is assigned to another officer."});
   const settings = await db.hostelSettings.findUnique({ where: { id: "default" } });
   const validUntil = new Date(inspectedAt);
   validUntil.setMonth(validUntil.getMonth() + (settings?.inspectionValidityMonths ?? 6));
