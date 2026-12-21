@@ -13,9 +13,13 @@ export default async function AdminHostels({ searchParams }: { searchParams: Pro
   const allowed = ["hostel.view","hostel.manage","hostel.register","hostel.review","hostel.publish"].some((p) => can(user.role, p as never, user.permissions));
   if (!allowed) redirect("/dashboard?error=You%20do%20not%20have%20permission%20for%20hostel%20management.");
   const sp = await searchParams;
-  const [hostels, settings] = await Promise.all([
+  const [hostels, settings, totalHostels, pendingInspections, approvedInspections, totalResponses] = await Promise.all([
     db.hostel.findMany({ orderBy: [{ status: "asc" }, { createdAt: "desc" }], take: 100 }),
     db.hostelSettings.findUnique({ where: { id: "default" } }),
+    db.hostel.count(),
+    db.hostelInspection.count({ where: { status: "SUBMITTED" } }),
+    db.hostelInspection.count({ where: { status: "APPROVED" } }),
+    db.hostelSurveyResponse.count(),
   ]);
   const mayRegister = can(user.role, "hostel.register", user.permissions);
   const mayPublish = can(user.role, "hostel.publish", user.permissions);
@@ -24,7 +28,7 @@ export default async function AdminHostels({ searchParams }: { searchParams: Pro
     <h1 className="mt-3 text-2xl font-bold">Hostel Assessment &amp; Accommodation Guide</h1>
     {can(user.role,"users.manage",user.permissions) && <p className="mt-2 text-sm"><Link href="/admin/hostels/permissions" className="font-semibold text-must-700 underline">Manage individual hostel permissions</Link></p>}
     <p className="mt-1 text-sm text-slate-600">Register and review accommodation providers used by MUST students. A registration is private until it is approved and published.</p>
-    <div className="mt-4"><Flash ok={sp.ok} error={sp.error}/></div>
+    <div className="mt-4"><Flash ok={sp.ok} error={sp.error}/></div>\n    <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4"><div className="card p-4"><p className="text-xs text-slate-500">Registered hostels</p><p className="text-2xl font-bold">{totalHostels}</p></div><div className="card p-4"><p className="text-xs text-slate-500">Inspections awaiting review</p><p className="text-2xl font-bold">{pendingInspections}</p></div><div className="card p-4"><p className="text-xs text-slate-500">Approved inspections</p><p className="text-2xl font-bold">{approvedInspections}</p></div><div className="card p-4"><p className="text-xs text-slate-500">Student survey responses</p><p className="text-2xl font-bold">{totalResponses}</p></div></div>
     <section className="mt-6 card p-5">
       <h2 className="text-lg font-semibold">Hostel registrations</h2>
       {hostels.length===0 ? <Empty>No hostels have been registered yet.</Empty> : <div className="mt-4 grid gap-3">
