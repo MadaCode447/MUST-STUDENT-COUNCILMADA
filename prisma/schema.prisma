@@ -932,6 +932,8 @@ model HostelInspection {
   id                    String                @id @default(cuid())
   hostelId              String
   hostel                Hostel                @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+  scheduleId            String?               @unique
+  schedule              HostelInspectionSchedule? @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
   inspectorId           String
   inspectedAt           DateTime
   validUntil            DateTime?
