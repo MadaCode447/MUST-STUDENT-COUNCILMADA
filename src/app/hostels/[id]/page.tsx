@@ -16,8 +16,11 @@ export default async function HostelDetail({ params, searchParams }: { params: P
       surveyPeriods: { include: { responses: { where: { moderated: false } } }, orderBy: { createdAt: "desc" } },
       complaints: user ? { where: { reporterId: user.id }, orderBy: { createdAt: "desc" }, take: 10 } : false,
     },
-  });
+  }), db.hostelSettings.findUnique({ where: { id: "default" } })]);
   if (!h) notFound();
+  const high = settings?.highlyRecommendedThreshold ?? 85;
+  const recommendedThreshold = settings?.recommendedThreshold ?? 70;
+  const conditional = settings?.conditionalThreshold ?? 50;
   const i = h.inspections[0];
   const openSurvey = h.surveyPeriods.find(p => p.status === "OPEN" && p.opensAt <= new Date() && p.closesAt >= new Date());
   const official = i ? (i.securityScore*20+i.sanitationScore*15+i.waterScore*15+i.electricityScore*10+i.roomConditionScore*15+i.internetScore*5+i.affordabilityScore*10+i.managementScore*10)/10 : null;
