@@ -210,7 +210,7 @@ export async function submitHostelComplaintAction(fd: FormData) {
     hostelId,reporterId:user.id,category,description,confidential:true,urgent,status:"RECEIVED",
   }});
   await audit(user.id,"HOSTEL_SAFETY_REPORT_SUBMITTED","HostelComplaint",complaint.id,{hostelId,category,urgent});
-  const admins=await db.user.findMany({where:{role:"SUPER_ADMIN",isActive:true},select:{id:true}});
+  const admins=await db.user.findMany({where:{isActive:true,OR:[{role:"SUPER_ADMIN"},{permissions:{has:"hostel.review"}}]},select:{id:true}});
   await notifyUsers(admins.map(a=>a.id),{
     title:urgent?"Urgent hostel safety report received":"Hostel report received",
     body:"A confidential student report requires review. Open the hostel administration dashboard.",
