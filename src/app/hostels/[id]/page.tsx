@@ -36,14 +36,17 @@ export default async function HostelDetail({ params, searchParams }: { params: P
       {h.photoUrls.length>0 && <div className="mb-6 grid gap-3 sm:grid-cols-2">{h.photoUrls.map((url,n)=><img key={url} src={url} alt={`${h.name} photo ${n+1}`} className="h-56 w-full rounded-xl object-cover" />)}</div>}
       <div className="grid gap-6 md:grid-cols-2">
         <section className="card p-5"><h2 className="text-lg font-semibold">Accommodation information</h2>
-          <p className="mt-3 text-sm">{h.description || "No description supplied."}</p>\n          <p className="mt-2 text-sm"><strong>Distance from campus:</strong> {h.distanceKm===null?"Not provided":`${h.distanceKm} km`}</p>
+          <p className="mt-3 text-sm">{h.description || "No description supplied."}</p>
+          <p className="mt-2 text-sm"><strong>Distance from campus:</strong> {h.distanceKm===null?"Not provided":`${h.distanceKm} km`}</p>
           <p className="mt-3 text-sm"><strong>Rent:</strong> {h.monthlyRentMin!==null ? `MWK ${Number(h.monthlyRentMin).toLocaleString()}` : "Not provided"}{h.monthlyRentMax!==null ? ` – MWK ${Number(h.monthlyRentMax).toLocaleString()}` : ""}</p>
           <p className="mt-2 text-sm"><strong>Payment:</strong> {h.paymentArrangement || "Not provided"}</p>
           <p className="mt-2 text-sm"><strong>Room types:</strong> {h.roomTypes.join(", ") || "Not provided"}</p>
           <p className="mt-2 text-sm"><strong>Facilities:</strong> {h.facilities.join(", ") || "Not provided"}</p>
           <p className="mt-2 text-sm"><strong>Water:</strong> {h.waterAvailable===null ? "Not assessed" : h.waterAvailable ? "Available" : "Not available"}</p>
           <p className="mt-2 text-sm"><strong>Electricity:</strong> {h.electricityAvailable===null ? "Not assessed" : h.electricityAvailable ? "Available" : "Not available"}</p>
-          <p className="mt-2 text-sm"><strong>Internet:</strong> {h.internetAvailable===null ? "Not assessed" : h.internetAvailable ? "Available" : "Not available"}</p>\n          <p className="mt-2 text-sm"><strong>Security information:</strong> {h.securityDetails || "Not provided"}</p>\n          <p className="mt-2 text-sm"><strong>Sanitation and hygiene:</strong> {h.sanitationDetails || "Not provided"}</p>
+          <p className="mt-2 text-sm"><strong>Internet:</strong> {h.internetAvailable===null ? "Not assessed" : h.internetAvailable ? "Available" : "Not available"}</p>
+          <p className="mt-2 text-sm"><strong>Security information:</strong> {h.securityDetails || "Not provided"}</p>
+          <p className="mt-2 text-sm"><strong>Sanitation and hygiene:</strong> {h.sanitationDetails || "Not provided"}</p>
           {h.contactApproved && <div className="mt-4 border-t pt-3 text-sm"><strong>Approved contact details</strong><p>{h.contactName}</p><p>{h.contactPhone}</p><p>{h.contactEmail}</p></div>}
         </section>
         <section className="card p-5"><h2 className="text-lg font-semibold">SRC assessment and student feedback</h2>
