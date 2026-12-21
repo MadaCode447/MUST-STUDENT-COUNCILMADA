@@ -13,7 +13,9 @@ export default async function AdminHostels({ searchParams }: { searchParams: Pro
   const allowed = ["hostel.view","hostel.manage","hostel.register","hostel.inspect","hostel.review","hostel.publish","hostel.survey.analytics","hostel.recommend","hostel.suspend"].some((p) => can(user.role, p as never, user.permissions));
   if (!allowed) redirect("/dashboard?error=You%20do%20not%20have%20permission%20for%20hostel%20management.");
   const sp = await searchParams;
-  const now = new Date();\n  const in30d = new Date(now.getTime() + 30 * 24 * 3600_000);\n  const [hostels, settings, totalHostels, pendingInspections, approvedInspections, expiringInspections, expiredInspections, totalResponses] = await Promise.all([
+  const now = new Date();
+  const in30d = new Date(now.getTime() + 30 * 24 * 3600_000);
+  const [hostels, settings, totalHostels, pendingInspections, approvedInspections, expiringInspections, expiredInspections, totalResponses] = await Promise.all([
     db.hostel.findMany({ orderBy: [{ status: "asc" }, { createdAt: "desc" }], take: 100 }),
     db.hostelSettings.findUnique({ where: { id: "default" } }),
     db.hostel.count(),
