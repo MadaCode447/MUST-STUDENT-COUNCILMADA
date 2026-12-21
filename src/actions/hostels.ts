@@ -202,3 +202,22 @@ export async function updateHostelComplaintAction(fd: FormData) {
   if(complaint.reporterId) await notifyUsers([complaint.reporterId],{title:"Update on your hostel report",body:"The Student Council has updated the status of your confidential hostel report.",link:`/hostels/${complaint.hostelId}`}).catch(()=>{});
   go(`/admin/hostels/${complaint.hostelId}`,{ok:"Confidential hostel report updated."});
 }
+
+
+const HOSTEL_PERMISSIONS = [
+  "hostel.view","hostel.manage","hostel.register","hostel.inspect","hostel.review",
+  "hostel.publish","hostel.survey.analytics","hostel.recommend","hostel.suspend",
+] as const;
+
+export async function setHostelPermissionsAction(fd: FormData) {
+  const actor=await (await import("@/lib/auth")).requirePermission("users.manage");
+  if(actor.role!=="SUPER_ADMIN") go("/admin",{error:"Only a Super Administrator can assign hostel permissions."});
+  const userId=s(fd,"userId");
+  const target=await db.user.findFirst({where:{id:userId,isActive:true,role:{not:"STUDENT"}}});
+  if(!target) go("/admin/hostels/permissions",{error:"Choose an active staff account."});
+  const selected=fd.getAll("permissions").map(String);
+  if(selected.some(p=>!(HOSTEL_PERMISSIONS as readonly string[]).includes(p))) go("/admin/hostels/permissions",{error:"One or more permission values are invalid."});
+  await db.user.update({where:{id:userId},data:{permissions:Array.from(new Set(selected))}});
+  await audit(actor.id,"HOSTEL_PERMISSIONS_UPDATED","User",userId,{permissions:Array.from(new Set(selected))});
+  go("/admin/hostels/permissions",{ok:`Hostel permissions updated for ${target.name}.`});
+}
