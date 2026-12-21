@@ -137,6 +137,12 @@ export async function submitHostelInspectionAction(fd: FormData) {
     affordabilityScore: scoreForm(fd,"affordabilityScore",10), managementScore: scoreForm(fd,"managementScore",10),
   };
   if (Object.values(scoreFields).some(v=>v===null)) go(`/admin/hostels/${hostelId}`, { error: "All eight inspection scores must be between 1 and 10." });
+  const scheduleId=s(fd,"scheduleId");
+  let schedule=null;
+  if(scheduleId) {
+    schedule=await db.hostelInspectionSchedule.findFirst({where:{id:scheduleId,hostelId,inspectorId:user.id,status:"SCHEDULED"}});
+    if(!schedule) go(`/admin/hostels/${hostelId}`,{error:"The selected inspection schedule is invalid or is assigned to another officer."});
+  }
   const settings = await db.hostelSettings.findUnique({ where: { id: "default" } });
   const validUntil = new Date(inspectedAt);
   validUntil.setMonth(validUntil.getMonth() + (settings?.inspectionValidityMonths ?? 6));
@@ -148,11 +154,15 @@ export async function submitHostelInspectionAction(fd: FormData) {
   } catch (error) {
     go(`/admin/hostels/${hostelId}`, { error: error instanceof Error ? error.message : "Private inspection evidence could not be uploaded." });
   }
-  const inspection = await db.hostelInspection.create({ data: {
-    hostelId, inspectorId: user.id, inspectedAt, validUntil,
-    ...scoreFields as Record<string,number>, notes: s(fd,"notes").slice(0,3000), evidenceUrls,
-    seriousSafetyConcern: fd.get("seriousSafetyConcern")==="on", status: "SUBMITTED",
-  }});
+  const inspection = await db.$transaction(async (tx) => {
+    const created = await tx.hostelInspection.create({ data: {
+      hostelId, inspectorId: user.id, inspectedAt, validUntil, scheduleId: schedule?.id ?? null,
+      ...scoreFields as Record<string,number>, notes: s(fd,"notes").slice(0,3000), evidenceUrls,
+      seriousSafetyConcern: fd.get("seriousSafetyConcern")==="on", status: "SUBMITTED",
+    }});
+    if(schedule) await tx.hostelInspectionSchedule.update({where:{id:schedule.id},data:{status:"COMPLETED"}});
+    return created;
+  });
   await audit(user.id,"HOSTEL_INSPECTION_SUBMITTED","HostelInspection",inspection.id,{hostelId});
   go(`/admin/hostels/${hostelId}`,{ok:"Inspection submitted for independent review. It is not public until approved."});
 }
@@ -340,4 +350,22 @@ export async function updateHostelDetailsAction(fd: FormData) {
   await db.hostel.update({where:{id},data});
   await audit(user.id,"HOSTEL_DETAILS_UPDATED","Hostel",id,{name,location,photosAdded:uploaded.length});
   go(`/admin/hostels/${id}`,{ok:"Hostel information updated."});
+}
+
+
+export async function scheduleHostelInspectionAction(fd: FormData) {
+  const user=await (await import("@/lib/auth")).requirePermission("hostel.manage");
+  const hostelId=s(fd,"hostelId"), inspectorId=s(fd,"inspectorId");
+  const hostel=await db.hostel.findUnique({where:{id:hostelId}});
+  if(!hostel||hostel.status==="SUSPENDED"||hostel.status==="ARCHIVED") go("/admin/hostels",{error:"This hostel cannot be scheduled for inspection."});
+  const inspector=await db.user.findFirst({where:{id:inspectorId,isActive:true,OR:[{role:"SUPER_ADMIN"},{permissions:{has:"hostel.inspect"}}]},select:{id:true}});
+  if(!inspector) go(`/admin/hostels/${hostelId}`,{error:"Choose an active staff member with hostel inspection permission."});
+  const raw=s(fd,"scheduledAt");
+  const scheduledAt=new Date(`${raw}:00+02:00`);
+  if(!raw||Number.isNaN(scheduledAt.getTime())||scheduledAt.getTime()<Date.now()-60000) go(`/admin/hostels/${hostelId}`,{error:"Choose a valid future inspection date and time."});
+  const notes=s(fd,"notes").slice(0,1000);
+  const schedule=await db.hostelInspectionSchedule.create({data:{hostelId,inspectorId,createdById:user.id,scheduledAt,notes,status:"SCHEDULED"}});
+  await audit(user.id,"HOSTEL_INSPECTION_SCHEDULED","HostelInspectionSchedule",schedule.id,{hostelId,inspectorId,scheduledAt});
+  await notifyUsers([inspectorId],{title:"SRC hostel inspection scheduled",body:`An inspection of ${hostel.name} has been scheduled for ${scheduledAt.toLocaleString()}.`,link:`/admin/hostels/${hostelId}`}).catch(()=>{});
+  go(`/admin/hostels/${hostelId}`,{ok:"Inspection scheduled and the assigned officer has been notified."});
 }
