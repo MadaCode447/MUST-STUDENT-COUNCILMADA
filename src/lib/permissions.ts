@@ -57,8 +57,8 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   SUPER_ADMIN: ALL,
 };
 
-export function can(role: Role, perm: Permission) {
-  return ROLE_PERMISSIONS[role].includes(perm);
+export function can(role: Role, perm: Permission, grants: string[] = []) {
+  return ROLE_PERMISSIONS[role].includes(perm) || grants.includes(perm);
 }
 
 export const isStaff = (role: Role) => role !== "STUDENT";
