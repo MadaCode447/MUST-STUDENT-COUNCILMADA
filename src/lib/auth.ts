@@ -53,7 +53,7 @@ export async function requireUser() {
 
 export async function requirePermission(perm: Permission) {
   const user = await requireUser();
-  if (!can(user.role, perm)) redirect("/dashboard?error=" + encodeURIComponent("You do not have permission for that."));
+  if (!can(user.role, perm, user.permissions)) redirect("/dashboard?error=" + encodeURIComponent("You do not have permission for that."));
   return user;
 }
 
