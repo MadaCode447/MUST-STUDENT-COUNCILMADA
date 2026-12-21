@@ -38,5 +38,25 @@ export async function GET(req: Request) {
     await db.election.update({ where: { id: e.id }, data: { closingReminderSentAt: now } });
     sent++;
   }
+
+  // Hostel inspection renewal reminders: notify authorised staff once, 30 days before expiry.
+  const in30d = new Date(now.getTime() + 30 * 24 * 3600_000);
+  const expiringInspections = await db.hostelInspection.findMany({
+    where: { status: "APPROVED", renewalNotifiedAt: null, validUntil: { gt: now, lte: in30d } },
+    include: { hostel: { select: { id: true, name: true } } },
+  });
+  const hostelStaff = await db.user.findMany({
+    where: { isActive: true, OR: [{ role: "SUPER_ADMIN" }, { permissions: { has: "hostel.review" } }, { permissions: { has: "hostel.inspect" } }] },
+    select: { id: true },
+  });
+  for (const inspection of expiringInspections) {
+    await notifyUsers(hostelStaff.map((person) => person.id), {
+      title: `Hostel inspection renewal due: ${inspection.hostel.name}`,
+      body: `The current SRC inspection expires on ${fmtDateTime(inspection.validUntil!)}. Schedule a renewal inspection before it expires.`,
+      link: `/admin/hostels/${inspection.hostelId}`,
+    }).catch(() => {});
+    await db.hostelInspection.update({ where: { id: inspection.id }, data: { renewalNotifiedAt: now } });
+    sent++;
+  }
   return NextResponse.json({ ok: true, batches: sent });
 }
