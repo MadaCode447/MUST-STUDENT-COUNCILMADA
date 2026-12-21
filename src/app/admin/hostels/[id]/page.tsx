@@ -9,15 +9,15 @@ import { approveHostelInspectionAction, createHostelSurveyPeriodAction, submitHo
 export default async function AdminHostelDetail({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{ok?:string;error?:string}>}) {
   const user=await requireUser();
   const {id}=await params, sp=await searchParams;
-  if(!["hostel.manage","hostel.inspect","hostel.review","hostel.survey.analytics"].some(p=>can(user.role,p as never))) redirect("/admin/hostels");
+  if(!["hostel.manage","hostel.inspect","hostel.review","hostel.survey.analytics"].some(p=>can(user.role,p as never,user.permissions))) redirect("/admin/hostels");
   const h=await db.hostel.findUnique({where:{id},include:{
     inspections:{orderBy:{createdAt:"desc"},take:20},
     surveyPeriods:{orderBy:{createdAt:"desc"},take:20,_count:{select:{responses:true}}},\n    complaints:{orderBy:{createdAt:"desc"},take:50},
   }});
   if(!h) notFound();
-  const mayInspect=can(user.role,"hostel.inspect")||can(user.role,"hostel.manage");
-  const mayReview=can(user.role,"hostel.review")||can(user.role,"hostel.manage");
-  const mayManage=can(user.role,"hostel.manage");
+  const mayInspect=can(user.role,"hostel.inspect",user.permissions)||can(user.role,"hostel.manage",user.permissions);
+  const mayReview=can(user.role,"hostel.review",user.permissions)||can(user.role,"hostel.manage",user.permissions);
+  const mayManage=can(user.role,"hostel.manage",user.permissions);
   return <div className="mx-auto max-w-5xl px-4 py-8">
     <Link href="/admin/hostels" className="text-sm font-medium text-must-700 hover:underline">← Back to hostel registrations</Link>
     <h1 className="mt-3 text-2xl font-bold">{h.name}</h1><p className="text-sm text-slate-600">{h.location} · {h.status.replaceAll("_"," ")}</p>
