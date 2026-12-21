@@ -53,7 +53,7 @@ export default async function HostelDetail({ params, searchParams }: { params: P
           {i?.seriousSafetyConcern && <p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">A serious safety concern has been flagged. A positive recommendation is withheld pending review.</p>}
         </section>
       </div>
-      {user && openSurvey && <form action={submitHostelSurveyAction} className="card mt-8 grid gap-4 p-5">
+      {user?.role === "STUDENT" && openSurvey && <form action={submitHostelSurveyAction} className="card mt-8 grid gap-4 p-5">
         <h2 className="text-lg font-semibold">Student hostel survey</h2>
         <p className="text-sm text-slate-600">Rate your experience from 1 (very poor) to 5 (excellent). Your identity is kept private; only aggregated results are displayed.</p>
         <input type="hidden" name="periodId" value={openSurvey.id}/>
@@ -74,7 +74,7 @@ export default async function HostelDetail({ params, searchParams }: { params: P
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="urgent"/> This concern needs urgent attention</label>
         <button className="w-fit rounded-lg bg-must-600 px-5 py-2.5 font-semibold text-white">Send confidential report</button>
       </form>}
-      <p className="mt-6 rounded-lg bg-slate-50 p-4 text-sm text-slate-600">The SRC assessment and recommendation are advisory. They do not constitute MUST accreditation or a guarantee of safety or service quality. Students should inspect the property, confirm current terms directly, and use their own judgement before making payments.</p>
+      {user?.role === "STUDENT" && h.complaints.length > 0 && <section className="mt-8 card p-5"><h2 className="text-lg font-semibold">My confidential reports about this hostel</h2><div className="mt-3 grid gap-3">{h.complaints.map(q=><article key={q.id} className="rounded-lg border p-3"><div className="flex justify-between gap-2"><strong className="text-sm">{q.category.replaceAll("_"," ")}</strong><span className="text-xs text-slate-500">{q.status}</span></div><p className="mt-2 text-sm">{q.description}</p><p className="mt-1 text-xs text-slate-500">Submitted {q.createdAt.toLocaleDateString()}{q.urgent?" · Marked urgent":""}</p></article>)}</div></section>}\n      <p className="mt-6 rounded-lg bg-slate-50 p-4 text-sm text-slate-600">The SRC assessment and recommendation are advisory. They do not constitute MUST accreditation or a guarantee of safety or service quality. Students should inspect the property, confirm current terms directly, and use their own judgement before making payments.</p>
     </Container>
   </>;
 }
