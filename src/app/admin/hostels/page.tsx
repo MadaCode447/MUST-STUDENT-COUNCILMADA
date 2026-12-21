@@ -17,8 +17,8 @@ export default async function AdminHostels({ searchParams }: { searchParams: Pro
     db.hostel.findMany({ orderBy: [{ status: "asc" }, { createdAt: "desc" }], take: 100 }),
     db.hostelSettings.findUnique({ where: { id: "default" } }),
   ]);
-  const mayRegister = can(user.role, "hostel.register", user.permissions) || can(user.role, "hostel.manage", user.permissions);
-  const mayPublish = can(user.role, "hostel.publish", user.permissions) || can(user.role, "hostel.manage", user.permissions);
+  const mayRegister = can(user.role, "hostel.register", user.permissions);
+  const mayPublish = can(user.role, "hostel.publish", user.permissions);
   return <div className="mx-auto max-w-6xl px-4 py-8">
     <Link href="/admin" className="text-sm font-medium text-must-700 hover:underline">← Admin dashboard</Link>
     <h1 className="mt-3 text-2xl font-bold">Hostel Assessment &amp; Accommodation Guide</h1>
@@ -30,7 +30,7 @@ export default async function AdminHostels({ searchParams }: { searchParams: Pro
       {hostels.length===0 ? <Empty>No hostels have been registered yet.</Empty> : <div className="mt-4 grid gap-3">
         {hostels.map(h=><article key={h.id} className="rounded-xl border border-slate-200 p-4">
           <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold"><Link href={`/admin/hostels/${h.id}`} className="text-must-700 hover:underline">{h.name}</Link></h3><p className="text-sm text-slate-600">{h.location}</p><p className="mt-1 text-xs text-slate-500">Status: {h.status.replaceAll("_"," ")}</p></div>
-            {h.status!=="ACTIVE" && mayPublish && <form action={publishHostelAction} className="grid gap-2"><input type="hidden" name="id" value={h.id}/><label className="flex items-center gap-2 text-xs"><input type="checkbox" name="approveContact"/> Publish contact details</label><button className="rounded-lg bg-must-600 px-3 py-2 text-sm font-semibold text-white">Approve &amp; publish</button></form>}
+            {h.status!=="ACTIVE" && h.status!=="SUSPENDED" && h.status!=="ARCHIVED" && mayPublish && <form action={publishHostelAction} className="grid gap-2"><input type="hidden" name="id" value={h.id}/><label className="flex items-center gap-2 text-xs"><input type="checkbox" name="approveContact"/> Publish contact details</label><button className="rounded-lg bg-must-600 px-3 py-2 text-sm font-semibold text-white">Approve &amp; publish</button></form>}
             {h.status==="ACTIVE" && can(user.role,"hostel.suspend",user.permissions) && <form action={suspendHostelAction} className="flex gap-2"><input type="hidden" name="id" value={h.id}/><input name="reason" placeholder="Reason for suspension" className="input max-w-48"/><button className="rounded-lg border border-red-300 px-3 py-2 text-xs font-semibold text-red-700">Suspend</button></form>}
           </div>
           <p className="mt-2 text-sm">{h.description}</p>
