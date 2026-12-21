@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { Flash, Empty } from "@/components/ui";
-import { approveHostelInspectionAction, createHostelSurveyPeriodAction, submitHostelInspectionAction, updateHostelComplaintAction, moderateHostelSurveyResponseAction, rejectHostelInspectionAction, updateHostelDetailsAction } from "@/actions/hostels";
+import { approveHostelInspectionAction, createHostelSurveyPeriodAction, submitHostelInspectionAction, updateHostelComplaintAction, moderateHostelSurveyResponseAction, rejectHostelInspectionAction, updateHostelDetailsAction, scheduleHostelInspectionAction } from "@/actions/hostels";
 
 export default async function AdminHostelDetail({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{ok?:string;error?:string}>}) {
   const user=await requireUser();
@@ -12,11 +12,13 @@ export default async function AdminHostelDetail({params,searchParams}:{params:Pr
   if(!["hostel.view","hostel.manage","hostel.register","hostel.inspect","hostel.review","hostel.publish","hostel.survey.analytics","hostel.suspend"].some(p=>can(user.role,p as never,user.permissions))) redirect("/admin/hostels");
   const h=await db.hostel.findUnique({where:{id},include:{
     inspections:{orderBy:{createdAt:"desc"},take:20},
+    inspectionSchedules:{orderBy:{scheduledAt:"desc"},take:30},
     surveyPeriods:{orderBy:{createdAt:"desc"},take:20,_count:{select:{responses:true}},responses:{where:{moderated:false},orderBy:{createdAt:"desc"},take:100}},
     complaints:{orderBy:{createdAt:"desc"},take:50},
   }});
   if(!h) notFound();
   const settings=await db.hostelSettings.findUnique({where:{id:"default"}});
+  const inspectors=mayManage?await db.user.findMany({where:{isActive:true,OR:[{role:"SUPER_ADMIN"},{permissions:{has:"hostel.inspect"}}]},select:{id:true,name:true},orderBy:{name:"asc"}}):[];
   const mayInspect=can(user.role,"hostel.inspect",user.permissions);
   const mayReview=can(user.role,"hostel.review",user.permissions);
   const mayManage=can(user.role,"hostel.manage",user.permissions);
@@ -54,8 +56,22 @@ export default async function AdminHostelDetail({params,searchParams}:{params:Pr
       <p className="text-xs text-slate-500">Existing photos are kept. Contact details remain private unless a Super Admin approves publication.</p>
       <button className="w-fit rounded-lg bg-must-600 px-5 py-2.5 font-semibold text-white">Save hostel information</button>
     </form>}
+    {mayManage&&<form action={scheduleHostelInspectionAction} className="mt-6 card grid gap-3 p-5">
+      <h2 className="text-lg font-semibold">Schedule a physical inspection</h2>
+      <input type="hidden" name="hostelId" value={h.id}/>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="text-sm font-medium">Assign inspector<select required name="inspectorId" defaultValue="" className="input mt-1 w-full"><option value="" disabled>Choose an authorised inspector</option>{inspectors.map(person=><option key={person.id} value={person.id}>{person.name}</option>)}</select></label>
+        <label className="text-sm font-medium">Scheduled date and time<input required type="datetime-local" name="scheduledAt" className="input mt-1 w-full"/></label>
+      </div>
+      <label className="text-sm font-medium">Instructions / notes<textarea name="notes" maxLength={1000} rows={2} className="input mt-1 w-full"/></label>
+      <button className="w-fit rounded-lg bg-must-600 px-5 py-2.5 font-semibold text-white">Schedule inspection</button>
+    </form>}
+    <section className="mt-6 card p-5"><h2 className="text-lg font-semibold">Inspection schedule</h2>
+      {h.inspectionSchedules.length===0?<Empty>No inspections have been scheduled.</Empty>:<div className="mt-3 grid gap-2">{h.inspectionSchedules.map(item=><article key={item.id} className="rounded-lg border p-3 text-sm"><div className="flex flex-wrap justify-between gap-2"><strong>{item.scheduledAt.toLocaleString()}</strong><span>{item.status}</span></div><p className="mt-1 text-xs text-slate-500">Assigned inspector: {inspectors.find(person=>person.id===item.inspectorId)?.name??(item.inspectorId===user.id?"You":"Authorised staff member")}</p>{item.notes&&<p className="mt-1">{item.notes}</p>}</article>)}</div>}
+    </section>
     {mayInspect && <form action={submitHostelInspectionAction} className="mt-6 card grid gap-4 p-5">
       <h2 className="text-lg font-semibold">Submit an SRC physical inspection</h2><input type="hidden" name="hostelId" value={h.id}/>
+      <label className="text-sm font-medium">Scheduled inspection (optional)<select name="scheduleId" defaultValue="" className="input mt-1 w-full"><option value="">Unscheduled / walk-in inspection</option>{h.inspectionSchedules.filter(item=>item.status==="SCHEDULED"&&item.inspectorId===user.id).map(item=><option key={item.id} value={item.id}>{item.scheduledAt.toLocaleString()}</option>)}</select></label>
       <label className="text-sm font-medium">Inspection date<input required type="date" name="inspectedAt" defaultValue={new Date().toISOString().slice(0,10)} className="input mt-1 w-full"/></label>
       <p className="text-sm text-slate-600">Rate each category from 1 (very poor) to 10 (excellent). Weights: security 20%, sanitation 15%, water 15%, electricity 10%, room condition 15%, internet 5%, affordability 10%, management 10%.</p>
       <div className="grid gap-3 sm:grid-cols-2">
