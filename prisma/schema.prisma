@@ -921,6 +921,7 @@ model Hostel {
   createdAt             DateTime     @default(now())
   updatedAt             DateTime     @updatedAt
   inspections           HostelInspection[]
+  inspectionSchedules   HostelInspectionSchedule[]
   surveyPeriods         HostelSurveyPeriod[]
   complaints            HostelComplaint[]
 
