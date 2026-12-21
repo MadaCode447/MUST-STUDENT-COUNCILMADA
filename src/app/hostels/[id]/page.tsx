@@ -65,7 +65,7 @@ export default async function HostelDetail({ params, searchParams }: { params: P
         <button className="w-fit rounded-lg bg-must-600 px-5 py-2.5 font-semibold text-white">Submit student feedback</button>
       </form>}
       {!user && openSurvey && <p className="mt-6 text-sm"><Link href="/login" className="font-semibold text-must-700 underline">Log in</Link> to take part in the student hostel survey.</p>}
-      {user && <form action={submitHostelComplaintAction} className="card mt-8 grid gap-3 p-5">
+      {user?.role === "STUDENT" && <form action={submitHostelComplaintAction} className="card mt-8 grid gap-3 p-5">
         <h2 className="text-lg font-semibold">Report a safety or accommodation concern</h2>
         <p className="text-sm text-slate-600">Send a confidential report to the authorised SRC team. Your report is not shown publicly.</p>
         <input type="hidden" name="hostelId" value={h.id}/>
