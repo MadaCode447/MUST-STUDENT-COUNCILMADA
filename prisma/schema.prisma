@@ -854,3 +854,156 @@ model AcademicSettings {
   enabled   Boolean  @default(true)
   updatedAt DateTime @updatedAt
 }
+
+
+// ───────────── MUST SRC Hostel Assessment & Accommodation Guide ─────────────
+enum HostelStatus {
+  PENDING_VERIFICATION
+  REGISTERED
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  ARCHIVED
+}
+
+enum HostelInspectionStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+enum HostelSurveyStatus {
+  DRAFT
+  OPEN
+  CLOSED
+}
+
+enum HostelComplaintStatus {
+  RECEIVED
+  UNDER_REVIEW
+  ACTION_REQUIRED
+  RESOLVED
+  CLOSED
+}
+
+model Hostel {
+  id                    String       @id @default(cuid())
+  name                  String
+  description           String       @default("")
+  location              String
+  distanceKm            Float?
+  contactName           String?
+  contactPhone          String?
+  contactEmail          String?
+  contactApproved       Boolean      @default(false)
+  monthlyRentMin        Decimal?     @db.Decimal(12, 2)
+  monthlyRentMax        Decimal?     @db.Decimal(12, 2)
+  paymentArrangement    String       @default("")
+  roomTypes             String[]     @default([])
+  facilities            String[]     @default([])
+  waterAvailable        Boolean?
+  electricityAvailable  Boolean?
+  internetAvailable     Boolean?
+  securityDetails       String       @default("")
+  sanitationDetails    String       @default("")
+  photoUrls             String[]     @default([])
+  status                HostelStatus @default(PENDING_VERIFICATION)
+  submittedById         String?
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+  inspections           HostelInspection[]
+  surveyPeriods         HostelSurveyPeriod[]
+  complaints            HostelComplaint[]
+
+  @@index([status, location])
+  @@index([createdAt])
+}
+
+model HostelInspection {
+  id                    String                @id @default(cuid())
+  hostelId              String
+  hostel                Hostel                @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+  inspectorId           String
+  inspectedAt           DateTime
+  validUntil            DateTime?
+  status                HostelInspectionStatus @default(DRAFT)
+  securityScore         Int
+  sanitationScore       Int
+  waterScore            Int
+  electricityScore      Int
+  roomConditionScore    Int
+  internetScore         Int
+  affordabilityScore    Int
+  managementScore       Int
+  notes                 String                @default("")
+  evidenceUrls          String[]              @default([])
+  seriousSafetyConcern  Boolean               @default(false)
+  reviewNote            String?
+  approvedById          String?
+  approvedAt            DateTime?
+  createdAt             DateTime              @default(now())
+
+  @@index([hostelId, status, inspectedAt])
+  @@index([validUntil])
+}
+
+model HostelSurveyPeriod {
+  id          String            @id @default(cuid())
+  hostelId    String
+  hostel      Hostel            @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+  title       String
+  opensAt     DateTime
+  closesAt    DateTime
+  status      HostelSurveyStatus @default(DRAFT)
+  minResponses Int              @default(5)
+  createdById String
+  createdAt   DateTime          @default(now())
+  responses   HostelSurveyResponse[]
+
+  @@index([hostelId, status, opensAt, closesAt])
+}
+
+model HostelSurveyResponse {
+  id             String            @id @default(cuid())
+  periodId       String
+  period         HostelSurveyPeriod @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  studentId      String
+  security       Int
+  cleanliness    Int
+  water          Int
+  electricity    Int
+  bathrooms      Int
+  roomCondition  Int
+  internet       Int
+  affordability  Int
+  management     Int
+  recommend      Int
+  feedback       String            @default("")
+  moderated      Boolean           @default(false)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@unique([periodId, studentId])
+  @@index([periodId, createdAt])
+}
+
+model HostelComplaint {
+  id             String               @id @default(cuid())
+  hostelId       String
+  hostel         Hostel               @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+  reporterId     String?
+  category       String
+  description    String
+  confidential   Boolean              @default(true)
+  urgent         Boolean              @default(false)
+  status         HostelComplaintStatus @default(RECEIVED)
+  assignedToId   String?
+  resolutionNote String?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  @@index([hostelId, status, createdAt])
+  @@index([reporterId])
+  @@index([urgent, status])
+}
