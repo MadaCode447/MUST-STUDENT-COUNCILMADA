@@ -58,9 +58,17 @@ export async function registerHostelAction(fd: FormData) {
   if (d.monthlyRentMin !== null && d.monthlyRentMax !== null && d.monthlyRentMax < d.monthlyRentMin) {
     go("/admin/hostels", { error: "Maximum rent cannot be lower than minimum rent." });
   }
+  const photoFiles = fd.getAll("photos").filter((value): value is File => value instanceof File && value.size > 0);
+  if (photoFiles.length > 6) go("/admin/hostels", { error: "Upload no more than six hostel photos." });
+  let photoUrls: string[] = [];
+  try {
+    photoUrls = (await Promise.all(photoFiles.map((file) => uploadFile(file, "image")))).filter((url): url is string => !!url);
+  } catch (error) {
+    go("/admin/hostels", { error: error instanceof Error ? error.message : "Hostel photos could not be uploaded." });
+  }
   const hostel = await db.hostel.create({
     data: {
-      ...d,
+      ...d, photoUrls,
       contactName: nullable(d.contactName), contactPhone: nullable(d.contactPhone),
       contactEmail: nullable(d.contactEmail), submittedById: user.id,
       status: "PENDING_VERIFICATION", contactApproved: false,
@@ -129,11 +137,20 @@ export async function submitHostelInspectionAction(fd: FormData) {
     affordabilityScore: scoreForm(fd,"affordabilityScore",10), managementScore: scoreForm(fd,"managementScore",10),
   };
   if (Object.values(scoreFields).some(v=>v===null)) go(`/admin/hostels/${hostelId}`, { error: "All eight inspection scores must be between 1 and 10." });
+  const settings = await db.hostelSettings.findUnique({ where: { id: "default" } });
   const validUntil = new Date(inspectedAt);
-  validUntil.setMonth(validUntil.getMonth()+6);
+  validUntil.setMonth(validUntil.getMonth() + (settings?.inspectionValidityMonths ?? 6));
+  const evidenceFiles = fd.getAll("evidence").filter((value): value is File => value instanceof File && value.size > 0);
+  if (evidenceFiles.length > 10) go(`/admin/hostels/${hostelId}`, { error: "Upload no more than ten inspection evidence files." });
+  let evidenceUrls: string[] = [];
+  try {
+    evidenceUrls = await Promise.all(evidenceFiles.map(uploadPrivateHostelEvidence));
+  } catch (error) {
+    go(`/admin/hostels/${hostelId}`, { error: error instanceof Error ? error.message : "Private inspection evidence could not be uploaded." });
+  }
   const inspection = await db.hostelInspection.create({ data: {
     hostelId, inspectorId: user.id, inspectedAt, validUntil,
-    ...scoreFields as Record<string,number>, notes: s(fd,"notes").slice(0,3000),
+    ...scoreFields as Record<string,number>, notes: s(fd,"notes").slice(0,3000), evidenceUrls,
     seriousSafetyConcern: fd.get("seriousSafetyConcern")==="on", status: "SUBMITTED",
   }});
   await audit(user.id,"HOSTEL_INSPECTION_SUBMITTED","HostelInspection",inspection.id,{hostelId});
@@ -145,6 +162,7 @@ export async function approveHostelInspectionAction(fd: FormData) {
   const id=s(fd,"inspectionId");
   const inspection=await db.hostelInspection.findUnique({where:{id}});
   if(!inspection || inspection.status!=="SUBMITTED") go("/admin/hostels",{error:"Only submitted inspections can be reviewed."});
+  if(inspection.inspectorId===user.id) go(`/admin/hostels/${inspection.hostelId}`,{error:"The inspector cannot approve their own inspection. Ask another authorised reviewer."});
   await db.hostelInspection.update({where:{id},data:{status:"APPROVED",approvedById:user.id,approvedAt:new Date(),reviewNote:s(fd,"reviewNote").slice(0,1500)}});
   await audit(user.id,"HOSTEL_INSPECTION_APPROVED","HostelInspection",id,{hostelId:inspection.hostelId,seriousSafetyConcern:inspection.seriousSafetyConcern});
   go(`/admin/hostels/${inspection.hostelId}`,{ok:"Inspection approved. Its score can now contribute to the public guide."});
