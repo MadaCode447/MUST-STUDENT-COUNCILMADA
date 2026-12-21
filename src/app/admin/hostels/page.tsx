@@ -43,7 +43,7 @@ export default async function AdminHostels({ searchParams }: { searchParams: Pro
         </article>)}
       </div>}
     </section>
-    {can(user.role,"hostel.manage",user.permissions) && <form action={updateHostelSettingsAction} className="mt-8 card grid gap-3 p-5">
+    {can(user.role,"hostel.recommend",user.permissions) && <form action={updateHostelSettingsAction} className="mt-8 card grid gap-3 p-5">
       <h2 className="text-lg font-semibold">Assessment settings</h2>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <label className="text-sm font-medium">Inspection validity (months)<input type="number" min="1" max="24" name="inspectionValidityMonths" defaultValue={settings?.inspectionValidityMonths??6} className="input mt-1 w-full"/></label>
