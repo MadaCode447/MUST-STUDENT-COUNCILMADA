@@ -36,6 +36,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <Link href="/dashboard/profile" className="mt-2 inline-block text-must-600 underline">Edit profile & settings</Link>
       </div>
 
+      <section className="mt-6 card border-l-4 border-must-600 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div><h2 className="text-lg font-bold">Hostel Assessment &amp; Guide</h2><p className="mt-1 text-sm text-slate-600">Find and compare accommodation around MUST, view assessment information and submit feedback.</p></div>
+          <Link href="/hostels" className="btn">Browse hostels</Link>
+        </div>
+      </section>
+
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <section>
           <div className="flex items-center justify-between"><h2 className="text-xl font-bold">Notifications {unread > 0 && <span className="badge">{unread} new</span>}</h2>
