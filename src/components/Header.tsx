@@ -14,7 +14,7 @@ type Group = { label: string; items: Item[] };
 // TODO(admin): add an About page once the Council writes its mission statement.
 const GROUPS: Group[] = [
   { label: "About Us", items: [["/transparency", "Council information"], ["/leadership", "Our leadership"]] },
-  { label: "Student Services", items: [["/feedback", "Feedback & welfare"], ["/societies", "Societies"], ["/welfare", "Accommodation & welfare"], ["/academic-affairs", "Academic Affairs"], ["/documents", "Documents"], ["/register", "Register to vote"]] },
+  { label: "Student Services", items: [["/feedback", "Feedback & welfare"], ["/societies", "Societies"], ["/welfare", "Accommodation & welfare"], ["/hostels", "Hostel Assessment & Guide"], ["/academic-affairs", "Academic Affairs"], ["/documents", "Documents"], ["/register", "Register to vote"]] },
 ];
 
 export async function Header() {

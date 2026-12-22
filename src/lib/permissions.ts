@@ -24,7 +24,16 @@ export type Permission =
   | "academic.review"
   | "academic.respond"
   | "academic.assign"
-  | "academic.analytics";
+  | "academic.analytics"
+  | "hostel.view"
+  | "hostel.manage"
+  | "hostel.register"
+  | "hostel.inspect"
+  | "hostel.review"
+  | "hostel.publish"
+  | "hostel.survey.analytics"
+  | "hostel.recommend"
+  | "hostel.suspend";
 
 const ALL: Permission[] = [
   "users.manage", "registry.manage", "positions.manage", "events.manage", "announcements.manage",
@@ -32,6 +41,8 @@ const ALL: Permission[] = [
   "feedback.review", "feedback.confidential", "analytics.view", "audit.view",
   "societies.manage", "societies.approve", "lostfound.manage", "welfare.manage", "welfare.confidential",
   "academic.manage", "academic.review", "academic.respond", "academic.assign", "academic.analytics",
+  "hostel.view", "hostel.manage", "hostel.register", "hostel.inspect", "hostel.review",
+  "hostel.publish", "hostel.survey.analytics", "hostel.recommend", "hostel.suspend",
 ];
 
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
@@ -46,8 +57,8 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   SUPER_ADMIN: ALL,
 };
 
-export function can(role: Role, perm: Permission) {
-  return ROLE_PERMISSIONS[role].includes(perm);
+export function can(role: Role, perm: Permission, grants: string[] = []) {
+  return ROLE_PERMISSIONS[role].includes(perm) || grants.includes(perm);
 }
 
 export const isStaff = (role: Role) => role !== "STUDENT";
