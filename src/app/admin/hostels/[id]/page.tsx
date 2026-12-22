@@ -13,7 +13,7 @@ export default async function AdminHostelDetail({params,searchParams}:{params:Pr
   const h=await db.hostel.findUnique({where:{id},include:{
     inspections:{orderBy:{createdAt:"desc"},take:20},
     inspectionSchedules:{orderBy:{scheduledAt:"desc"},take:30},
-    surveyPeriods:{orderBy:{createdAt:"desc"},take:20,_count:{select:{responses:true}},responses:{where:{moderated:false},orderBy:{createdAt:"desc"},take:500}},
+    surveyPeriods:{orderBy:{createdAt:"desc"},take:20,include:{_count:{select:{responses:true}},responses:{where:{moderated:false},orderBy:{createdAt:"desc"},take:500}}},
     complaints:{orderBy:{createdAt:"desc"},take:50},
   }});
   if(!h) notFound();
