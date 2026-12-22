@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { Flash, Empty } from "@/components/ui";
 import { registerHostelAction, publishHostelAction, suspendHostelAction, updateHostelSettingsAction } from "@/actions/hostels";
+import { deleteHostelAction } from "@/actions/hostel-delete";
 
 export const metadata = { title: "Hostel Assessment | Admin" };
 
@@ -27,6 +28,7 @@ export default async function AdminHostels({ searchParams }: { searchParams: Pro
   ]);
   const mayRegister = can(user.role, "hostel.register", user.permissions);
   const mayPublish = can(user.role, "hostel.publish", user.permissions);
+  const mayDelete = can(user.role, "hostel.manage", user.permissions);
   return <div className="mx-auto max-w-6xl px-4 py-8">
     <Link href="/admin" className="text-sm font-medium text-must-700 hover:underline">← Admin dashboard</Link>
     <h1 className="mt-3 text-2xl font-bold">Hostel Assessment &amp; Accommodation Guide</h1>
@@ -42,6 +44,7 @@ export default async function AdminHostels({ searchParams }: { searchParams: Pro
             {h.status!=="ACTIVE" && h.status!=="SUSPENDED" && h.status!=="ARCHIVED" && mayPublish && <form action={publishHostelAction} className="grid gap-2"><input type="hidden" name="id" value={h.id}/><label className="flex items-center gap-2 text-xs"><input type="checkbox" name="approveContact"/> Publish contact details</label><button className="rounded-lg bg-must-600 px-3 py-2 text-sm font-semibold text-white">Approve &amp; publish</button></form>}
             {h.status==="ACTIVE" && can(user.role,"hostel.suspend",user.permissions) && <form action={suspendHostelAction} className="flex gap-2"><input type="hidden" name="id" value={h.id}/><input name="reason" placeholder="Reason for suspension" className="input max-w-48"/><button className="rounded-lg border border-red-300 px-3 py-2 text-xs font-semibold text-red-700">Suspend</button></form>}
           </div>
+          {mayDelete && <form action={deleteHostelAction} className="mt-3 flex flex-wrap items-end gap-2 border-t border-slate-100 pt-3"><input type="hidden" name="hostelId" value={h.id}/><label className="text-xs text-slate-600">Type DELETE to confirm permanent removal<input required pattern="DELETE" title="Type DELETE exactly" name="confirmation" className="input mt-1 block w-40" placeholder="DELETE"/></label><button className="rounded-lg border border-red-300 px-3 py-2 text-xs font-semibold text-red-700">Delete hostel</button></form>}
           <p className="mt-2 text-sm">{h.description}</p>
           <p className="mt-2 text-xs text-slate-500">Rent: {h.monthlyRentMin===null?"Not provided":`MWK ${Number(h.monthlyRentMin).toLocaleString()}`} · Submitted {h.createdAt.toLocaleDateString()}</p>
         </article>)}
