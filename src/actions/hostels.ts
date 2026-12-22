@@ -90,6 +90,8 @@ export async function publishHostelAction(fd: FormData) {
   const hostel = await db.hostel.findUnique({ where: { id } });
   if (!hostel) go("/admin/hostels", { error: "Hostel not found." });
   if (hostel.status === "SUSPENDED" || hostel.status === "ARCHIVED") go("/admin/hostels", { error: "A suspended or archived hostel cannot be published." });
+  const feePayment = await db.hostelRegistrationPayment.findFirst({ where: { hostelId: id }, orderBy: { createdAt: "desc" } });
+  if (feePayment && feePayment.status !== "PAID") go("/admin/hostels", { error: "The hostel registration fee must be verified before publication." });
   await db.hostel.update({ where: { id }, data: { status: "ACTIVE", contactApproved: fd.get("approveContact") === "on" } });
   await audit(user.id, "HOSTEL_PUBLISHED", "Hostel", id, { previousStatus: hostel.status });
   go("/admin/hostels", { ok: "Hostel is now visible in the public directory." });
@@ -422,6 +424,8 @@ export async function scheduleHostelInspectionAction(fd: FormData) {
   const hostelId=s(fd,"hostelId"), inspectorId=s(fd,"inspectorId");
   const hostel=await db.hostel.findUnique({where:{id:hostelId}});
   if(!hostel||hostel.status==="SUSPENDED"||hostel.status==="ARCHIVED") go("/admin/hostels",{error:"This hostel cannot be scheduled for inspection."});
+  const feePayment = await db.hostelRegistrationPayment.findFirst({ where: { hostelId }, orderBy: { createdAt: "desc" } });
+  if (feePayment && feePayment.status !== "PAID") go("/admin/hostels", { error: "The hostel registration fee must be verified before inspection." });
   const inspector=await db.user.findFirst({where:{id:inspectorId,isActive:true,OR:[{role:"SUPER_ADMIN"},{permissions:{has:"hostel.inspect"}}]},select:{id:true}});
   if(!inspector) go(`/admin/hostels/${hostelId}`,{error:"Choose an active staff member with hostel inspection permission."});
   const raw=s(fd,"scheduledAt");
@@ -444,4 +448,16 @@ export async function approveHostelContactAction(fd: FormData) {
   await db.hostel.update({where:{id},data:{contactApproved:true}});
   await audit(user.id,"HOSTEL_CONTACT_APPROVED","Hostel",id,{contactName:!!hostel.contactName,contactPhone:!!hostel.contactPhone,contactEmail:!!hostel.contactEmail});
   go(`/admin/hostels/${id}`,{ok:"Hostel contact details approved for public display."});
+}
+
+
+export async function updateHostelRegistrationFeeAction(fd: FormData) {
+  const actor = await (await import("@/lib/auth")).requirePermission("users.manage");
+  if (actor.role !== "SUPER_ADMIN") go("/admin/hostels", { error: "Only the Super Admin can configure hostel registration fees." });
+  const enabled = fd.get("registrationFeeEnabled") === "on";
+  const fee = Number(s(fd, "registrationFee"));
+  if (!Number.isSafeInteger(fee) || fee < 500 || fee > 5000000) go("/admin/hostels", { error: "Enter an annual fee between MWK 500 and MWK 5,000,000." });
+  await db.hostelSettings.upsert({ where: { id: "default" }, create: { id: "default", registrationFee: fee, registrationFeeEnabled: enabled }, update: { registrationFee: fee, registrationFeeEnabled: enabled } });
+  await audit(actor.id, "HOSTEL_REGISTRATION_FEE_SETTINGS_UPDATED", "HostelSettings", "default", { registrationFee: fee, enabled });
+  go("/admin/hostels", { ok: enabled ? "Annual hostel registration fee saved and enabled." : "Annual hostel registration fee saved but remains disabled." });
 }
