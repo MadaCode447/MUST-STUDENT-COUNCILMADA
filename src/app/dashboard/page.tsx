@@ -24,7 +24,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   return (
     <Container>
       <Flash {...q} />
-      <h1 className="text-3xl font-bold">Hello, {user.name.split(" ")[0]}</h1>
+      <h1 className="text-3xl font-bold">Dashboard</h1>
+      <p className="mt-1 text-sm text-slate-600">Welcome back, {user.name.split(" ")[0]}.</p>
 
       <div className="card mt-4 text-sm">
         <h2 className="font-semibold">Account status</h2>
