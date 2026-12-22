@@ -114,10 +114,24 @@ export async function submitHostelSurveyAction(fd: FormData) {
   if (scoreKeys.some((key) => values[key] === null)) go(`/hostels/${period.hostelId}`, { error: "Please answer every rating question from 1 to 5." });
   const feedback = s(fd, "feedback");
   if (feedback.length > 1200) go(`/hostels/${period.hostelId}`, { error: "Keep feedback under 1,200 characters." });
+  // Pass every required Prisma rating field explicitly. The form validation above
+  // guarantees each value is a number from 1 to 5.
+  const ratings = {
+    security: values.security as number,
+    cleanliness: values.cleanliness as number,
+    water: values.water as number,
+    electricity: values.electricity as number,
+    bathrooms: values.bathrooms as number,
+    roomCondition: values.roomCondition as number,
+    internet: values.internet as number,
+    affordability: values.affordability as number,
+    management: values.management as number,
+    recommend: values.recommend as number,
+  };
   await db.hostelSurveyResponse.upsert({
     where: { periodId_studentId: { periodId, studentId: user.id } },
-    create: { periodId, studentId: user.id, ...values as Record<string, number>, feedback },
-    update: { ...values as Record<string, number>, feedback, moderated: false },
+    create: { periodId, studentId: user.id, security: ratings.security, cleanliness: ratings.cleanliness, water: ratings.water, electricity: ratings.electricity, bathrooms: ratings.bathrooms, roomCondition: ratings.roomCondition, internet: ratings.internet, affordability: ratings.affordability, management: ratings.management, recommend: ratings.recommend, feedback },
+    update: { security: ratings.security, cleanliness: ratings.cleanliness, water: ratings.water, electricity: ratings.electricity, bathrooms: ratings.bathrooms, roomCondition: ratings.roomCondition, internet: ratings.internet, affordability: ratings.affordability, management: ratings.management, recommend: ratings.recommend, feedback, moderated: false },
   });
   await audit(user.id, "HOSTEL_SURVEY_RESPONSE_SAVED", "HostelSurveyPeriod", periodId, { hostelId: period.hostelId });
   go(`/hostels/${period.hostelId}`, { ok: "Your feedback has been saved privately. You can update it while the survey remains open." });
