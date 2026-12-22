@@ -298,7 +298,7 @@ export async function saveHostelDirectorateAction(fd: FormData) {
   });
   if (selected.length !== selectedIds.length) go("/admin/hostels/directorate", { error: "One or more selected accounts are no longer active staff. Refresh and try again." });
   const current = await db.user.findMany({
-    where: { isActive: true, role: { not: "STUDENT" }, permissions: { has: "hostel.directorate" } },
+    where: { permissions: { has: "hostel.directorate" } },
     select: { id: true, permissions: true },
   });
   const selectedSet = new Set(selectedIds);
