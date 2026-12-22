@@ -59,6 +59,10 @@ export default async function HostelsPage({searchParams}:{searchParams:Promise<{
   return <>
     <PageHeader title="Hostel Assessment & Accommodation Guide" sub="Explore accommodation options used by MUST students, informed by SRC physical inspections and student feedback."/>
     <Container>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-4">
+        <div><h2 className="font-semibold">Are you a hostel owner?</h2><p className="mt-1 text-sm text-slate-600">Apply for annual SRC hostel registration and assessment.</p></div>
+        <Link href="/hostels/register" className="rounded-lg bg-must-600 px-4 py-2 text-sm font-semibold text-white">Register your hostel</Link>
+      </div>
       <form action="/hostels" method="get" className="card mb-6 grid gap-3 p-4 md:grid-cols-3 xl:grid-cols-4">
         <label className="text-sm font-medium">Search<input name="q" defaultValue={q} placeholder="Hostel name or area" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"/></label>
         <label className="text-sm font-medium">Location<input name="location" defaultValue={location} placeholder="Area or town" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"/></label>

@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { Flash, Empty } from "@/components/ui";
-import { registerHostelAction, publishHostelAction, suspendHostelAction, updateHostelSettingsAction } from "@/actions/hostels";
+import { registerHostelAction, publishHostelAction, suspendHostelAction, updateHostelSettingsAction, updateHostelRegistrationFeeAction } from "@/actions/hostels";
 import { deleteHostelAction } from "@/actions/hostel-delete";
 
 export const metadata = { title: "Hostel Assessment | Admin" };
@@ -17,7 +17,7 @@ export default async function AdminHostels({ searchParams }: { searchParams: Pro
   const now = new Date();
   const in30d = new Date(now.getTime() + 30 * 24 * 3600_000);
   const [hostels, settings, totalHostels, pendingInspections, approvedInspections, expiringInspections, expiredInspections, totalResponses] = await Promise.all([
-    db.hostel.findMany({ orderBy: [{ status: "asc" }, { createdAt: "desc" }], take: 100 }),
+    db.hostel.findMany({ include: { registrationPayments: { orderBy: { createdAt: "desc" }, take: 1 } }, orderBy: [{ status: "asc" }, { createdAt: "desc" }], take: 100 }),
     db.hostelSettings.findUnique({ where: { id: "default" } }),
     db.hostel.count(),
     db.hostelInspection.count({ where: { status: "SUBMITTED" } }),
@@ -40,7 +40,7 @@ export default async function AdminHostels({ searchParams }: { searchParams: Pro
       <h2 className="text-lg font-semibold">Hostel registrations</h2>
       {hostels.length===0 ? <Empty>No hostels have been registered yet.</Empty> : <div className="mt-4 grid gap-3">
         {hostels.map(h=><article key={h.id} className="rounded-xl border border-slate-200 p-4">
-          <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold"><Link href={`/admin/hostels/${h.id}`} className="text-must-700 hover:underline">{h.name}</Link></h3><p className="text-sm text-slate-600">{h.location}</p><p className="mt-1 text-xs text-slate-500">Status: {h.status.replaceAll("_"," ")}</p></div>
+          <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold"><Link href={`/admin/hostels/${h.id}`} className="text-must-700 hover:underline">{h.name}</Link></h3><p className="text-sm text-slate-600">{h.location}</p><p className="mt-1 text-xs text-slate-500">Status: {h.status.replaceAll("_"," ")}</p>{h.registrationPayments[0] && <span className="ml-2">· Fee: {h.registrationPayments[0].status}</span>}</div>
             {h.status!=="ACTIVE" && h.status!=="SUSPENDED" && h.status!=="ARCHIVED" && mayPublish && <form action={publishHostelAction} className="grid gap-2"><input type="hidden" name="id" value={h.id}/><label className="flex items-center gap-2 text-xs"><input type="checkbox" name="approveContact"/> Publish contact details</label><button className="rounded-lg bg-must-600 px-3 py-2 text-sm font-semibold text-white">Approve &amp; publish</button></form>}
             {h.status==="ACTIVE" && can(user.role,"hostel.suspend",user.permissions) && <form action={suspendHostelAction} className="flex gap-2"><input type="hidden" name="id" value={h.id}/><input name="reason" placeholder="Reason for suspension" className="input max-w-48"/><button className="rounded-lg border border-red-300 px-3 py-2 text-xs font-semibold text-red-700">Suspend</button></form>}
           </div>
@@ -50,6 +50,13 @@ export default async function AdminHostels({ searchParams }: { searchParams: Pro
         </article>)}
       </div>}
     </section>
+    {user.role === "SUPER_ADMIN" && <form action={updateHostelRegistrationFeeAction} className="mt-6 card grid gap-3 p-5">
+      <h2 className="text-lg font-semibold">Annual hostel registration fee</h2>
+      <p className="text-sm text-slate-600">One fixed fee per hostel, valid for 12 months. Enable public registration only after the amount and scheme have been approved by the relevant MUST authorities.</p>
+      <label className="text-sm font-medium">Annual fee (MWK)<input required type="number" min="500" max="5000000" step="1" name="registrationFee" defaultValue={settings ? Number(settings.registrationFee) : 0} className="input mt-1 block w-full max-w-xs"/></label>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="registrationFeeEnabled" defaultChecked={settings?.registrationFeeEnabled ?? false}/> Enable public paid hostel registration</label>
+      <button className="w-fit rounded-lg bg-must-600 px-4 py-2 text-sm font-semibold text-white">Save registration fee settings</button>
+    </form>}
     {can(user.role,"hostel.recommend",user.permissions) && <form action={updateHostelSettingsAction} className="mt-8 card grid gap-3 p-5">
       <h2 className="text-lg font-semibold">Assessment settings</h2>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">

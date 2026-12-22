@@ -15,7 +15,7 @@ const BASE = "https://api.paychangu.com";
 
 export const paymentsConfigured = () => !!(process.env.PAYCHANGU_SECRET_KEY && process.env.PAYCHANGU_WEBHOOK_SECRET);
 
-type InitInput = { txRef: string; amount: number; email?: string; name?: string; title: string };
+type InitInput = { txRef: string; amount: number; email?: string; name?: string; title: string; returnUrl?: string; description?: string };
 
 export async function initiatePayment(i: InitInput): Promise<{ checkoutUrl: string }> {
   const app = process.env.APP_URL!;
@@ -25,8 +25,8 @@ export async function initiatePayment(i: InitInput): Promise<{ checkoutUrl: stri
     body: JSON.stringify({
       amount: i.amount, currency: "MWK", tx_ref: i.txRef,
       email: i.email, first_name: i.name?.split(" ")[0], last_name: i.name?.split(" ").slice(1).join(" ") || undefined,
-      callback_url: `${app}/api/payments/webhook`, return_url: `${app}/fundraising/thanks?tx=${i.txRef}`,
-      customization: { title: i.title.slice(0, 60), description: "MUST Student Council donation" },
+      callback_url: `${app}/api/payments/webhook`, return_url: i.returnUrl ?? `${app}/fundraising/thanks?tx=${i.txRef}`,
+      customization: { title: i.title.slice(0, 60), description: (i.description ?? "MUST Student Council donation").slice(0, 120) },
     }),
   });
   const json = await res.json().catch(() => null);

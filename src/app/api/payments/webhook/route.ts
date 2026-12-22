@@ -20,22 +20,25 @@ export async function POST(req: Request) {
   const refs = [body.tx_ref, body.reference].filter((x): x is string => typeof x === "string" && x.length > 0);
   if (refs.length === 0) return NextResponse.json({ error: "bad payload" }, { status: 400 });
 
-  const donation = await db.donation.findFirst({
-    where: { OR: refs.flatMap((r) => [{ txRef: r }, { providerRef: r }]) },
-  });
-  if (!donation) return NextResponse.json({ ok: true }); // unknown ref: acknowledge so the provider stops retrying
-  if (donation.status === "CONFIRMED") return NextResponse.json({ ok: true }); // idempotent
-
-  // Never trust the webhook body: ask the gateway directly and compare amount/currency.
-  const v = await verifyPayment(donation.txRef);
-  if (v.paid && v.currency === donation.currency && v.amount === Number(donation.amount)) {
-    await db.donation.update({ where: { id: donation.id }, data: { status: "CONFIRMED", confirmedAt: new Date(), providerRef: v.providerRef } });
-    await audit(null, "DONATION_CONFIRMED", "Donation", donation.id);
-  } else if (!v.paid) {
-    await db.donation.update({ where: { id: donation.id }, data: { status: "FAILED" } });
-  } else {
-    await audit(null, "DONATION_AMOUNT_MISMATCH", "Donation", donation.id);
+  const donation = await db.donation.findFirst({ where: { OR: refs.flatMap((r) => [{ txRef: r }, { providerRef: r }]) } });
+  if (donation) {
+    if (donation.status === "CONFIRMED") return NextResponse.json({ ok: true });
+    const v = await verifyPayment(donation.txRef);
+    if (v.paid && v.currency === donation.currency && v.amount === Number(donation.amount)) {
+      await db.donation.update({ where: { id: donation.id }, data: { status: "CONFIRMED", confirmedAt: new Date(), providerRef: v.providerRef } });
+      await audit(null, "DONATION_CONFIRMED", "Donation", donation.id);
+    } else if (!v.paid) await db.donation.update({ where: { id: donation.id }, data: { status: "FAILED" } });
+    else await audit(null, "DONATION_AMOUNT_MISMATCH", "Donation", donation.id);
+    return NextResponse.json({ ok: true });
   }
+  const hostelPayment = await db.hostelRegistrationPayment.findFirst({ where: { OR: refs.flatMap((r) => [{ txRef: r }, { providerRef: r }]) } });
+  if (!hostelPayment || hostelPayment.status === "PAID") return NextResponse.json({ ok: true });
+  const v = await verifyPayment(hostelPayment.txRef);
+  if (v.paid && v.currency === hostelPayment.currency && v.amount === Number(hostelPayment.amount)) {
+    await db.hostelRegistrationPayment.update({ where: { id: hostelPayment.id }, data: { status: "PAID", paidAt: new Date(), providerRef: v.providerRef } });
+    await audit(null, "HOSTEL_REGISTRATION_FEE_PAID", "HostelRegistrationPayment", hostelPayment.id);
+  } else if (!v.paid) await db.hostelRegistrationPayment.update({ where: { id: hostelPayment.id }, data: { status: "FAILED" } });
+  else await audit(null, "HOSTEL_REGISTRATION_FEE_AMOUNT_MISMATCH", "HostelRegistrationPayment", hostelPayment.id);
   return NextResponse.json({ ok: true });
 }
 
@@ -45,7 +48,7 @@ export async function POST(req: Request) {
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const tx = url.searchParams.get("tx_ref") ?? url.searchParams.get("reference") ?? url.searchParams.get("tx") ?? "";
-  const dest = new URL("/fundraising/thanks", url.origin);
+  const dest = new URL(tx.startsWith("MUST-HOSTEL-") ? "/hostels/registration/thanks" : "/fundraising/thanks", url.origin);
   if (tx) dest.searchParams.set("tx", tx);
   return NextResponse.redirect(dest, 303);
 }
