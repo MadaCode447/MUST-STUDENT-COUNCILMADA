@@ -107,7 +107,7 @@ export async function submitHostelSurveyAction(fd: FormData) {
   if (user.role !== "STUDENT") go("/hostels", { error: "Only student accounts can submit hostel surveys." });
   const periodId = s(fd, "periodId");
   const period = await db.hostelSurveyPeriod.findUnique({ where: { id: periodId }, include: { hostel: true } });
-  if (!period || period.status !== "OPEN" || period.opensAt > new Date() || period.closesAt < new Date()) {
+  if (!period || period.hostel.status !== "ACTIVE" || period.status !== "OPEN" || period.opensAt > new Date() || period.closesAt < new Date()) {
     go("/hostels", { error: "This student survey is not currently open." });
   }
   const values = Object.fromEntries(scoreKeys.map((key) => [key, scoreForm(fd, key, 5)])) as Record<(typeof scoreKeys)[number], number | null>;
@@ -245,7 +245,9 @@ export async function setHostelPermissionsAction(fd: FormData) {
   if(!target) go("/admin/hostels/permissions",{error:"Choose an active staff account."});
   const selected=fd.getAll("permissions").map(String);
   if(selected.some(p=>!(HOSTEL_PERMISSIONS as readonly string[]).includes(p))) go("/admin/hostels/permissions",{error:"One or more permission values are invalid."});
-  await db.user.update({where:{id:userId},data:{permissions:Array.from(new Set(selected))}});
+  const preservedPermissions = target.permissions.filter((permission) => !permission.startsWith("hostel."));
+  const updatedPermissions = Array.from(new Set([...preservedPermissions, ...selected]));
+  await db.user.update({where:{id:userId},data:{permissions:updatedPermissions}});
   await audit(actor.id,"HOSTEL_PERMISSIONS_UPDATED","User",userId,{permissions:Array.from(new Set(selected))});
   go("/admin/hostels/permissions",{ok:`Hostel permissions updated for ${target.name}.`});
 }
