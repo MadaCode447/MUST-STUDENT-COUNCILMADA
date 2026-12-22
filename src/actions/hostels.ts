@@ -275,6 +275,48 @@ export async function setHostelPermissionsAction(fd: FormData) {
 }
 
 
+
+/**
+ * The Super Admin appoints the Hostel Assessment Directorate.
+ * Directorate members receive the complete hostel workflow permissions.
+ * The explicit marker lets the administration page show appointed members;
+ * SUPER_ADMIN keeps its built-in permissions even if not selected.
+ */
+const HOSTEL_DIRECTORATE_PERMISSIONS = [
+  "hostel.view", "hostel.manage", "hostel.register", "hostel.inspect", "hostel.review",
+  "hostel.publish", "hostel.survey.analytics", "hostel.recommend", "hostel.suspend",
+] as const;
+
+export async function saveHostelDirectorateAction(fd: FormData) {
+  const actor = await (await import("@/lib/auth")).requirePermission("users.manage");
+  if (actor.role !== "SUPER_ADMIN") go("/admin/hostels", { error: "Only the Super Administrator can appoint the Hostel Assessment Directorate." });
+  const selectedIds = Array.from(new Set(fd.getAll("memberIds").map(String).filter(Boolean)));
+  if (selectedIds.length === 0) go("/admin/hostels/directorate", { error: "Select at least one responsible staff member. You may select the Super Administrator." });
+  const selected = await db.user.findMany({
+    where: { id: { in: selectedIds }, isActive: true, role: { not: "STUDENT" } },
+    select: { id: true, name: true, permissions: true },
+  });
+  if (selected.length !== selectedIds.length) go("/admin/hostels/directorate", { error: "One or more selected accounts are no longer active staff. Refresh and try again." });
+  const current = await db.user.findMany({
+    where: { permissions: { has: "hostel.directorate" } },
+    select: { id: true, permissions: true },
+  });
+  const selectedSet = new Set(selectedIds);
+  await db.$transaction([
+    ...current.filter(person => !selectedSet.has(person.id)).map(person =>
+      db.user.update({ where: { id: person.id }, data: { permissions: person.permissions.filter(p => p !== "hostel.directorate" && !HOSTEL_DIRECTORATE_PERMISSIONS.includes(p as typeof HOSTEL_DIRECTORATE_PERMISSIONS[number])) } })
+    ),
+    ...selected.map(person =>
+      db.user.update({ where: { id: person.id }, data: { permissions: Array.from(new Set([...person.permissions.filter(p => p !== "hostel.directorate" && !HOSTEL_DIRECTORATE_PERMISSIONS.includes(p as typeof HOSTEL_DIRECTORATE_PERMISSIONS[number])), "hostel.directorate", ...HOSTEL_DIRECTORATE_PERMISSIONS])) } })
+    ),
+  ]);
+  await audit(actor.id, "HOSTEL_DIRECTORATE_UPDATED", "HostelDirectorate", "hostel-assessment", {
+    memberIds: selectedIds,
+    memberNames: selected.map(person => person.name),
+  });
+  go("/admin/hostels/directorate", { ok: "Hostel Assessment Directorate saved. Selected members now have access to the hostel assessment workflow." });
+}
+
 export async function suspendHostelAction(fd: FormData) {
   const user=await (await import("@/lib/auth")).requirePermission("hostel.suspend");
   const id=s(fd,"id");

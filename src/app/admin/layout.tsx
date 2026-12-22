@@ -4,6 +4,7 @@ import { can, ROLE_LABELS, type Permission } from "@/lib/permissions";
 import { AdminNotificationCentre, AdminSidebarLinks } from "@/components/admin-notifications";
 
 const LINKS: [string, string, Permission][] = [
+  ["/admin/hostels", "Hostel Assessment", "hostel.view"],
   ["/admin/users", "Students & roles", "users.manage"],
   ["/admin/registry", "Student registry", "registry.manage"],
   ["/admin/positions", "Positions & leaders", "positions.manage"],
@@ -24,7 +25,7 @@ const LINKS: [string, string, Permission][] = [
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await requireStaff();
-  const permitted = LINKS.filter(([, , permission]) => can(user.role, permission)).map(([href, label]) => [href, label] as [string, string]);
+  const permitted = LINKS.filter(([, , permission]) => can(user.role, permission, user.permissions)).map(([href, label]) => [href, label] as [string, string]);
   return <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[220px_1fr]">
     <aside className="card h-fit !p-3 text-sm">
       <p className="px-2 pb-2 text-xs uppercase tracking-wide text-slate-400">{ROLE_LABELS[user.role]}</p>
