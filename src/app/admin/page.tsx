@@ -27,7 +27,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
       <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {tiles.filter(([, v]) => v !== null).map(([l, v]) => <div key={l} className="card"><p className="text-sm text-slate-500">{l}</p><p className="text-2xl font-bold text-must-700">{v}</p></div>)}
       </div>
-      {(can(u.role, "hostel.view", u.permissions) || can(u.role, "hostel.manage", u.permissions) || can(u.role, "hostel.register", u.permissions) || can(u.role, "hostel.inspect", u.permissions) || can(u.role, "hostel.review", u.permissions) || can(u.role, "hostel.publish", u.permissions) || can(u.role, "hostel.survey.analytics", u.permissions) || can(u.role, "hostel.recommend", u.permissions) || can(u.role, "hostel.suspend", u.permissions)) && <div className="mt-6"><a href="/admin/hostels" className="inline-flex rounded-lg bg-must-600 px-4 py-2.5 font-semibold text-white">Open Hostel Assessment dashboard</a></div>}
+      {(u.role === "SUPER_ADMIN" || can(u.role, "hostel.view", u.permissions) || can(u.role, "hostel.manage", u.permissions) || can(u.role, "hostel.register", u.permissions) || can(u.role, "hostel.inspect", u.permissions) || can(u.role, "hostel.review", u.permissions) || can(u.role, "hostel.publish", u.permissions) || can(u.role, "hostel.survey.analytics", u.permissions) || can(u.role, "hostel.recommend", u.permissions) || can(u.role, "hostel.suspend", u.permissions)) && <div className="mt-6"><a href="/admin/hostels" className="inline-flex rounded-lg bg-must-600 px-4 py-2.5 font-semibold text-white">Open Hostel Assessment dashboard</a></div>}
       <p className="mt-6 text-sm text-slate-500">Use the menu to manage the parts of the platform your role allows.</p>
     </>
   );
