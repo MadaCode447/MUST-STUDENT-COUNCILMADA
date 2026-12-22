@@ -1800,3 +1800,34 @@ html[data-theme="dark"] .mobile-drawer-heading button { background:var(--panel);
 @keyframes drawerFade { from { opacity:0; } to { opacity:1; } }
 @keyframes drawerSlide { from { transform:translateX(100%); } to { transform:translateX(0); } }
 @media (prefers-reduced-motion:reduce) { .mobile-navigation-panel,.mobile-drawer-backdrop { animation:none; } }
+
+
+/* Calm page-to-page motion for App Router navigation. */
+.route-transition {
+  animation: routePageEnter 2680ms cubic-bezier(.22, 1, .36, 1) both;
+  transform-origin: 50% 0;
+  will-change: opacity, transform, filter;
+}
+@keyframes routePageEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(.995);
+    filter: blur(2px);
+  }
+  65% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-transition {
+    animation: none !important;
+    filter: none !important;
+    transform: none !important;
+  }
+}
