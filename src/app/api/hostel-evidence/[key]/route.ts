@@ -26,8 +26,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ key
     const object = await readPrivateHostelEvidence(key);
     if (!object.Body) return new Response("Not found", { status: 404 });
     const bytes = await object.Body.transformToByteArray();
+    // Build a concrete ArrayBuffer so the Response BodyInit type is compatible
+    // across the Node/TypeScript Uint8Array generic definitions.
+    const body = new ArrayBuffer(bytes.byteLength);
+    new Uint8Array(body).set(bytes);
     const contentType = object.ContentType || "application/octet-stream";
-    return new Response(bytes, {
+    return new Response(body, {
       headers: {
         "Content-Type": contentType,
         "Content-Length": String(bytes.byteLength),
