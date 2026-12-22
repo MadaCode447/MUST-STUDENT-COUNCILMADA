@@ -4,6 +4,7 @@ import { can, ROLE_LABELS, type Permission } from "@/lib/permissions";
 import { AdminNotificationCentre, AdminSidebarLinks } from "@/components/admin-notifications";
 
 const LINKS: [string, string, Permission][] = [
+  ["/admin/hostels", "Hostel Assessment", "hostel.view"],
   ["/admin/users", "Students & roles", "users.manage"],
   ["/admin/registry", "Student registry", "registry.manage"],
   ["/admin/positions", "Positions & leaders", "positions.manage"],
