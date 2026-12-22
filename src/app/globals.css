@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Fjalla+One&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Ubuntu:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap");
 
 @tailwind base;
 @tailwind components;
@@ -491,10 +491,10 @@ html { background: var(--canvas); }
 body {
   background: var(--canvas);
   color: #183b2b;
-  font-family: "Ubuntu", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "Poppins", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   letter-spacing: 0;
 }
-h1,h2,h3,h4 { color: var(--ink); font-family: "Fjalla One", "Ubuntu", sans-serif; font-weight: 700; letter-spacing: -.02em; }
+h1,h2,h3,h4 { color: var(--ink); font-family: "Poppins", sans-serif; font-weight: 600; letter-spacing: -.02em; }
 a { text-underline-offset: 3px; }
 ::selection { background: #c9efd5; color: #064b2b; }
 
@@ -556,7 +556,7 @@ a.card:hover,.card.hoverable:hover {
 .label { color: #145c36; font-weight: 650; }
 .badge-accent { background: #e4f5e9; color: #007a30; }
 .eyebrow { color: #009639; font-weight: 700; }
-.section-title { color: #064b2b; font-family: "Fjalla One", "Ubuntu", sans-serif; font-weight: 700; }
+.section-title { color: #064b2b; font-family: "Poppins", sans-serif; font-weight: 600; }
 .hero-glow {
   background:
     radial-gradient(55% 65% at 90% 5%, rgba(0,150,57,.12), transparent 72%),
