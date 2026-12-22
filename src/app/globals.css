@@ -1686,3 +1686,82 @@ html[data-theme="dark"] .hull-event-row:hover { background:var(--panel); }
   .msrc-loader { animation-duration: 0.01ms; animation-delay: 0s; }
   .msrc-loader-spinner { animation: none; }
 }
+
+
+/* Brevo-inspired navigation refresh — keeps existing routes and account actions intact */
+.brevo-header {
+  background: rgba(255,255,255,.97);
+  border-bottom: 1px solid #e7eee9;
+  box-shadow: 0 4px 20px rgba(18,53,37,.045);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+.brevo-mainbar { min-height: 82px; }
+.brevo-brand { text-decoration:none; }
+.brevo-brand-mark { width:48px; height:48px; border-radius:12px; }
+.brevo-brand-name {
+  display:flex; flex-direction:column; color:#073b2a; font-size:1.02rem;
+  font-weight:850; letter-spacing:-.045em; line-height:1.05; white-space:nowrap;
+}
+.brevo-brand-name span { margin-top:.22rem; color:#597268; font-size:.69rem; font-weight:650; letter-spacing:.015em; }
+.brevo-desktop-nav { gap:clamp(.8rem,1.3vw,1.45rem); white-space:nowrap; }
+.brevo-nav-link {
+  display:inline-flex; align-items:center; gap:.45rem; border:0; padding:.65rem 0;
+  background:transparent; color:#263e34; font-size:.83rem; font-weight:650;
+  text-decoration:none; cursor:pointer; transition:color .18s ease;
+}
+.brevo-nav-link:hover,.brevo-dropdown:focus-within .brevo-nav-link { color:#087a50; }
+.brevo-dropdown { position:relative; }
+.brevo-dropdown-trigger::after {
+  content:""; width:.38rem; height:.38rem; margin-top:-.2rem;
+  border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor;
+  transform:rotate(45deg); transition:transform .18s ease;
+}
+.brevo-dropdown:hover .brevo-dropdown-trigger::after,
+.brevo-dropdown:focus-within .brevo-dropdown-trigger::after { transform:translateY(2px) rotate(225deg); }
+.brevo-dropdown-menu {
+  position:absolute; z-index:50; top:calc(100% + .5rem); left:-1.1rem;
+  display:grid; min-width:220px; gap:.15rem; padding:.65rem;
+  border:1px solid #e4ece7; border-radius:14px; background:#fff;
+  box-shadow:0 18px 45px rgba(14,49,32,.13); opacity:0; visibility:hidden;
+  transform:translateY(7px); transition:opacity .18s ease,transform .18s ease,visibility .18s;
+}
+.brevo-dropdown:hover .brevo-dropdown-menu,
+.brevo-dropdown:focus-within .brevo-dropdown-menu { opacity:1; visibility:visible; transform:translateY(0); }
+.brevo-dropdown-menu a {
+  display:block; border-radius:8px; padding:.65rem .75rem; color:#29473a;
+  font-size:.82rem; font-weight:550; text-decoration:none; white-space:normal;
+}
+.brevo-dropdown-menu a:hover { background:#eff8f3; color:#087a50; }
+.brevo-dropdown-menu-wide { min-width:260px; max-height:min(70vh,520px); overflow-y:auto; }
+.brevo-dropdown-divider { height:1px; margin:.35rem .45rem; background:#e7eee9; }
+.brevo-header-actions { gap:.9rem; }
+.brevo-login-link { align-items:center; color:#244437; font-size:.83rem; font-weight:650; text-decoration:none; }
+.brevo-login-link:hover { color:#087a50; }
+.brevo-register-button {
+  display:inline-flex; min-height:42px; align-items:center; justify-content:center;
+  border:1px solid #087a50; border-radius:999px; padding:.62rem 1.2rem;
+  background:#087a50; color:#fff; font-size:.82rem; font-weight:750;
+  text-decoration:none; white-space:nowrap; cursor:pointer;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+.brevo-register-button:hover { border-color:#05623f; background:#05623f; color:#fff; transform:translateY(-1px); }
+.brevo-search-form {
+  align-items:center; gap:.3rem; border:1px solid #e0e9e3; border-radius:999px;
+  padding:.15rem .55rem .15rem .85rem; background:#f8fbf9;
+}
+.brevo-search-form input { width:105px; border:0; outline:0; background:transparent; color:#244437; font-size:.78rem; }
+.brevo-search-form button { border:0; background:transparent; color:#087a50; font-size:1.25rem; cursor:pointer; }
+@media (max-width:1279px) {
+  .brevo-mainbar { min-height:70px; }
+  .brevo-brand-mark { width:42px; height:42px; }
+  .brevo-brand-name { font-size:.95rem; }
+}
+@media (max-width:640px) {
+  .brevo-mainbar { min-height:66px; gap:.5rem; padding-left:1rem; padding-right:1rem; }
+  .brevo-brand { gap:.55rem; }
+  .brevo-brand-mark { width:38px; height:38px; }
+  .brevo-brand-name { font-size:.86rem; }
+  .brevo-brand-name span { font-size:.62rem; }
+  .brevo-register-button { min-height:38px; padding:.5rem .9rem; font-size:.76rem; }
+}
