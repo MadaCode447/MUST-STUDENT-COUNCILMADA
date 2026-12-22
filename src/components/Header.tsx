@@ -73,7 +73,7 @@ export async function Header() {
       <MobileNavigation groups={GROUPS} />
       <div className="sr-only">
         <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
-        <a href={`tel:${PHONE.replace(/\\s/g, "")}`}>{PHONE}</a>
+        <a href={`tel:${PHONE.replace(/\s/g, "")}`}>{PHONE}</a>
       </div>
     </header>
   );
