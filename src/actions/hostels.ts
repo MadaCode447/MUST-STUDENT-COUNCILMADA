@@ -168,7 +168,15 @@ export async function submitHostelInspectionAction(fd: FormData) {
   const inspection = await db.$transaction(async (tx) => {
     const created = await tx.hostelInspection.create({ data: {
       hostelId, inspectorId: user.id, inspectedAt, validUntil, scheduleId: schedule?.id ?? null,
-      ...scoreFields as Record<string,number>, notes: s(fd,"notes").slice(0,3000), evidenceUrls,
+      securityScore: scoreFields.securityScore as number,
+      sanitationScore: scoreFields.sanitationScore as number,
+      waterScore: scoreFields.waterScore as number,
+      electricityScore: scoreFields.electricityScore as number,
+      roomConditionScore: scoreFields.roomConditionScore as number,
+      internetScore: scoreFields.internetScore as number,
+      affordabilityScore: scoreFields.affordabilityScore as number,
+      managementScore: scoreFields.managementScore as number,
+      notes: s(fd,"notes").slice(0,3000), evidenceUrls,
       seriousSafetyConcern: fd.get("seriousSafetyConcern")==="on", status: "SUBMITTED",
     }});
     if(schedule) await tx.hostelInspectionSchedule.update({where:{id:schedule.id},data:{status:"COMPLETED"}});
