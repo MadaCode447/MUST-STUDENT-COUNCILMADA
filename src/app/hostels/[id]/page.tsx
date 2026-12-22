@@ -22,7 +22,10 @@ export default async function HostelDetail({ params, searchParams }: { params: P
   const recommendedThreshold = settings?.recommendedThreshold ?? 70;
   const conditional = settings?.conditionalThreshold ?? 50;
   const i = h.inspections[0];
-  const openSurvey = h.surveyPeriods.find(p => p.status === "OPEN" && p.opensAt <= new Date() && p.closesAt >= new Date());
+  const openSurvey = user?.role === "STUDENT" ? h.surveyPeriods.find(p => p.status === "OPEN" && p.opensAt <= new Date() && p.closesAt >= new Date()) : undefined;
+  const existingResponse = openSurvey && user?.role === "STUDENT"
+    ? await db.hostelSurveyResponse.findUnique({ where: { periodId_studentId: { periodId: openSurvey.id, studentId: user.id } } })
+    : null;
   const official = i ? (i.securityScore*20+i.sanitationScore*15+i.waterScore*15+i.electricityScore*10+i.roomConditionScore*15+i.internetScore*5+i.affordabilityScore*10+i.managementScore*10)/10 : null;
   const s = h.surveyPeriods.find(p=>p.responses.length>=p.minResponses);
   const vals = s ? s.responses.flatMap(r=>[r.security,r.cleanliness,r.water,r.electricity,r.bathrooms,r.roomCondition,r.internet,r.affordability,r.management,r.recommend]) : [];
@@ -61,9 +64,9 @@ export default async function HostelDetail({ params, searchParams }: { params: P
         <p className="text-sm text-slate-600">Rate your experience from 1 (very poor) to 5 (excellent). Your identity is kept private; only aggregated results are displayed.</p>
         <input type="hidden" name="periodId" value={openSurvey.id}/>
         <div className="grid gap-3 sm:grid-cols-2">
-          {([["security","Security"],["cleanliness","Cleanliness"],["water","Water supply"],["electricity","Electricity"],["bathrooms","Bathrooms"],["roomCondition","Room conditions"],["internet","Internet"],["affordability","Affordability"],["management","Management"],["recommend","Likelihood to recommend"]] as const).map(([name,label])=><label key={name} className="text-sm font-medium">{label}<select name={name} required defaultValue="" className="input mt-1 w-full"><option value="" disabled>Choose 1–5</option>{[1,2,3,4,5].map(n=><option key={n} value={n}>{n}</option>)}</select></label>)}
+          {([["security","Security"],["cleanliness","Cleanliness"],["water","Water supply"],["electricity","Electricity"],["bathrooms","Bathrooms"],["roomCondition","Room conditions"],["internet","Internet"],["affordability","Affordability"],["management","Management"],["recommend","Likelihood to recommend"]] as const).map(([name,label])=><label key={name} className="text-sm font-medium">{label}<select name={name} required defaultValue={existingResponse?.[name] ?? ""} className="input mt-1 w-full"><option value="" disabled>Choose 1–5</option>{[1,2,3,4,5].map(n=><option key={n} value={n}>{n}</option>)}</select></label>)}
         </div>
-        <label className="text-sm font-medium">Additional feedback (optional)<textarea name="feedback" maxLength={1200} rows={3} className="input mt-1 w-full"/></label>
+        <label className="text-sm font-medium">Additional feedback (optional)<textarea name="feedback" maxLength={1200} rows={3} defaultValue={existingResponse?.feedback ?? ""} className="input mt-1 w-full"/></label>
         <p className="text-xs text-slate-500">One response per student for this survey period. You can update your response before the survey closes.</p>
         <button className="w-fit rounded-lg bg-must-600 px-5 py-2.5 font-semibold text-white">Submit student feedback</button>
       </form>}
