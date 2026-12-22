@@ -1765,3 +1765,38 @@ html[data-theme="dark"] .hull-event-row:hover { background:var(--panel); }
   .brevo-brand-name span { font-size:.62rem; }
   .brevo-register-button { min-height:38px; padding:.5rem .9rem; font-size:.76rem; }
 }
+
+
+/* App-style navigation drawer: one clean link list, not a grid of feature cards. */
+.mobile-navigation { border-top: 1px solid var(--line); }
+.mobile-drawer-layer { position: fixed; inset: 0; z-index: 100; }
+.mobile-drawer-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: rgba(5,20,13,.48); animation: drawerFade .18s ease both; }
+.mobile-navigation-panel {
+  position: absolute; inset: 0 0 0 auto; width: min(88vw, 410px); height: 100dvh;
+  overflow-y: auto; overscroll-behavior: contain; padding: 0 1.25rem 2rem;
+  border: 0; border-left: 1px solid var(--line); border-radius: 0;
+  background: var(--surface); box-shadow: -18px 0 48px rgba(0,0,0,.18);
+  animation: drawerSlide .24s cubic-bezier(.2,.75,.25,1) both;
+}
+.mobile-drawer-heading { display:flex; min-height:68px; align-items:center; justify-content:space-between; border-bottom:1px solid var(--line); color:var(--ink); font-size:1.12rem; font-weight:800; }
+.mobile-drawer-heading button { width:38px; height:38px; border:0; border-radius:50%; background:var(--panel); color:var(--ink); font-size:1.6rem; line-height:1; }
+.mobile-search-form { margin:1rem 0 .65rem; }
+.mobile-drawer-links { display:grid; }
+.mobile-drawer-links a,.mobile-nav-group-links a {
+  display:flex; min-height:49px; align-items:center; justify-content:space-between; gap:1rem;
+  padding:.7rem .15rem; border:0; border-bottom:1px solid var(--line);
+  border-radius:0; background:transparent; color:var(--ink); font-size:.92rem; font-weight:650;
+  text-decoration:none;
+}
+.mobile-drawer-links a span,.mobile-nav-group-links a span { color:var(--accent); font-size:1.25rem; }
+.mobile-drawer-links a:hover,.mobile-nav-group-links a:hover { background:transparent; color:var(--accent); }
+.mobile-drawer-section-label { margin:1.35rem 0 .45rem; color:var(--muted); font-size:.68rem; font-weight:800; letter-spacing:.12em; }
+.mobile-nav-group { padding:.85rem 0 .25rem; border-bottom:1px solid var(--line); }
+.mobile-nav-group h3 { margin:0 0 .25rem; color:var(--ink); font-size:.9rem; font-weight:800; }
+.mobile-nav-group-links { display:grid; grid-template-columns:1fr; gap:0; padding:0; }
+.mobile-nav-group-links a { min-height:43px; padding-left:.2rem; font-size:.86rem; font-weight:500; }
+html[data-theme="dark"] .mobile-navigation-panel { background:var(--surface); }
+html[data-theme="dark"] .mobile-drawer-heading button { background:var(--panel); color:var(--ink); }
+@keyframes drawerFade { from { opacity:0; } to { opacity:1; } }
+@keyframes drawerSlide { from { transform:translateX(100%); } to { transform:translateX(0); } }
+@media (prefers-reduced-motion:reduce) { .mobile-navigation-panel,.mobile-drawer-backdrop { animation:none; } }
