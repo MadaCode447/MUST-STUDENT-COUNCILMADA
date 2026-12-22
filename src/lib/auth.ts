@@ -8,7 +8,7 @@ import { db } from "./db";
 import { can, type Permission } from "./permissions";
 
 const COOKIE = "must_session";
-const MAX_AGE = 60 * 60 * 12; // 12 hours
+const MAX_AGE = 60 * 60; // 1 hour
 
 function secret() {
   const s = process.env.AUTH_SECRET;
