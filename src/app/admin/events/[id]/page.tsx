@@ -57,7 +57,7 @@ export default async function AdminEvent({ params, searchParams }: P) {
             <p className="text-xs text-slate-500">{order.channel} · {order.txRef}</p>
             <div className="mt-2 grid gap-3 sm:grid-cols-2">{order.tickets.map((ticket) => <div key={ticket.id} className="flex items-center gap-3 rounded bg-slate-50 p-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="h-20 w-20" src={\`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=\${encodeURIComponent(ticket.code)}\`} alt="Ticket QR code"/>
+              <img className="h-20 w-20" src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(ticket.code)}`} alt="Ticket QR code"/>
               <div><p className="break-all font-mono text-xs">{ticket.code}</p><p className="text-xs text-slate-500">{ticket.scannedAt ? "USED" : "NOT USED"}</p></div>
             </div>)}</div>
           </div>)}</div>
