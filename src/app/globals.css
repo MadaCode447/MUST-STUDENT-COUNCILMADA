@@ -1331,9 +1331,15 @@ html[data-theme="dark"] .sydney-event-row > div:nth-child(2) > p { color:#b6c7d3
 :root { --accent:#005EB8; --accent-hover:#004B93; --accent-soft:rgba(0,94,184,.1); --ring:rgba(0,94,184,.24); }
 .hull-kicker { color:#005EB8; font-size:.72rem; font-weight:900; letter-spacing:.16em; }
 .hull-kicker-light { color:#d9edff; }
-.hull-notice { background:#d9edff; color:#08264b; font-size:.82rem; font-weight:700; }
-.hull-notice strong { background:#d7e600; padding:.35rem .6rem; font-size:.65rem; letter-spacing:.1em; }
-.hull-notice a { margin-right:1rem; text-decoration:underline; text-underline-offset:3px; }
+.hull-notice { background:#fff; color:#08264b; border-top:1px solid #e7edf3; border-bottom:1px solid #e7edf3; font-size:.82rem; }
+.hull-notice-inner { min-height:58px; display:flex; align-items:center; gap:1rem; }
+.hull-notice-label { display:flex; align-items:center; gap:.55rem; flex:none; color:#087b79; font-size:.68rem; font-weight:900; letter-spacing:.12em; }
+.hull-notice-label i { display:grid; width:30px; height:30px; place-items:center; border-radius:50%; background:#e8f4f3; color:#087b79; font-size:.85rem; }
+.hull-notice-title { min-width:0; flex:1; overflow:hidden; color:#142d4b; font-size:.88rem; font-weight:700; line-height:1.35; text-decoration:none; text-overflow:ellipsis; white-space:nowrap; }
+.hull-notice-title:hover { color:#087b79; }
+.hull-notice-action { display:inline-flex; align-items:center; gap:.4rem; flex:none; color:#087b79; font-size:.78rem; font-weight:800; text-decoration:none; }
+.hull-notice-action:hover { text-decoration:underline; }
+@media(max-width:520px) { .hull-notice-inner { min-height:54px; gap:.65rem; } .hull-notice-label { gap:.35rem; font-size:.58rem; letter-spacing:.07em; } .hull-notice-label i { width:27px; height:27px; } .hull-notice-title { font-size:.75rem; } .hull-notice-action { font-size:.68rem; } }
 .hull-hero { position:relative; isolation:isolate; overflow:hidden; background:#061b49; color:#fff; }
 .hull-hero-photo { position:absolute; z-index:-2; inset:0; background-image:url("/images/campus/hero.jpg"); background-size:cover; background-position:center 45%; transform:scale(1.02); }
 .hull-hero-overlay { position:absolute; z-index:-1; inset:0; background:linear-gradient(90deg,rgba(3,19,54,.94) 0%,rgba(4,35,79,.76) 54%,rgba(4,35,79,.15) 100%),linear-gradient(0deg,rgba(2,14,39,.4),transparent 60%); }

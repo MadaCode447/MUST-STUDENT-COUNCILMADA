@@ -33,7 +33,7 @@ export default async function Home() {
 
   return (
     <>
-      {notices.length > 0 && <div className="hull-notice"><div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 sm:px-6 lg:px-10"><strong>IMPORTANT</strong>{notices.map((n) => <Link key={n.id} href={`/news/${n.slug}`}>{n.title} ↗</Link>)}</div></div>}
+      {notices.length > 0 && <div className="hull-notice"><div className="hull-notice-inner mx-auto max-w-7xl px-4 sm:px-6 lg:px-10"><div className="hull-notice-label"><Icon name="bell" /> <span>CAMPUS NOTICE</span></div><Link className="hull-notice-title" href={`/news/${notices[0].slug}`}>{notices[0].title}</Link><Link className="hull-notice-action" href="/news">View notice <Icon name="arrow-up-right" /> </Link></div></div>}
 
       <section className="hull-hero">
         <HeroSlideshow />
