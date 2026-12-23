@@ -2,9 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Icon, type IconName } from "@/components/Icon";
 
 type Item = [href: string, label: string];
 type Group = { label: string; items: Item[] };
+
+const NAV_ICONS: Record<string, IconName> = { "/": "home", "/leadership": "users", "/news": "newspaper", "/events": "calendar", "/fundraising": "wallet", "/societies": "users", "/lost-and-found": "folder", "/feedback": "message", "/welfare": "bed", "/hostels": "building", "/academic-affairs": "graduation-cap", "/documents": "file", "/register": "vote", "/transparency": "circle-info" };
 
 const PRIMARY: Item[] = [
   ["/", "Home"],
@@ -43,14 +46,14 @@ export function MobileNavigation({ groups }: { groups: Group[] }) {
               <button type="submit">Search</button>
             </form>
             <nav className="mobile-drawer-links">
-              {PRIMARY.map(([href, label]) => <Link key={href} href={href} onClick={() => setOpen(false)}>{label}<span aria-hidden="true">›</span></Link>)}
+              {PRIMARY.map(([href, label]) => <Link key={href} href={href} onClick={() => setOpen(false)}><Icon name={NAV_ICONS[href] ?? "folder"} className="mr-3 w-5 text-must-600" />{label}<Icon name="chevron-right" className="ml-auto text-xs text-slate-400" /></Link>)}
             </nav>
             <div className="mobile-drawer-section-label">MORE SERVICES</div>
             {groups.map((group) => (
               <section className="mobile-nav-group" key={group.label}>
                 <h3>{group.label}</h3>
                 <nav className="mobile-nav-group-links">
-                  {group.items.map(([href, label]) => <Link key={href} href={href} onClick={() => setOpen(false)}>{label}<span aria-hidden="true">›</span></Link>)}
+                  {group.items.map(([href, label]) => <Link key={href} href={href} onClick={() => setOpen(false)}><Icon name={NAV_ICONS[href] ?? "folder"} className="mr-3 w-5 text-must-600" />{label}<Icon name="chevron-right" className="ml-auto text-xs text-slate-400" /></Link>)}
                 </nav>
               </section>
             ))}

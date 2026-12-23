@@ -5,6 +5,7 @@ import { Container, Empty, Flash, PageHeader } from "@/components/ui";
 import { AccStatusBadge, ConfidentialBadge, StatusBadge, UrgentBadge } from "@/components/welfare";
 import { categoryLabel, hallRoomLabel } from "@/lib/welfare";
 import { fmtDate } from "@/lib/utils";
+import { Icon } from "@/components/Icon";
 
 export const metadata = { title: "Accommodation & Student Welfare" };
 
@@ -23,19 +24,19 @@ export default async function WelfareHub({ searchParams }: { searchParams: Promi
     <>
       <PageHeader title="Accommodation & Student Welfare" sub="Report problems where you live, get help off campus, or ask the Council to support your request for a place in the halls.">
         <div className="mt-8 grid gap-4 md:grid-cols-3">
-          <Link href="/hostels" className="card hoverable !p-5">
+          <Link href="/hostels" className="card hoverable !p-5"><Icon name="building" className="mb-3 text-2xl text-must-600" />
             <p className="text-lg font-semibold">Hostel Assessment &amp; Guide</p>
             <p className="mt-1 text-sm leading-relaxed text-slate-600">Browse hostels used by MUST students, including SRC inspections and student feedback.</p>
           </Link>
-          <Link href="/welfare/report/on-campus" className="card hoverable !p-5">
+          <Link href="/welfare/report/on-campus" className="card hoverable !p-5"><Icon name="bed" className="mb-3 text-2xl text-must-600" />
             <p className="text-lg font-semibold">Report an Accommodation Problem</p>
             <p className="mt-1 text-sm leading-relaxed text-slate-600">Something wrong in your hall or room? Choose your hall and room and tell us what happened.</p>
           </Link>
-          <Link href="/welfare/report/off-campus" className="card hoverable !p-5">
+          <Link href="/welfare/report/off-campus" className="card hoverable !p-5"><Icon name="house" className="mb-3 text-2xl text-must-600" />
             <p className="text-lg font-semibold">Report an Off-Campus Welfare Issue</p>
             <p className="mt-1 text-sm leading-relaxed text-slate-600">Rent, landlords, safety or utilities where you stay outside campus. No hall or room needed.</p>
           </Link>
-          <Link href="/welfare/accommodation/request" className="card hoverable !p-5">
+          <Link href="/welfare/accommodation/request" className="card hoverable !p-5"><Icon name="clipboard" className="mb-3 text-2xl text-must-600" />
             <p className="text-lg font-semibold">Request On-Campus Accommodation</p>
             <p className="mt-1 text-sm leading-relaxed text-slate-600">Join the waiting list for a place in the halls. The housing office makes the final decision.</p>
           </Link>
