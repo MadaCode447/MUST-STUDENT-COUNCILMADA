@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Icon, type IconName } from "@/components/Icon";
 import { Icon } from "@/components/Icon";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -65,10 +66,10 @@ export function AdminNotificationCentre() {
 
 export function AdminSidebarLinks({ links }: { links: [string, string][] }) {
   const counts = useAdminCounts();
-  const keyByHref: Record<string, string> = {
+  const iconByHref: Record<string, IconName> = { "/admin/hostels":"building", "/admin/users":"users", "/admin/registry":"clipboard", "/admin/positions":"user", "/admin/events":"calendar", "/admin/announcements":"newspaper", "/admin/societies":"users", "/admin/lost-and-found":"folder", "/admin/welfare":"bed", "/admin/academic-affairs":"graduation-cap", "/admin/campaigns":"wallet", "/admin/elections":"vote", "/admin/documents":"file", "/admin/finance":"chart", "/admin/feedback":"message", "/admin/analytics":"chart", "/admin/audit":"shield" };\n  const keyByHref: Record<string, string> = {
     "/admin/societies": "societies", "/admin/lost-and-found": "lostFound",
     "/admin/elections": "elections", "/admin/campaigns": "fundraising",
     "/admin/welfare": "welfare", "/admin/academic-affairs": "academic", "/admin/events": "events", "/admin/feedback": "complaints",
   };
-  return <>{links.map(([href, label]) => <Link key={href} href={href} className="flex items-center gap-2 rounded px-2 py-1.5 hover:bg-must-50"><span>{label}</span><Badge count={counts[keyByHref[href]] ?? 0} /></Link>)}</>;
+  return <>{links.map(([href, label]) => <Link key={href} href={href} className="flex items-center gap-2 rounded px-2 py-1.5 hover:bg-must-50"><Icon name={iconByHref[href] ?? "folder"} className="w-4 text-must-600" /><span>{label}</span><Badge count={counts[keyByHref[href]] ?? 0} /></Link>)}</>;
 }
