@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap");
 
 @tailwind base;
 @tailwind components;
@@ -1831,3 +1831,94 @@ html[data-theme="dark"] .mobile-drawer-heading button { background:var(--panel);
     transform: none !important;
   }
 }
+
+
+/* NyasaBlog-inspired typography and deep-teal colour refinement.
+   Global presentation only: routes, components, data and behaviour are unchanged. */
+:root {
+  --ink: #123f3b;
+  --ink-soft: #285b55;
+  --muted: #657b77;
+  --subtle: #849692;
+  --canvas: #f8faf9;
+  --surface: #ffffff;
+  --panel: #eef3f2;
+  --line: #e0e9e7;
+  --line-strong: #c7d8d4;
+  --accent: #103f3d;
+  --accent-hover: #0b302e;
+  --accent-soft: #e6f0ee;
+  --ring: rgba(16, 63, 61, .2);
+}
+html, body {
+  font-family: "Roboto", Arial, Helvetica, sans-serif;
+}
+body {
+  background: var(--canvas);
+  color: #203c39;
+}
+h1, h2, h3, h4, .section-title, .hero-title,
+.hull-hero h1, .hull-societies-feature h2 {
+  font-family: "Poppins", Arial, sans-serif;
+}
+.site-header, .brevo-header, .hull-mainbar {
+  background: rgba(255,255,255,.97);
+  border-bottom-color: #e0e9e7;
+}
+.nav-link, .dropdown-trigger, .menu-disclosure > summary,
+.brevo-nav-link, .brevo-login-link {
+  color: #285b55;
+}
+.nav-link:hover, .dropdown-trigger:hover,
+.brevo-nav-link:hover, .brevo-login-link:hover {
+  color: #103f3d;
+}
+.nav-link::after { background: #103f3d; }
+.dropdown-link:hover, .brevo-dropdown-menu a:hover {
+  background: #e6f0ee;
+  color: #0b302e;
+}
+.btn, .btn-gold, .brevo-register-button {
+  background: #103f3d;
+  border-color: #103f3d;
+  box-shadow: 0 5px 14px rgba(16,63,61,.16);
+}
+.btn:hover, .btn-gold:hover, .brevo-register-button:hover {
+  background: #0b302e;
+  border-color: #0b302e;
+}
+.btn-ghost {
+  color: #103f3d;
+  border-color: #789b95;
+  background: #fff;
+}
+.btn-ghost:hover { background: #e6f0ee; color: #0b302e; }
+.input:focus {
+  border-color: #103f3d;
+  box-shadow: 0 0 0 3px rgba(16,63,61,.14);
+}
+.label, .eyebrow, .section-title { color: #123f3b; }
+.badge-accent { background: #e6f0ee; color: #103f3d; }
+.hero-glow {
+  background:
+    radial-gradient(55% 65% at 90% 5%, rgba(16,63,61,.10), transparent 72%),
+    linear-gradient(135deg,#fff 0%,#f2f7f6 100%);
+}
+.hull-topbar { background: #103f3d; color: #f2f7f6; }
+.hull-topbar a:hover { color: #c9e2dc; }
+.hull-nav-link, .hull-desktop-nav .dropdown-trigger { color: #123f3b; }
+.hull-nav-link:hover { color: #0b302e; }
+.hull-nav-link::after { background: #103f3d; }
+.hull-societies-feature { background: #e6f0ee; color: #123f3b; }
+.hull-societies-feature h2 { color: #123f3b; }
+.hull-societies-feature p:not(.hull-societies-kicker) { color: #365b55; }
+.hull-societies-button { background: #103f3d; color: #fff; }
+.hull-societies-button:hover { background: #0b302e; color: #fff; }
+.hull-mobile-primary a[href="/societies"] { background: #103f3d; border-color: #103f3d; }
+.hull-hero h1 span { color: #286b61; }
+.hull-hero .hull-button-clear { color: #103f3d; border-color: rgba(16,63,61,.35); }
+.mobile-navigation-panel { background: var(--surface); }
+.mobile-drawer-links a:hover, .mobile-nav-group-links a:hover { color: #103f3d; }
+.mobile-drawer-links a span, .mobile-nav-group-links a span { color: #286b61; }
+:focus-visible { outline-color: #286b61; }
+::selection { background: #d4e7e2; color: #123f3b; }
