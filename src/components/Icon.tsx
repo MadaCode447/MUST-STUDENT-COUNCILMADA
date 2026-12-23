@@ -1,0 +1,17 @@
+import type { HTMLAttributes } from "react";
+
+export type IconName = "bed" | "graduation-cap" | "calendar" | "file" | "wallet" | "users" | "house" | "clipboard" | "heart" | "search" | "home" | "newspaper" | "hand-holding-heart" | "building" | "vote" | "message" | "chevron-right" | "arrow-up-right" | "menu" | "circle-info" | "shield" | "chart" | "settings" | "bell" | "folder" | "landmark" | "user" | "bell";
+const ICON_CLASSES: Record<IconName, string> = {
+  bed:"fa-solid fa-bed", "graduation-cap":"fa-solid fa-graduation-cap", calendar:"fa-solid fa-calendar-days",
+  file:"fa-solid fa-file-lines", wallet:"fa-solid fa-wallet", users:"fa-solid fa-users", house:"fa-solid fa-house",
+  clipboard:"fa-solid fa-clipboard-list", heart:"fa-solid fa-heart", search:"fa-solid fa-magnifying-glass",
+  home:"fa-solid fa-house", newspaper:"fa-solid fa-newspaper", "hand-holding-heart":"fa-solid fa-hand-holding-heart",
+  building:"fa-solid fa-building", vote:"fa-solid fa-check-to-slot", message:"fa-solid fa-message",
+  "chevron-right":"fa-solid fa-chevron-right", "arrow-up-right":"fa-solid fa-arrow-up-right-from-square",
+  menu:"fa-solid fa-bars", "circle-info":"fa-solid fa-circle-info", shield:"fa-solid fa-shield-halved",
+  chart:"fa-solid fa-chart-column", settings:"fa-solid fa-gear", bell:"fa-solid fa-bell",
+  folder:"fa-solid fa-folder-open", landmark:"fa-solid fa-landmark", user:"fa-solid fa-user",
+};
+export function Icon({ name, className = "", ...props }: { name: IconName; className?: string } & Omit<HTMLAttributes<HTMLElement>, "children">) {
+  return <i className={`${ICON_CLASSES[name]} ${className}`.trim()} aria-hidden="true" {...props} />;
+}
