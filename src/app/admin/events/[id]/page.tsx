@@ -7,7 +7,7 @@ import { recordPhysicalTicketSaleAction, saveTicketCategoryAction, scanEventTick
 import { Field, FileField, Flash } from "@/components/ui";
 import { fmtDateTime } from "@/lib/utils";
 
-type P = { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> };
+type P = { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string; scanOk?: string; scanError?: string }> };
 
 export default async function AdminEvent({ params, searchParams }: P) {
   const { id } = await params;
