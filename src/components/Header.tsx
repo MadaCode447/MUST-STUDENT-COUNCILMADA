@@ -20,11 +20,10 @@ export async function Header() {
   return (
     <header className="site-header brevo-header sticky top-0 z-30">
       <div className="brevo-mainbar mx-auto flex min-h-[82px] max-w-7xl items-center justify-between gap-5 px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="brevo-brand group flex min-w-0 shrink-0 items-center gap-3" aria-label="MUST Student Council home">
+        <Link href="/" className="brevo-brand group flex min-w-0 shrink-0 items-center" aria-label="MUST Student Council home">
           <span className="brevo-brand-mark grid h-12 w-12 shrink-0 place-items-center overflow-hidden bg-white p-0">
             <img src="/must-university-logo.svg" alt="Malawi University of Science and Technology crest" className="h-full w-full object-contain" />
           </span>
-          <span className="brevo-brand-name">MUST <span>Student Council</span></span>
         </Link>
 
         <nav className="brevo-desktop-nav hidden items-center xl:flex" aria-label="Main navigation">
@@ -64,8 +63,8 @@ export async function Header() {
             </>
           ) : (
             <>
-              <Link className="brevo-login-link hidden sm:inline-flex" href="/login">Log in</Link>
-              <Link className="brevo-register-button" href="/register">Register</Link>
+              <Link className="brevo-login-link brevo-auth-button brevo-login-button" href="/login">Log in</Link>
+              <Link className="brevo-register-button brevo-auth-button" href="/register">Register</Link>
             </>
           )}
         </div>
@@ -73,7 +72,7 @@ export async function Header() {
       <MobileNavigation groups={GROUPS} />
       <div className="sr-only">
         <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
-        <a href={`tel:${PHONE.replace(/\s/g, "")}`}>{PHONE}</a>
+        <a href={`tel:${PHONE.replace(/\\s/g, "")}`}>{PHONE}</a>
       </div>
     </header>
   );
