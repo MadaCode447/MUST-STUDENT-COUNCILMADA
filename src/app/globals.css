@@ -1804,7 +1804,7 @@ html[data-theme="dark"] .mobile-drawer-heading button { background:var(--panel);
 
 /* Calm page-to-page motion for App Router navigation. */
 .route-transition {
-  animation: routePageEnter 2680ms cubic-bezier(.22, 1, .36, 1) both;
+  animation: routePageEnter 1600ms cubic-bezier(.22, 1, .36, 1) both;
   transform-origin: 50% 0;
   will-change: opacity, transform, filter;
 }
