@@ -110,6 +110,7 @@ model User {
   tokens        EmailToken[]
   rsvps         EventRsvp[]
   donations     Donation[]
+  ticketOrders  TicketOrder[]
   notifications Notification[]
   voteRecords   VoteRecord[]
   feedback      Feedback[]
@@ -189,6 +190,8 @@ model Event {
   createdAt   DateTime    @default(now())
   rsvps       EventRsvp[]
   photos      EventPhoto[]
+  ticketCategories TicketCategory[]
+  ticketOrders TicketOrder[]
 }
 
 model EventRsvp {
@@ -1046,4 +1049,73 @@ model HostelSettings {
   recommendedThreshold         Int      @default(70)
   conditionalThreshold         Int      @default(50)
   updatedAt                    DateTime @updatedAt
+}
+
+
+// ───────────── MUST Event Ticketing ─────────────
+enum TicketType {
+  SINGLE
+  COUPLE
+}
+enum TicketOrderStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+enum TicketSalesChannel {
+  ONLINE
+  PHYSICAL
+}
+model TicketCategory {
+  id        String     @id @default(cuid())
+  eventId   String
+  event     Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  type      TicketType
+  price     Decimal    @db.Decimal(14, 2)
+  quantity  Int
+  sold      Int        @default(0)
+  active    Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  orders    TicketOrder[]
+  @@unique([eventId, type])
+  @@index([eventId, active])
+}
+model TicketOrder {
+  id          String             @id @default(cuid())
+  eventId     String
+  event       Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  categoryId  String
+  category    TicketCategory     @relation(fields: [categoryId], references: [id])
+  userId      String?
+  user        User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  buyerName   String
+  buyerEmail  String
+  buyerPhone  String?
+  quantity    Int
+  unitPrice   Decimal            @db.Decimal(14, 2)
+  total       Decimal            @db.Decimal(14, 2)
+  currency    String             @default("MWK")
+  status      TicketOrderStatus  @default(PENDING)
+  channel     TicketSalesChannel @default(ONLINE)
+  txRef       String             @unique
+  providerRef String?
+  sellerId    String?
+  createdAt   DateTime           @default(now())
+  paidAt      DateTime?
+  tickets     EventTicket[]
+  @@index([eventId, status])
+  @@index([buyerEmail])
+}
+model EventTicket {
+  id            String      @id @default(cuid())
+  orderId       String
+  order         TicketOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  code          String      @unique
+  admissionCount Int        @default(1)
+  scannedAt     DateTime?
+  scannedById   String?
+  createdAt     DateTime    @default(now())
+  @@index([orderId])
 }
