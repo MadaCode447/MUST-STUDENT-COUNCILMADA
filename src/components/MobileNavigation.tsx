@@ -7,7 +7,9 @@ import { Icon, type IconName } from "@/components/Icon";
 type Item = [href: string, label: string];
 type Group = { label: string; items: Item[] };
 
-const NAV_ICONS: Record<string, IconName> = { "/": "home", "/leadership": "users", "/news": "newspaper", "/events": "calendar", "/fundraising": "wallet", "/societies": "users", "/lost-and-found": "folder", "/feedback": "message", "/welfare": "bed", "/hostels": "building", "/academic-affairs": "graduation-cap", "/documents": "file", "/register": "vote", "/transparency": "circle-info" };\n\nconst PRIMARY: Item[] = [
+const NAV_ICONS: Record<string, IconName> = { "/": "home", "/leadership": "users", "/news": "newspaper", "/events": "calendar", "/fundraising": "wallet", "/societies": "users", "/lost-and-found": "folder", "/feedback": "message", "/welfare": "bed", "/hostels": "building", "/academic-affairs": "graduation-cap", "/documents": "file", "/register": "vote", "/transparency": "circle-info" };
+
+const PRIMARY: Item[] = [
   ["/", "Home"],
   ["/leadership", "Student Leadership"],
   ["/news", "News & Updates"],
