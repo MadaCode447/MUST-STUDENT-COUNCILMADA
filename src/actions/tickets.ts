@@ -8,7 +8,7 @@ import { getUser, requirePermission } from "@/lib/auth";
 import { initiatePayment, paymentsConfigured } from "@/lib/payments";
 
 const code = () => randomBytes(18).toString("base64url").toUpperCase();
-const back = (eventId: string, message: string, kind = "error") =>
+const back = (eventId: string, message: string, kind = "error"): never =>
   redirect(`/events/${eventId}?${kind}=${encodeURIComponent(message)}`);
 
 export async function saveTicketCategoryAction(fd: FormData) {
