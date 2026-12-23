@@ -55,7 +55,11 @@ export default async function AdminEvent({ params, searchParams }: P) {
           <div className="mt-2 space-y-2">{e.ticketCategories.flatMap((cat) => cat.orders.map((order) => ({ ...order, ticketType: cat.type }))).map((order) => <div key={order.id} className="rounded-lg border p-3 text-sm">
             <p className="font-medium">{order.buyerName} · {order.ticketType === "SINGLE" ? "Single" : "Couple"} · {order.quantity} ticket(s) · MK {Number(order.total).toLocaleString("en-MW")}</p>
             <p className="text-xs text-slate-500">{order.channel} · {order.txRef}</p>
-            <div className="mt-2 flex flex-wrap gap-2">{order.tickets.map((ticket) => <span key={ticket.id} className="rounded bg-slate-100 px-2 py-1 font-mono text-xs">{ticket.code}{ticket.scannedAt ? " · USED" : ""}</span>)}</div>
+            <div className="mt-2 grid gap-3 sm:grid-cols-2">{order.tickets.map((ticket) => <div key={ticket.id} className="flex items-center gap-3 rounded bg-slate-50 p-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="h-20 w-20" src={\`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=\${encodeURIComponent(ticket.code)}\`} alt="Ticket QR code"/>
+              <div><p className="break-all font-mono text-xs">{ticket.code}</p><p className="text-xs text-slate-500">{ticket.scannedAt ? "USED" : "NOT USED"}</p></div>
+            </div>)}</div>
           </div>)}</div>
         </div>
         <div className="mt-5 border-t pt-4">
