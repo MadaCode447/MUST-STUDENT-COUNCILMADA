@@ -22,6 +22,8 @@ export default async function AdminEvent({ params, searchParams }: P) {
       <h1 className="text-2xl font-bold">{e.title}</h1>
       <p className="text-sm text-slate-500">{fmtDateTime(e.startsAt)} · {e.venue}</p>
       <Flash {...q} />
+      {q.scanOk && <p className="mt-3 rounded-lg bg-green-50 p-3 text-sm font-semibold text-green-800">{q.scanOk}</p>}
+      {q.scanError && <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-800">{q.scanError}</p>}
 
 
       <section className="card mt-4">
@@ -46,6 +48,14 @@ export default async function AdminEvent({ params, searchParams }: P) {
               <button className="btn btn-sm">Record physical sale</button>
             </form>
           </div>)}
+        </div>
+        <div className="mt-5 border-t pt-4">
+          <h3 className="font-semibold">Recent confirmed ticket orders</h3>
+          <div className="mt-2 space-y-2">{e.ticketCategories.flatMap((cat) => cat.orders.map((order) => ({ ...order, ticketType: cat.type }))).map((order) => <div key={order.id} className="rounded-lg border p-3 text-sm">
+            <p className="font-medium">{order.buyerName} · {order.ticketType === "SINGLE" ? "Single" : "Couple"} · {order.quantity} ticket(s) · MK {Number(order.total).toLocaleString("en-MW")}</p>
+            <p className="text-xs text-slate-500">{order.channel} · {order.txRef}</p>
+            <div className="mt-2 flex flex-wrap gap-2">{order.tickets.map((ticket) => <span key={ticket.id} className="rounded bg-slate-100 px-2 py-1 font-mono text-xs">{ticket.code}{ticket.scannedAt ? " · USED" : ""}</span>)}</div>
+          </div>)}</div>
         </div>
         <div className="mt-5 border-t pt-4">
           <h3 className="font-semibold">Entrance ticket validation</h3>
