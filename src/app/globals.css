@@ -1922,3 +1922,41 @@ h1, h2, h3, h4, .section-title, .hero-title,
 .mobile-drawer-links a span, .mobile-nav-group-links a span { color: #286b61; }
 :focus-visible { outline-color: #286b61; }
 ::selection { background: #d4e7e2; color: #123f3b; }
+
+
+/* Rectangular account actions beside the logo-only header. */
+.brevo-auth-button {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #103f3d;
+  border-radius: 6px;
+  padding: .62rem 1.15rem;
+  font-size: .82rem;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
+}
+.brevo-login-button {
+  background: #fff;
+  color: #103f3d;
+}
+.brevo-login-button:hover {
+  background: #e6f0ee;
+  color: #0b302e;
+  border-color: #0b302e;
+}
+.brevo-auth-button.brevo-register-button {
+  border-radius: 6px;
+}
+.brevo-auth-button:hover { transform: translateY(-1px); }
+@media (max-width: 640px) {
+  .brevo-auth-button {
+    min-height: 38px;
+    padding: .5rem .8rem;
+    font-size: .76rem;
+  }
+}
