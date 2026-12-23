@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { verifyPayment, verifyWebhookSignature } from "@/lib/payments";
+import { confirmTicketOrder } from "@/lib/ticketing";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,23 @@ export async function POST(req: Request) {
   const donation = await db.donation.findFirst({
     where: { OR: refs.flatMap((r) => [{ txRef: r }, { providerRef: r }]) },
   });
-  if (!donation) return NextResponse.json({ ok: true }); // unknown ref: acknowledge so the provider stops retrying
+  if (!donation) {
+    const order = await db.ticketOrder.findFirst({ where: { OR: refs.map((r) => ({ txRef: r })) } });
+    if (!order || order.status === "PAID" || order.status !== "PENDING") return NextResponse.json({ ok: true });
+    const v = await verifyPayment(order.txRef);
+    if (v.paid && v.currency === order.currency && v.amount === Number(order.total)) {
+      await confirmTicketOrder(order.txRef, v.providerRef);
+      await audit(null, "TICKET_ORDER_PAID", "TicketOrder", order.id);
+    } else if (!v.paid) {
+      await db.$transaction(async (tx) => {
+        const changed = await tx.ticketOrder.updateMany({ where: { id: order.id, status: "PENDING" }, data: { status: "FAILED" } });
+        if (changed.count) await tx.ticketCategory.update({ where: { id: order.categoryId }, data: { sold: { decrement: order.quantity } } });
+      });
+    } else {
+      await audit(null, "TICKET_PAYMENT_AMOUNT_MISMATCH", "TicketOrder", order.id);
+    }
+    return NextResponse.json({ ok: true });
+  }
   if (donation.status === "CONFIRMED") return NextResponse.json({ ok: true }); // idempotent
 
   // Never trust the webhook body: ask the gateway directly and compare amount/currency.
@@ -45,7 +62,8 @@ export async function POST(req: Request) {
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const tx = url.searchParams.get("tx_ref") ?? url.searchParams.get("reference") ?? url.searchParams.get("tx") ?? "";
-  const dest = new URL("/fundraising/thanks", url.origin);
+  const ticketOrder = tx ? await db.ticketOrder.findUnique({ where: { txRef: tx }, select: { id: true } }) : null;
+  const dest = new URL(ticketOrder ? "/tickets/thanks" : "/fundraising/thanks", url.origin);
   if (tx) dest.searchParams.set("tx", tx);
   return NextResponse.redirect(dest, 303);
 }

@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { getUser } from "@/lib/auth";
 import { cancelRsvpAction, rsvpAction } from "@/actions/events";
+import { buyTicketsAction } from "@/actions/tickets";
 import { Container, DemoTag, Flash } from "@/components/ui";
 import { fmtDateTime } from "@/lib/utils";
 
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: Pick<P, "params">): Promise<M
 export default async function EventPage({ params, searchParams }: P) {
   const { id } = await params;
   const q = await searchParams;
-  const e = await db.event.findUnique({ where: { id }, include: { photos: true } });
+  const e = await db.event.findUnique({ where: { id }, include: { photos: true, ticketCategories: { where: { active: true }, orderBy: { type: "asc" } } } });
   if (!e || e.status === "DRAFT") notFound();
   const user = await getUser();
   const [confirmed, mine] = await Promise.all([
@@ -42,6 +43,31 @@ export default async function EventPage({ params, searchParams }: P) {
         <div className="card"><dt className="text-slate-500">Capacity</dt><dd className="font-medium">{e.capacity ? `${confirmed} / ${e.capacity} registered` : `${confirmed} registered (no limit)`}</dd></div>
       </dl>
       <div className="card mt-4 whitespace-pre-line">{e.description}</div>
+      <div className="card mt-5">
+        <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-bold">Buy event tickets</h2><span className="badge">Single or Couple</span></div>
+        {e.status === "PUBLISHED" && !over && e.ticketCategories.length > 0 ? (
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            {e.ticketCategories.map((category) => {
+              const remaining = Math.max(0, category.quantity - category.sold);
+              return <div key={category.id} className="rounded-xl border border-slate-200 p-4">
+                <h3 className="text-lg font-semibold">{category.type === "SINGLE" ? "Single ticket" : "Couple ticket"}</h3>
+                <p className="mt-1 text-sm text-slate-500">{category.type === "SINGLE" ? "Admits one person." : "Admits two people together."}</p>
+                <p className="mt-3 text-2xl font-bold">MK {Number(category.price).toLocaleString("en-MW")}</p>
+                <p className="text-xs text-slate-500">{remaining} ticket(s) remaining</p>
+                {remaining > 0 ? <form action={buyTicketsAction} className="mt-4 grid gap-2">
+                  <input type="hidden" name="eventId" value={id}/><input type="hidden" name="categoryId" value={category.id}/>
+                  <label className="text-sm font-medium">Quantity</label><input className="input" name="quantity" type="number" min="1" max={Math.min(10, remaining)} defaultValue="1" required/>
+                  <label className="text-sm font-medium">Buyer name</label><input className="input" name="buyerName" defaultValue={user?.name ?? ""} required maxLength={100}/>
+                  <label className="text-sm font-medium">Email for ticket delivery</label><input className="input" name="buyerEmail" type="email" defaultValue={user?.email ?? ""} required/>
+                  <label className="text-sm font-medium">Phone number (optional)</label><input className="input" name="buyerPhone" type="tel" defaultValue={user?.phone ?? ""}/>
+                  <button className="btn mt-2">Buy with PayChangu</button>
+                </form> : <p className="mt-4 text-sm font-semibold text-red-700">Sold out</p>}
+              </div>;
+            })}
+          </div>
+        ) : <p className="mt-3 text-sm text-slate-500">{e.ticketCategories.length === 0 ? "Tickets are not on sale for this event yet." : "Ticket sales are closed."}</p>}
+        <p className="mt-3 text-xs text-slate-500">Public guests and MUST students can purchase. Physical tickets are available from authorised Council sellers.</p>
+      </div>
 
       {e.status === "PUBLISHED" && !over && (
         <div className="card mt-4">
