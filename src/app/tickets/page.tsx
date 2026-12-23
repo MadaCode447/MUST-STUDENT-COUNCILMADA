@@ -7,7 +7,15 @@ export const dynamic = "force-dynamic";
 export default async function MyTickets() {
   const user = await requireUser();
   const orders = await db.ticketOrder.findMany({
-    where: { userId: user.id, status: "PAID" },
+    where: {
+      status: "PAID",
+      OR: [
+        { userId: user.id },
+        // Recover guest/legacy purchases made with this account email,
+        // but only when the order is not already owned by another account.
+        { userId: null, buyerEmail: { equals: user.email, mode: "insensitive" } },
+      ],
+    },
     include: { event: true, category: true, tickets: true },
     orderBy: { paidAt: "desc" },
   });
