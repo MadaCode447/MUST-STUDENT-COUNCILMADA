@@ -2,21 +2,18 @@
 
 import { useEffect, useState } from "react";
 
+// Reuse the two official MUST homepage photographs that were previously linked
+// successfully. Keeping these as remote URLs avoids low-resolution local copies.
 const slides = [
   {
-    src: "/images/campus/must-campus-walkway.webp",
-    alt: "MUST students walking along a campus building",
-    label: "Campus life",
-  },
-  {
-    src: "/images/campus/must-campus-building.webp",
-    alt: "MUST campus academic building and landscaped grounds",
+    src: "https://www.must.ac.mw/storage/52/must_uploads_20231109104414.png",
+    alt: "MUST academic buildings and central campus walkway",
     label: "The MUST campus",
   },
   {
-    src: "/images/campus/must-campus-students.webp",
-    alt: "MUST students spending time together outside a campus building",
-    label: "Student community",
+    src: "https://www.must.ac.mw/storage/142/must_uploads_20240216101631.png",
+    alt: "MUST academic building illuminated at night",
+    label: "Campus architecture",
   },
 ];
 
@@ -37,7 +34,7 @@ export function HeroSlideshow() {
     <div
       className="hull-hero-photo"
       role="region"
-      aria-label="MUST campus buildings and student life photo slideshow"
+      aria-label="Official MUST homepage photo slideshow"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -65,7 +62,9 @@ export function HeroSlideshow() {
         </div>
         <button type="button" onClick={next} aria-label="Next campus photo">›</button>
       </div>
-      <span className="hull-hero-photo-credit">MUST campus collection</span>
+      <a className="hull-hero-photo-credit" href="https://www.must.ac.mw/" target="_blank" rel="noreferrer">
+        Photos: MUST official website
+      </a>
     </div>
   );
 }
