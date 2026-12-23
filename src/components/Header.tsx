@@ -58,6 +58,7 @@ export async function Header() {
           </form>
           {user ? (
             <>
+              <Link className="brevo-login-link inline-flex" href="/tickets">My Tickets</Link>
               <Link className="brevo-login-link inline-flex" href={isStaff(user.role) ? "/admin" : "/dashboard"}>Dashboard</Link>
               <form action={logoutAction}><button className="brevo-register-button" type="submit">Log out</button></form>
             </>
