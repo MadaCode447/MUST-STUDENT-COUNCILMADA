@@ -62,7 +62,8 @@ export async function POST(req: Request) {
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const tx = url.searchParams.get("tx_ref") ?? url.searchParams.get("reference") ?? url.searchParams.get("tx") ?? "";
-  const dest = new URL("/fundraising/thanks", url.origin);
+  const ticketOrder = tx ? await db.ticketOrder.findUnique({ where: { txRef: tx }, select: { id: true } }) : null;
+  const dest = new URL(ticketOrder ? "/tickets/thanks" : "/fundraising/thanks", url.origin);
   if (tx) dest.searchParams.set("tx", tx);
   return NextResponse.redirect(dest, 303);
 }
