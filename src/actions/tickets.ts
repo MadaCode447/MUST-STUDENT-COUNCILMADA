@@ -69,7 +69,7 @@ export async function buyTicketsAction(fd: FormData) {
         unitPrice: category.price, total, txRef, channel: "ONLINE",
       }});
     });
-    let checkoutUrl: string;
+    let checkoutUrl = "";
     try {
       ({ checkoutUrl } = await initiatePayment({
         txRef, amount: total, email: parsed.data.buyerEmail, name: parsed.data.buyerName,
