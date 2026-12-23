@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/Icon";
-import { Icon } from "@/components/Icon";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 type Counts = Record<string, number>;
