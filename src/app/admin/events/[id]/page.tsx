@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { addEventPhotoAction, cancelEventAction, toggleAttendanceAction } from "@/actions/admin";
-import { recordPhysicalTicketSaleAction, saveTicketCategoryAction, scanEventTicketAction } from "@/actions/tickets";
+import { recordPhysicalTicketSaleAction, saveTicketCategoryAction } from "@/actions/tickets";
+import { TicketQrScanner } from "@/components/ticket-qr-scanner";
 import { Field, FileField, Flash } from "@/components/ui";
 import { fmtDateTime } from "@/lib/utils";
 
@@ -59,10 +60,7 @@ export default async function AdminEvent({ params, searchParams }: P) {
         </div>
         <div className="mt-5 border-t pt-4">
           <h3 className="font-semibold">Entrance ticket validation</h3>
-          <form action={scanEventTicketAction} className="mt-2 flex flex-wrap gap-2">
-            <input type="hidden" name="eventId" value={id}/><input className="input min-w-0 flex-1" name="ticketCode" placeholder="Scan or enter ticket code" required/>
-            <button className="btn">Validate ticket</button>
-          </form>
+          <TicketQrScanner eventId={id} />
         </div>
       </section>
       <section className="card mt-4 overflow-x-auto !p-0">
