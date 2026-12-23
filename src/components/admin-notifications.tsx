@@ -65,7 +65,8 @@ export function AdminNotificationCentre() {
 
 export function AdminSidebarLinks({ links }: { links: [string, string][] }) {
   const counts = useAdminCounts();
-  const iconByHref: Record<string, IconName> = { "/admin/hostels":"building", "/admin/users":"users", "/admin/registry":"clipboard", "/admin/positions":"user", "/admin/events":"calendar", "/admin/announcements":"newspaper", "/admin/societies":"users", "/admin/lost-and-found":"folder", "/admin/welfare":"bed", "/admin/academic-affairs":"graduation-cap", "/admin/campaigns":"wallet", "/admin/elections":"vote", "/admin/documents":"file", "/admin/finance":"chart", "/admin/feedback":"message", "/admin/analytics":"chart", "/admin/audit":"shield" };\n  const keyByHref: Record<string, string> = {
+  const iconByHref: Record<string, IconName> = { "/admin/hostels":"building", "/admin/users":"users", "/admin/registry":"clipboard", "/admin/positions":"user", "/admin/events":"calendar", "/admin/announcements":"newspaper", "/admin/societies":"users", "/admin/lost-and-found":"folder", "/admin/welfare":"bed", "/admin/academic-affairs":"graduation-cap", "/admin/campaigns":"wallet", "/admin/elections":"vote", "/admin/documents":"file", "/admin/finance":"chart", "/admin/feedback":"message", "/admin/analytics":"chart", "/admin/audit":"shield" };
+  const keyByHref: Record<string, string> = {
     "/admin/societies": "societies", "/admin/lost-and-found": "lostFound",
     "/admin/elections": "elections", "/admin/campaigns": "fundraising",
     "/admin/welfare": "welfare", "/admin/academic-affairs": "academic", "/admin/events": "events", "/admin/feedback": "complaints",
