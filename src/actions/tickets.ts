@@ -45,7 +45,8 @@ export async function buyTicketsAction(fd: FormData) {
   if (!paymentsConfigured()) back(parsed.data.eventId, "Online ticket payments are not configured yet.");
   const user = await getUser();
   const category = await db.ticketCategory.findUnique({ where: { id: parsed.data.categoryId }, include: { event: true } });
-  if (!category || category.eventId !== parsed.data.eventId || !category.active || category.event.status !== "PUBLISHED" || category.event.endsAt <= new Date())
+  if (!category) back(parsed.data.eventId, "This ticket option is no longer available.");
+  if (category.eventId !== parsed.data.eventId || !category.active || category.event.status !== "PUBLISHED" || category.event.endsAt <= new Date())
     back(parsed.data.eventId, "This ticket option is no longer available.");
   const txRef = `MUSTTKT-${Date.now()}-${randomBytes(5).toString("hex").toUpperCase()}`;
   const total = Number(category.price) * parsed.data.quantity;
