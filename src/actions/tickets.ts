@@ -21,6 +21,8 @@ export async function saveTicketCategoryAction(fd: FormData) {
     redirect("/admin/events?error=Enter+a+valid+ticket+price+and+quantity.");
   const event = await db.event.findUnique({ where: { id: eventId } });
   if (!event || event.status === "CANCELLED") redirect("/admin/events?error=Event+not+available.");
+  const existing = await db.ticketCategory.findUnique({ where: { eventId_type: { eventId, type: type as "SINGLE" | "COUPLE" } } });
+  if (existing && quantity < existing.sold) redirect(`/admin/events/${eventId}?error=Quantity+cannot+be+less+than+tickets+already+sold.`);
   await db.ticketCategory.upsert({
     where: { eventId_type: { eventId, type: type as "SINGLE" | "COUPLE" } },
     create: { eventId, type: type as "SINGLE" | "COUPLE", price, quantity },
@@ -49,6 +51,11 @@ export async function buyTicketsAction(fd: FormData) {
   const total = Number(category.price) * parsed.data.quantity;
   try {
     const order = await db.$transaction(async (tx) => {
+      const expired = await tx.ticketOrder.findMany({ where: { categoryId: category.id, status: "PENDING", createdAt: { lt: new Date(Date.now() - 15 * 60_000) } }, select: { id: true, quantity: true } });
+      for (const stale of expired) {
+        const changed = await tx.ticketOrder.updateMany({ where: { id: stale.id, status: "PENDING" }, data: { status: "FAILED" } });
+        if (changed.count) await tx.ticketCategory.update({ where: { id: category.id }, data: { sold: { decrement: stale.quantity } } });
+      }
       const reserved = await tx.ticketCategory.updateMany({
         where: { id: category.id, active: true, sold: { lte: category.quantity - parsed.data.quantity } },
         data: { sold: { increment: parsed.data.quantity } },
