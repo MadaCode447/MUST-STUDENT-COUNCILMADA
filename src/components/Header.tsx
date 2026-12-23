@@ -54,7 +54,7 @@ export async function Header() {
           <form action="/search" method="get" role="search" className="brevo-search-form hidden 2xl:flex">
             <label className="sr-only" htmlFor="brevo-site-search">Search the website</label>
             <input id="brevo-site-search" type="search" name="q" placeholder="Search" />
-            <button type="submit" aria-label="Submit search">⌕</button>
+            <button type="submit" aria-label="Submit search"><i className="fa-solid fa-magnifying-glass" aria-hidden="true" /></button>
           </form>
           {user ? (
             <>
