@@ -2,9 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { DemoTag, Empty, Progress } from "@/components/ui";
 import { fmtDate, fmtDateTime, mwk } from "@/lib/utils";
-import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { Icon } from "@/components/Icon";
-import { ScrollStory } from "@/components/ScrollStory";
 
 const Section = ({ eyebrow, title, href, linkText, children }: {
   eyebrow?: string; title: string; href?: string; linkText?: string; children: React.ReactNode;
@@ -33,23 +31,22 @@ export default async function Home() {
   const raised = await Promise.all(campaigns.map((c) => db.donation.aggregate({ where: { campaignId: c.id, status: "CONFIRMED" }, _sum: { amount: true } })));
 
   return (
-    <ScrollStory>
+    <>
       {notices.length > 0 && <div className="hull-notice"><div className="hull-notice-inner mx-auto max-w-7xl px-4 sm:px-6 lg:px-10"><div className="hull-notice-label"><Icon name="bell" /> <span>CAMPUS NOTICE</span></div><Link className="hull-notice-title" href={`/news/${notices[0].slug}`}>{notices[0].title}</Link><Link className="hull-notice-action" href="/news">View notice <Icon name="arrow-up-right" /> </Link></div></div>}
 
-      <section className="hull-hero">
-        <HeroSlideshow />
-        <div className="hull-hero-overlay" />
-        <div className="relative mx-auto flex min-h-[590px] max-w-7xl items-end px-4 pb-16 pt-24 sm:px-6 lg:min-h-[700px] lg:px-10 lg:pb-24">
-          <div className="hull-hero-copy">
-            <p className="hull-kicker hull-kicker-light">MALAWI UNIVERSITY OF SCIENCE AND TECHNOLOGY</p>
-            <h1>Make your<br /><span>voice</span> count.</h1>
-            <p>Welcome to the MUST Student Council. Your representative platform for student leadership, campus life, opportunities and support.</p>
+      <section className="must-home-hero">
+        <div className="must-home-hero-shade" />
+        <div className="relative mx-auto flex min-h-[480px] max-w-7xl items-center px-5 py-20 sm:px-8 lg:min-h-[590px] lg:px-12">
+          <div className="must-home-hero-copy">
+            <p className="must-home-overline">MALAWI UNIVERSITY OF SCIENCE AND TECHNOLOGY</p>
+            <h1>Where every<br /><span>student voice</span><br />matters.</h1>
+            <p>The official platform of the MUST Student Council — representing students, strengthening campus life and turning your concerns into action.</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/leadership" className="hull-button hull-button-lime">Meet your leaders <span>↗</span></Link>
-              <Link href="/events" className="hull-button hull-button-clear">Explore campus life</Link>
+              <Link href="/leadership" className="must-home-primary">Meet your student leaders <span>↗</span></Link>
+              <Link href="/events" className="must-home-secondary">Explore campus life</Link>
             </div>
           </div>
-          <div className="hull-hero-side">STUDENT VOICE <b>•</b> STUDENT ACTION <b>•</b> STUDENT FUTURE</div>
+          <div className="must-home-motto">WHERE EXCELLENCE REIGNS</div>
         </div>
       </section>
 
@@ -112,6 +109,6 @@ export default async function Home() {
       {campaigns.length > 0 && <section className="hull-opportunities"><div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-10 lg:py-20"><div className="mb-8"><p className="hull-kicker">MAKE AN IMPACT</p><h2 className="hull-section-title">Student opportunities</h2></div><div className="grid gap-5 md:grid-cols-2">{campaigns.map((c, i) => { const total = Number(raised[i]._sum.amount ?? 0); return <Link key={c.id} href={`/fundraising/${c.slug}`} className="hull-campaign"><h3>{c.title}{c.isDemo && <DemoTag />}</h3><p>{c.objective}</p><Progress value={total} max={Number(c.target)} /><p><b>{mwk(total)}</b> of {mwk(Number(c.target))}</p></Link>; })}</div></div></section>}
 
       {openElection && <section className="hull-election"><div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 py-12 sm:px-6 md:flex-row md:items-center lg:px-10"><div><p>YOUR CAMPUS. YOUR CHOICE.</p><h2>Student elections are open.</h2><span>Make your voice count. Take part today.</span></div><Link href={`/elections/${openElection.id}`} className="hull-button hull-button-lime">Vote now ↗</Link></div></section>}
-    </ScrollStory>
+    </>
   );
 }
