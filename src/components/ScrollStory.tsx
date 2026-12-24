@@ -19,6 +19,8 @@ export function ScrollStory({ children }: { children: React.ReactNode }) {
       return;
     }
 
+    root.classList.add("is-enhanced");
+
     scenes.forEach((scene, index) => {
       scene.style.setProperty("--scene-delay", `${Math.min(index % 3, 2) * 90}ms`);
     });
