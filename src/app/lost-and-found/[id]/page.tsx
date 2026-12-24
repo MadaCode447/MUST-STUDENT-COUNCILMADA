@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon } from "@/components/Icon";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { getUser } from "@/lib/auth";
@@ -48,7 +49,7 @@ export default async function ItemPage({ params, searchParams }: {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={item.imageUrl} alt={item.title} className="aspect-[4/3] w-full object-cover" />
           ) : (
-            <div className="grid aspect-[4/3] w-full place-items-center text-8xl" aria-hidden="true">{CATEGORY_ICON[item.category] ?? "📦"}</div>
+            <div className="grid aspect-[4/3] w-full place-items-center text-7xl text-must-600" aria-hidden="true"><Icon name={CATEGORY_ICON[item.category] ?? "box"} /></div>
           )}
         </div>
 
@@ -61,7 +62,7 @@ export default async function ItemPage({ params, searchParams }: {
           <p className="mt-4 whitespace-pre-line leading-relaxed text-slate-700">{item.description}</p>
 
           <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
-            <div><dt className="text-slate-500">Category</dt><dd className="font-medium">{CATEGORY_ICON[item.category] ?? "📦"} {item.category}</dd></div>
+            <div><dt className="text-slate-500">Category</dt><dd className="inline-flex items-center gap-2 font-medium"><Icon name={CATEGORY_ICON[item.category] ?? "box"} /> {item.category}</dd></div>
             <div><dt className="text-slate-500">{isFound ? "Found at" : "Lost at"}</dt><dd className="font-medium">{item.location}</dd></div>
             <div><dt className="text-slate-500">{isFound ? "Date found" : "Date lost"}</dt><dd className="font-medium">{fmtDate(item.eventDate)}</dd></div>
             <div><dt className="text-slate-500">Reported</dt><dd className="font-medium">{fmtDate(item.createdAt)}</dd></div>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon } from "@/components/Icon";
 import { reviewClaimAction } from "@/actions/lostfound";
 import { CATEGORY_ICON, STATUS_LABEL, firstName } from "@/lib/lostfound";
 import { fmtDate, fmtDateTime } from "@/lib/utils";
@@ -38,7 +39,7 @@ export function ItemCard({ item }: { item: CardItem }) {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={item.imageUrl} alt={item.title} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
           ) : (
-            <div className="grid h-full w-full place-items-center text-6xl" aria-hidden="true">{CATEGORY_ICON[item.category] ?? "📦"}</div>
+            <div className="grid h-full w-full place-items-center text-5xl text-must-600" aria-hidden="true"><Icon name={CATEGORY_ICON[item.category] ?? "box"} /></div>
           )}
           <span className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-xs font-semibold shadow-soft ${item.kind === "LOST" ? "bg-red-600 text-white" : "bg-must-600 text-white"}`}>
             {item.kind === "LOST" ? "Lost" : "Found"}
@@ -49,15 +50,15 @@ export function ItemCard({ item }: { item: CardItem }) {
       <div className="flex flex-1 flex-col gap-2 p-5">
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={item.status} compact />
-          <span className="text-xs text-slate-500">{CATEGORY_ICON[item.category] ?? "📦"} {item.category}</span>
+          <span className="inline-flex items-center gap-1.5 text-xs text-slate-500"><Icon name={CATEGORY_ICON[item.category] ?? "box"} /> {item.category}</span>
         </div>
         <h2 className="text-lg font-semibold leading-snug">
           <Link href={`/lost-and-found/${item.id}`} className="hover:underline">{item.title}</Link>
         </h2>
         <p className="line-clamp-2 text-sm leading-relaxed text-slate-600">{item.description}</p>
         <dl className="mt-1 grid gap-1 text-xs text-slate-500">
-          <div className="flex gap-1.5"><dt className="sr-only">Location</dt><dd>📍 {item.location}</dd></div>
-          <div className="flex gap-1.5"><dt className="sr-only">Date</dt><dd>🗓 {item.kind === "LOST" ? "Lost" : "Found"} on {fmtDate(item.eventDate)}</dd></div>
+          <div className="flex gap-1.5"><dt className="sr-only">Location</dt><dd className="inline-flex items-center gap-1.5"><Icon name="location-dot" /> {item.location}</dd></div>
+          <div className="flex gap-1.5"><dt className="sr-only">Date</dt><dd className="inline-flex items-center gap-1.5"><Icon name="calendar" /> {item.kind === "LOST" ? "Lost" : "Found"} on {fmtDate(item.eventDate)}</dd></div>
           <div className="flex gap-1.5"><dt className="sr-only">Reported by</dt><dd>Reported by {firstName(item.reporterName)}</dd></div>
         </dl>
         <div className="mt-auto pt-3">

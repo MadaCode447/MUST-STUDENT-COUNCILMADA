@@ -1,12 +1,14 @@
 // Shared constants and small helpers for MUST Lost & Found. No secrets, safe to import anywhere.
+import type { IconName } from "@/components/Icon";
 
 export const CATEGORIES = [
   "Phone", "Laptop", "Wallet", "ID Card", "Student ID", "Books", "Keys", "Bags", "Clothing", "Electronics", "Other",
 ] as const;
 
-export const CATEGORY_ICON: Record<string, string> = {
-  Phone: "📱", Laptop: "💻", Wallet: "👛", "ID Card": "🪪", "Student ID": "🎓", Books: "📚",
-  Keys: "🔑", Bags: "🎒", Clothing: "👕", Electronics: "🔌", Other: "📦",
+export const CATEGORY_ICON: Record<string, IconName> = {
+  Phone: "mobile-screen-button", Laptop: "laptop", Wallet: "wallet", "ID Card": "id-card",
+  "Student ID": "graduation-cap", Books: "book-open", Keys: "key", Bags: "bag-shopping",
+  Clothing: "shirt", Electronics: "plug", Other: "box",
 };
 
 export const HELD_BY: Record<string, string> = {

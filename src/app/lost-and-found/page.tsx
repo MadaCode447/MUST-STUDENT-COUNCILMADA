@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon } from "@/components/Icon";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getUser } from "@/lib/auth";
@@ -63,14 +64,14 @@ export default async function LostAndFound({ searchParams }: { searchParams: Pro
       <PageHeader title="MUST Lost & Found" sub="Lost something on campus, or picked up something that isn't yours? Report it here and help it get back to its owner.">
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           <Link href="/lost-and-found/report/lost" className="card flex items-start gap-4 !p-5 hover:!border-red-300">
-            <span className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-red-50 text-2xl" aria-hidden="true">🔎</span>
+            <span className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-red-50 text-xl text-red-700" aria-hidden="true"><Icon name="search" /></span>
             <span>
               <span className="block text-lg font-semibold text-red-800">Report Lost Item</span>
               <span className="mt-1 block text-sm leading-relaxed text-slate-600">I lost something and want to get it back.</span>
             </span>
           </Link>
           <Link href="/lost-and-found/report/found" className="card flex items-start gap-4 !p-5 hover:!border-must-500">
-            <span className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-must-50 text-2xl" aria-hidden="true">🙌</span>
+            <span className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-must-50 text-xl text-must-700" aria-hidden="true"><Icon name="hand-holding-heart" /></span>
             <span>
               <span className="block text-lg font-semibold text-must-700">Report Found Item</span>
               <span className="mt-1 block text-sm leading-relaxed text-slate-600">I found or collected something that belongs to someone else.</span>
