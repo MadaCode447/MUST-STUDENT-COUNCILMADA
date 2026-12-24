@@ -596,6 +596,85 @@ export async function importRegistryAction(fd: FormData) {
   go(back, { ok: `Semester roster “${label}” activated with ${cleaned.length} students. Previous semester records have been archived.` });
 }
 
+
+/** Append one year group to the active semester roster without creating or replacing a semester. */
+export async function appendRegistryYearGroupAction(fd: FormData) {
+  const admin = await requirePermission("registry.manage");
+  const back = "/admin/registry";
+  const yearOfStudy = Number(s(fd, "yearOfStudy"));
+  if (!Number.isInteger(yearOfStudy) || yearOfStudy < 1 || yearOfStudy > 5)
+    go(back, { error: "Select a valid year of study (Year 1 to Year 5)." });
+
+  const uploadedFile = fd.get("registryFile");
+  const csvText = uploadedFile instanceof File && uploadedFile.size > 0 ? await uploadedFile.text() : s(fd, "csv");
+  const rows = parseRegistryRows(csvText).filter((r) => r[0] && !(r[0].toLowerCase().includes("reg") && (r[1] ?? "").toLowerCase().includes("name")));
+  if (!rows.length) go(back, { error: "No student rows found. Choose a CSV file or paste CSV/tab-separated rows." });
+
+  const seen = new Set<string>();
+  const cleaned: { regNumber: string; fullName: string; faculty: string; programme: string; yearOfStudy: number }[] = [];
+  for (let i = 0; i < rows.length; i++) {
+    const [reg, fullName, faculty, programme] = rows[i];
+    const regNumber = (reg ?? "").replace(/\s+/g, "").toUpperCase();
+    const cleanName = (fullName ?? "").replace(/\s+/g, " ");
+    const cleanFaculty = (faculty ?? "").replace(/\s+/g, " ");
+    const cleanProgramme = (programme ?? "").replace(/\s+/g, " ");
+    if (!regNumber || !cleanName || !cleanFaculty || !cleanProgramme || rows[i].length < 4)
+      go(back, { error: `Row ${i + 1} is incomplete. Every row needs registration number, full name, faculty/school and programme.` });
+    if (seen.has(regNumber)) go(back, { error: `Duplicate registration number in this upload: ${regNumber}.` });
+    seen.add(regNumber);
+    cleaned.push({ regNumber, fullName: cleanName, faculty: cleanFaculty, programme: cleanProgramme, yearOfStudy });
+  }
+
+  const current = await db.studentSemester.findFirst({ where: { isCurrent: true } });
+  if (!current) go(back, { error: "There is no active semester. Create the semester roster first, then append each year group to it." });
+  const existing = await db.studentSemesterStudent.findMany({ where: { semesterId: current!.id, regNumber: { in: cleaned.map((x) => x.regNumber) } }, select: { regNumber: true, yearOfStudy: true } });
+  const existingByReg = new Map(existing.map((x) => [x.regNumber, x.yearOfStudy]));
+  const wrongYear = cleaned.find((x) => existingByReg.has(x.regNumber) && existingByReg.get(x.regNumber) !== null && existingByReg.get(x.regNumber) !== yearOfStudy);
+  if (wrongYear) go(back, { error: `${wrongYear.regNumber} is already listed in Year ${existingByReg.get(wrongYear.regNumber)} of this semester. It cannot be added to Year ${yearOfStudy}.` });
+
+  const additions = cleaned.filter((x) => !existingByReg.has(x.regNumber));
+  const unassigned = cleaned.filter((x) => existingByReg.has(x.regNumber) && existingByReg.get(x.regNumber) === null);
+  const normalise = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  try {
+    await db.$transaction(async (tx) => {
+      if (additions.length) {
+        await tx.studentSemesterStudent.createMany({ data: additions.map((student) => ({ ...student, semesterId: current!.id })) });
+      }
+      if (unassigned.length) {
+        await tx.studentSemesterStudent.updateMany({
+          where: { semesterId: current!.id, regNumber: { in: unassigned.map((x) => x.regNumber) }, yearOfStudy: null },
+          data: { yearOfStudy },
+        });
+      }
+      for (const student of cleaned) {
+        await tx.studentRegistry.upsert({
+          where: { regNumber: student.regNumber },
+          create: { regNumber: student.regNumber, fullName: student.fullName, faculty: student.faculty, programme: student.programme, active: true },
+          update: { fullName: student.fullName, faculty: student.faculty, programme: student.programme, active: true },
+        });
+      }
+      const accounts = await tx.user.findMany({ where: { regNumber: { in: cleaned.map((x) => x.regNumber) } }, select: { id: true, regNumber: true, name: true, programme: true, email: true } });
+      const byReg = new Map(cleaned.map((student) => [student.regNumber, student]));
+      const verifiedIds = accounts.filter((account) => {
+        const reg = account.regNumber?.trim().toUpperCase();
+        const student = reg ? byReg.get(reg) : undefined;
+        return !!student && normalise(account.name) === normalise(student.fullName) &&
+          normalise(account.programme ?? "") === normalise(student.programme) && account.email === reg!.toLowerCase() + "@must.ac.mw";
+      }).map((account) => account.id);
+      if (verifiedIds.length) await tx.user.updateMany({ where: { id: { in: verifiedIds } }, data: { studentVerified: true } });
+      await tx.auditLog.create({ data: { actorId: admin.id, action: "SEMESTER_REGISTRY_YEAR_APPENDED", entity: "StudentSemester", entityId: current!.id, meta: { label: current!.label, yearOfStudy, uploadedRows: cleaned.length, addedRows: additions.length, assignedExistingRows: unassigned.length, alreadyAssignedRows: cleaned.length - additions.length - unassigned.length } } });
+    }, { maxWait: 10_000, timeout: 120_000 });
+  } catch (error) {
+    console.error("[semester registry year append]", error);
+    go(back, { error: "The year-group upload could not be completed. No partial upload should be used. Check the file and try again." });
+  }
+  revalidatePath("/admin/registry");
+  revalidatePath("/admin/registry/email-verification");
+  revalidatePath("/admin/elections");
+  revalidatePath("/elections");
+  go(back, { ok: `Year ${yearOfStudy} uploaded to “${current!.label}”: ${additions.length} new students added, ${unassigned.length} existing students assigned to this year, and ${cleaned.length - additions.length - unassigned.length} already-listed students left unchanged. Other year groups and election snapshots were preserved.` });
+}
+
 export async function closeCurrentSemesterAction() {
   const u = await requirePermission("registry.manage");
   const current = await db.studentSemester.findFirst({ where: { isCurrent: true } });
