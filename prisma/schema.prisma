@@ -762,7 +762,7 @@ model StudentSemesterStudent {
   fullName   String
   faculty    String
   programme  String
-  yearOfStudy Int
+  yearOfStudy Int?
 
   @@unique([semesterId, regNumber])
   @@index([regNumber])
