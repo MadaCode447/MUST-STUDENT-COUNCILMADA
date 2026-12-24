@@ -11,7 +11,7 @@ const ICON_CLASSES: Record<IconName, string> = {
   menu:"fa-solid fa-bars", "circle-info":"fa-solid fa-circle-info", shield:"fa-solid fa-shield-halved",
   chart:"fa-solid fa-chart-column", settings:"fa-solid fa-gear", bell:"fa-solid fa-bell",
   folder:"fa-solid fa-folder-open", landmark:"fa-solid fa-landmark", user:"fa-solid fa-user", "check-circle":"fa-solid fa-circle-check",
-  ticket:"fa-solid fa-ticket", phone:"fa-solid fa-wallet", laptop:"fa-solid fa-laptop", "id-card":"fa-solid fa-id-card",
+  ticket:"fa-solid fa-ticket", phone:"fa-solid fa-phone", laptop:"fa-solid fa-laptop", "id-card":"fa-solid fa-id-card",
   "book-open":"fa-solid fa-book-open", key:"fa-solid fa-key", "bag-shopping":"fa-solid fa-bag-shopping",
   shirt:"fa-solid fa-shirt", plug:"fa-solid fa-plug", box:"fa-solid fa-box", "location-dot":"fa-solid fa-location-dot",
   "mobile-screen-button":"fa-solid fa-mobile-screen-button",
