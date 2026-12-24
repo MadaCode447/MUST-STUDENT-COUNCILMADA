@@ -17,6 +17,9 @@ const GROUPS: Group[] = [
 
 export async function Header() {
   const user = await getUser();
+  const dashboardHref = user && isStaff(user.role) ? "/admin" : "/dashboard";
+  const initials = user?.name?.trim().split(/\\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "U";
+
   return (
     <header className="site-header brevo-header sticky top-0 z-30">
       <div className="brevo-mainbar mx-auto flex min-h-[82px] max-w-7xl items-center justify-between gap-5 px-4 sm:px-6 lg:px-8">
@@ -56,18 +59,44 @@ export async function Header() {
             <input id="brevo-site-search" type="search" name="q" placeholder="Search" />
             <button type="submit" aria-label="Submit search"><i className="fa-solid fa-magnifying-glass" aria-hidden="true" /></button>
           </form>
-          {user ? (
-            <>
-              <Link className="brevo-login-link inline-flex" href="/tickets">My Tickets</Link>
-              <Link className="brevo-login-link inline-flex" href={isStaff(user.role) ? "/admin" : "/dashboard"}>Dashboard</Link>
-              <form action={logoutAction}><button className="brevo-register-button" type="submit">Log out</button></form>
-            </>
-          ) : (
-            <>
-              <Link className="brevo-login-link brevo-auth-button brevo-login-button" href="/login">Log in</Link>
-              <Link className="brevo-register-button brevo-auth-button" href="/register">Register</Link>
-            </>
-          )}
+
+          <details className="account-menu">
+            <summary className="account-menu-trigger" aria-label={user ? "Open account menu" : "Open sign in menu"}>
+              <span className="account-avatar">{user ? initials : <i className="fa-regular fa-user" aria-hidden="true" />}</span>
+              <span className="account-trigger-label">{user ? "My account" : "Account"}</span>
+              <i className="fa-solid fa-chevron-down account-chevron" aria-hidden="true" />
+            </summary>
+            <div className="account-menu-panel">
+              {user ? (
+                <>
+                  <div className="account-menu-identity">
+                    <span className="account-avatar account-avatar-large">{initials}</span>
+                    <span className="account-identity-copy">
+                      <strong>{user.name}</strong>
+                      <span>{user.email}</span>
+                      <small>{user.role.replace(/_/g, " ")}</small>
+                    </span>
+                  </div>
+                  <div className="account-menu-divider" />
+                  <Link href="/dashboard/profile"><i className="fa-regular fa-user" aria-hidden="true" />My account &amp; profile</Link>
+                  <Link href="/dashboard/profile"><i className="fa-solid fa-sliders" aria-hidden="true" />Manage details &amp; preferences</Link>
+                  <Link href="/dashboard/profile"><i className="fa-solid fa-shield-halved" aria-hidden="true" />Password &amp; security</Link>
+                  <Link href="/tickets"><i className="fa-solid fa-ticket" aria-hidden="true" />My tickets</Link>
+                  <Link href={dashboardHref}><i className="fa-solid fa-gauge-high" aria-hidden="true" />Dashboard</Link>
+                  <div className="account-menu-divider" />
+                  <form action={logoutAction}>
+                    <button type="submit" className="account-menu-logout"><i className="fa-solid fa-arrow-right-from-bracket" aria-hidden="true" />Log out</button>
+                  </form>
+                </>
+              ) : (
+                <>
+                  <div className="account-menu-guest"><strong>Welcome</strong><span>Sign in to manage your student account.</span></div>
+                  <Link href="/login"><i className="fa-solid fa-right-to-bracket" aria-hidden="true" />Log in</Link>
+                  <Link href="/register"><i className="fa-regular fa-id-card" aria-hidden="true" />Create an account</Link>
+                </>
+              )}
+            </div>
+          </details>
         </div>
       </div>
       <MobileNavigation groups={GROUPS} />
