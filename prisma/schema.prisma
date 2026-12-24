@@ -103,6 +103,9 @@ model User {
   studentVerified    Boolean   @default(false)
   isActive           Boolean   @default(true)
   emailNotifications Boolean   @default(true)
+  /// Server-enforced single active login session. The session id is never exposed to clients.
+  activeSessionId        String?
+  activeSessionExpiresAt DateTime?
   /// Explicit per-user grants for feature-scoped access.
   permissions        String[]  @default([])
   createdAt          DateTime  @default(now())

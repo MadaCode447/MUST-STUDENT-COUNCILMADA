@@ -81,7 +81,10 @@ export async function loginAction(fd: FormData) {
     await audit(null, "LOGIN_FAILED", "User", user?.id);
     go("/login", { error: "Incorrect email or password." });
   }
-  await createSession(user.id);
+  const sessionCreated = await createSession(user.id);
+  if (!sessionCreated) {
+    go("/login", { error: "This account is already logged in on another device. Please log out from that session first, or wait for it to expire." });
+  }
   await audit(user.id, "LOGIN", "User", user.id);
   const requested = String(fd.get("next") ?? "");
   const safeNext = requested.startsWith("/") && !requested.startsWith("//") ? requested : "";
