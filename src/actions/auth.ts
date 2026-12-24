@@ -204,9 +204,9 @@ export async function requestPasswordResetAction(fd: FormData) {
           data: { userId: user.id, tokenHash, type: "PASSWORD_RESET", expiresAt: new Date(now.getTime() + 30 * 60_000) },
         });
       });
-      const host = process.env.VERCEL_URL
+      const host = process.env.APP_URL || (process.env.VERCEL_URL
         ? "https://" + process.env.VERCEL_URL
-        : (await headers()).get("origin") || "http://localhost:3000";
+        : (await headers()).get("origin") || "http://localhost:3000");
       const link = host.replace(/\/$/, "") + "/reset-password?token=" + token;
       const sent = await sendMail(
         user.email,
