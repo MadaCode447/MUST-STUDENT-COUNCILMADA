@@ -9,7 +9,6 @@ import { db } from "./db";
 import { can, type Permission } from "./permissions";
 
 const COOKIE = "must_session";
-const MAX_AGE = 60 * 60; // 1 hour
 
 function secret() {
   const s = process.env.AUTH_SECRET;
@@ -23,36 +22,57 @@ export const verifyPassword = (pw: string, hash: string) => bcrypt.compare(pw, h
 export async function createSession(userId: string): Promise<boolean> {
   const sessionId = randomUUID();
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + MAX_AGE * 1000);
   const claimed = await db.user.updateMany({
     where: {
       id: userId,
       isActive: true,
-      OR: [
-        { activeSessionId: null },
-        { activeSessionExpiresAt: null },
-        { activeSessionExpiresAt: { lte: now } },
-      ],
+      activeSessionId: null,
     },
-    data: { activeSessionId: sessionId, activeSessionExpiresAt: expiresAt },
+    data: { activeSessionId: sessionId },
   });
   // Atomic conditional update: simultaneous login attempts cannot both acquire the account.
   if (claimed.count !== 1) return false;
 
   try {
     const token = await new SignJWT({ sid: sessionId }).setProtectedHeader({ alg: "HS256" })
-      .setSubject(userId).setIssuedAt().setExpirationTime(expiresAt).sign(secret());
+      .setSubject(userId).setIssuedAt().sign(secret());
     (await cookies()).set(COOKIE, token, {
-      httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: MAX_AGE,
+      httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/",
     });
     return true;
   } catch (error) {
     await db.user.updateMany({
       where: { id: userId, activeSessionId: sessionId },
-      data: { activeSessionId: null, activeSessionExpiresAt: null },
+      data: { activeSessionId: null },
     });
     throw error;
   }
+}
+
+
+/** Replace an occupied account session only after a single-use email OTP has been verified. */
+export async function completeSessionTakeover(userId: string, tokenId: string): Promise<boolean> {
+  const sessionId = randomUUID();
+  const token = await new SignJWT({ sid: sessionId }).setProtectedHeader({ alg: "HS256" })
+    .setSubject(userId).setIssuedAt().sign(secret());
+  const now = new Date();
+  const result = await db.$transaction(async (tx) => {
+    const claimed = await tx.emailToken.updateMany({
+      where: { id: tokenId, userId, type: "SESSION_TAKEOVER", usedAt: null, expiresAt: { gt: now }, attempts: { lt: 5 } },
+      data: { usedAt: now },
+    });
+    if (claimed.count !== 1) return false;
+    const updated = await tx.user.updateMany({
+      where: { id: userId, isActive: true },
+      data: { activeSessionId: sessionId },
+    });
+    return updated.count === 1;
+  });
+  if (!result) return false;
+  (await cookies()).set(COOKIE, token, {
+    httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/",
+  });
+  return true;
 }
 
 export async function destroySession() {
@@ -64,7 +84,7 @@ export async function destroySession() {
       if (payload.sub && typeof payload.sid === "string") {
         await db.user.updateMany({
           where: { id: payload.sub, activeSessionId: payload.sid },
-          data: { activeSessionId: null, activeSessionExpiresAt: null },
+          data: { activeSessionId: null },
         });
       }
     } catch {
@@ -83,7 +103,6 @@ export const getUser = cache(async () => {
     if (!payload.sub || typeof payload.sid !== "string") return null;
     const user = await db.user.findUnique({ where: { id: payload.sub } });
     if (!user || !user.isActive || user.activeSessionId !== payload.sid) return null;
-    if (!user.activeSessionExpiresAt || user.activeSessionExpiresAt <= new Date()) return null;
     return user;
   } catch {
     return null;
