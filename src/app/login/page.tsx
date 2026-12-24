@@ -35,6 +35,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
             <button className="btn w-full">Log in</button>
           </form>
         )}
+        {!q.takeover && <p className="mt-4 text-right text-sm"><Link href="/forgot-password" className="text-must-600 underline">Forgot password?</Link></p>}
         <p className="mt-4 text-sm text-slate-500">New here? <Link href="/register" className="text-must-600 underline">Create an account</Link></p>
       </div>
     </Container>

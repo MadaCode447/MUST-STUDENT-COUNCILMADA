@@ -1,6 +1,6 @@
 "use server";
 import { z } from "zod";
-import { randomInt } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { clientIp, completeSessionTakeover, createSession, destroySession, hashPassword, requireUser, verifyPassword } from "@/lib/auth";
@@ -8,6 +8,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { go, sha256 } from "@/lib/utils";
 import { sendMail } from "@/lib/mail";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 
 const registerSchema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -176,4 +177,88 @@ export async function markNotificationsReadAction() {
   const user = await requireUser();
   await db.notification.updateMany({ where: { userId: user.id, readAt: null }, data: { readAt: new Date() } });
   redirect("/dashboard");
+}
+
+
+/** Request a single-use password-reset link. The response never reveals whether an account exists. */
+export async function requestPasswordResetAction(fd: FormData) {
+  const email = String(fd.get("email") ?? "").trim().toLowerCase();
+  const ip = await clientIp();
+  if (!rateLimit("password-reset-ip:" + ip, 5, 60 * 60_000) ||
+      !rateLimit("password-reset-email:" + email, 3, 60 * 60_000)) {
+    go("/forgot-password", { ok: "If an active account exists for that address, a password-reset link will be sent." });
+  }
+
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    const user = await db.user.findUnique({ where: { email } });
+    if (user?.isActive && process.env.SMTP_HOST) {
+      const token = randomBytes(32).toString("hex");
+      const tokenHash = sha256(token);
+      const now = new Date();
+      await db.$transaction(async (tx) => {
+        await tx.emailToken.updateMany({
+          where: { userId: user.id, type: "PASSWORD_RESET", usedAt: null },
+          data: { usedAt: now },
+        });
+        await tx.emailToken.create({
+          data: { userId: user.id, tokenHash, type: "PASSWORD_RESET", expiresAt: new Date(now.getTime() + 30 * 60_000) },
+        });
+      });
+      const host = process.env.APP_URL || (process.env.VERCEL_URL
+        ? "https://" + process.env.VERCEL_URL
+        : (await headers()).get("origin") || "http://localhost:3000");
+      const link = host.replace(/\/$/, "") + "/reset-password?token=" + token;
+      const sent = await sendMail(
+        user.email,
+        "Reset your MUST Student Council password",
+        "A password reset was requested for your MUST Student Council account.\n\nOpen this link to choose a new password:\n" + link + "\n\nThis link expires in 30 minutes and can only be used once. Completing the reset will sign out existing sessions. If you did not request this, you can ignore this email."
+      );
+      if (!sent) {
+        await db.emailToken.updateMany({
+          where: { userId: user.id, type: "PASSWORD_RESET", tokenHash, usedAt: null },
+          data: { usedAt: new Date() },
+        });
+      }
+    }
+  }
+  go("/forgot-password", { ok: "If an active account exists for that address, a password-reset link will be sent." });
+}
+
+/** Consume a password-reset token exactly once and revoke all existing account sessions. */
+export async function resetPasswordAction(fd: FormData) {
+  const token = String(fd.get("token") ?? "").trim();
+  const password = String(fd.get("password") ?? "");
+  const confirm = String(fd.get("confirmPassword") ?? "");
+  if (!/^[a-f0-9]{64}$/.test(token)) go("/reset-password", { error: "This reset link is invalid or has expired." });
+  if (password.length < 10 || password.length > 200)
+    go("/reset-password?token=" + encodeURIComponent(token), { error: "Your new password must be at least 10 characters." });
+  if (password !== confirm)
+    go("/reset-password?token=" + encodeURIComponent(token), { error: "The passwords do not match." });
+
+  const tokenHash = sha256(token);
+  const reset = await db.emailToken.findUnique({ where: { tokenHash } });
+  if (!reset || reset.type !== "PASSWORD_RESET" || reset.usedAt || reset.expiresAt <= new Date())
+    go("/forgot-password", { error: "This reset link is invalid or has expired. Request a new one." });
+
+  const now = new Date();
+  const result = await db.$transaction(async (tx) => {
+    const claimed = await tx.emailToken.updateMany({
+      where: { id: reset.id, userId: reset.userId, type: "PASSWORD_RESET", usedAt: null, expiresAt: { gt: now } },
+      data: { usedAt: now },
+    });
+    if (claimed.count !== 1) return false;
+    const updated = await tx.user.updateMany({
+      where: { id: reset.userId, isActive: true },
+      data: { passwordHash: await hashPassword(password), activeSessionId: null },
+    });
+    if (updated.count !== 1) return false;
+    await tx.emailToken.updateMany({
+      where: { userId: reset.userId, type: "PASSWORD_RESET", usedAt: null },
+      data: { usedAt: now },
+    });
+    return true;
+  });
+  if (!result) go("/forgot-password", { error: "This reset link is invalid or has expired. Request a new one." });
+  await audit(reset.userId, "PASSWORD_RESET", "User", reset.userId);
+  go("/login", { ok: "Your password has been reset. Sign in with your new password." });
 }
