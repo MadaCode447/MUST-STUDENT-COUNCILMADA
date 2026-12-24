@@ -495,6 +495,34 @@ function parseRegistryRows(raw: string) {
   return rows;
 }
 
+/**
+ * Accepts the existing four-column registry format and the Engineering five-column
+ * export: Programme, Registration Number, Last Name, First Name, Gender.
+ * Gender is intentionally ignored; the programme is never inferred from the
+ * registration-number prefix because students may have changed programmes.
+ */
+function parseRegistryUpload(raw: string) {
+  const parsed = parseRegistryRows(raw);
+  if (!parsed.length) return [];
+  const header = parsed[0].map((cell) => cell.trim().toLocaleLowerCase().replace(/[^a-z]/g, ""));
+  const programmeIndex = header.findIndex((cell) => cell === "programme");
+  const regIndex = header.findIndex((cell) => cell === "registrationnumber" || cell === "regnumber");
+  const lastNameIndex = header.findIndex((cell) => cell === "lastname" || cell === "surname");
+  const firstNameIndex = header.findIndex((cell) => cell === "firstname" || cell === "givenname");
+
+  if ([programmeIndex, regIndex, lastNameIndex, firstNameIndex].every((index) => index >= 0)) {
+    return parsed.slice(1).filter((row) => row.some((cell) => cell.trim())).map((row) => [
+      row[regIndex] ?? "",
+      [row[lastNameIndex], row[firstNameIndex]].filter(Boolean).join(" "),
+      "School of Engineering",
+      row[programmeIndex] ?? "",
+    ]);
+  }
+
+  // Backward-compatible format: registration number, full name, faculty/school, programme.
+  return parsed.filter((row) => row[0] && !(row[0].toLowerCase().includes("reg") && (row[1] ?? "").toLowerCase().includes("name")));
+}
+
 /** Imports an immutable semester snapshot and atomically switches the active voting roster. */
 export async function importRegistryAction(fd: FormData) {
   const u = await requirePermission("registry.manage");
@@ -504,8 +532,7 @@ export async function importRegistryAction(fd: FormData) {
 
   const uploadedFile = fd.get("registryFile");
   const csvText = uploadedFile instanceof File && uploadedFile.size > 0 ? await uploadedFile.text() : s(fd, "csv");
-  const parsed = parseRegistryRows(csvText);
-  const rows = parsed.filter((r) => r[0] && !(r[0].toLowerCase().includes("reg") && (r[1] ?? "").toLowerCase().includes("name")));
+  const rows = parseRegistryUpload(csvText);
   if (!rows.length) go(back, { error: "No student rows found. Choose a CSV file or paste CSV/tab-separated rows." });
   const seen = new Set<string>();
   const cleaned: { regNumber: string; fullName: string; faculty: string; programme: string }[] = [];
@@ -607,7 +634,7 @@ export async function appendRegistryYearGroupAction(fd: FormData) {
 
   const uploadedFile = fd.get("registryFile");
   const csvText = uploadedFile instanceof File && uploadedFile.size > 0 ? await uploadedFile.text() : s(fd, "csv");
-  const rows = parseRegistryRows(csvText).filter((r) => r[0] && !(r[0].toLowerCase().includes("reg") && (r[1] ?? "").toLowerCase().includes("name")));
+  const rows = parseRegistryUpload(csvText);
   if (!rows.length) go(back, { error: "No student rows found. Choose a CSV file or paste CSV/tab-separated rows." });
 
   const seen = new Set<string>();
