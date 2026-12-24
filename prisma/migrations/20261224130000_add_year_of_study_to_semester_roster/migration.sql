@@ -1,0 +1,1 @@
+ALTER TABLE "StudentSemesterStudent" ADD COLUMN "yearOfStudy" INTEGER NOT NULL DEFAULT 1;
