@@ -85,6 +85,7 @@ enum LineType {
 }
 enum TokenType {
   VERIFY_EMAIL
+  SESSION_TAKEOVER
 }
 
 model User {
@@ -105,7 +106,6 @@ model User {
   emailNotifications Boolean   @default(true)
   /// Server-enforced single active login session. The session id is never exposed to clients.
   activeSessionId        String?
-  activeSessionExpiresAt DateTime?
   /// Explicit per-user grants for feature-scoped access.
   permissions        String[]  @default([])
   createdAt          DateTime  @default(now())
@@ -140,6 +140,8 @@ model EmailToken {
   type      TokenType
   expiresAt DateTime
   usedAt    DateTime?
+  attempts  Int       @default(0)
+  createdAt DateTime  @default(now())
 }
 
 model Position {
