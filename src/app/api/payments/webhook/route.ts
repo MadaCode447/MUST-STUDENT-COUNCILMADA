@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { verifyPayment, verifyWebhookSignature } from "@/lib/payments";
-import { confirmTicketOrder } from "@/lib/ticketing";
+import { confirmTicketOrder, createGuestTicketAccessUrl } from "@/lib/ticketing";
+import { sendMail } from "@/lib/mail";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,19 @@ export async function POST(req: Request) {
     if (v.paid && v.currency === order.currency && v.amount === Number(order.total)) {
       await confirmTicketOrder(order.txRef, v.providerRef);
       await audit(null, "TICKET_ORDER_PAID", "TicketOrder", order.id);
+      // Guest buyers receive a private, expiring link to retrieve their tickets later.
+      if (!order.userId) {
+        const guestUrl = await createGuestTicketAccessUrl(order.txRef, order.buyerEmail, new URL(req.url).origin);
+        const category = await db.ticketCategory.findUnique({ where: { id: order.categoryId }, include: { event: true } });
+        if (category) {
+          const sent = await sendMail(
+            order.buyerEmail,
+            `Your MUST event ticket — ${category.event.title}`,
+            `Hello ${order.buyerName},\n\nYour payment has been confirmed. You can view your ticket(s) and QR code using this private link:\n\n${guestUrl}\n\nThis link expires in 90 days. Keep it private and do not share it.\n\nOrder reference: ${order.txRef}\n\nMUST Student Council`,
+          );
+          if (!sent) console.error("[ticket email] Guest ticket email could not be sent for order", order.id);
+        }
+      }
     } else if (!v.paid) {
       await db.$transaction(async (tx) => {
         const changed = await tx.ticketOrder.updateMany({ where: { id: order.id, status: "PENDING" }, data: { status: "FAILED" } });
