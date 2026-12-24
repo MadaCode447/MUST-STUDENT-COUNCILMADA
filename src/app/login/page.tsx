@@ -19,7 +19,10 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
             <form action={verifySessionTakeoverAction} className="space-y-4">
               <input type="hidden" name="email" value={email} />
               <input type="hidden" name="next" value={next} />
-              <Field label="Email verification code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required />
+              <div>
+              <label htmlFor="code" className="label">Email verification code *</label>
+              <input id="code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required className="input" />
+            </div>
               <button className="btn w-full">Verify and sign in</button>
             </form>
             <p className="text-xs text-slate-500">The code expires in 10 minutes and can only be used once.</p>
