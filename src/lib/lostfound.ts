@@ -29,11 +29,11 @@ export const STATUS_LABEL: Record<string, string> = {
 };
 
 /** Only the first name is ever shown publicly. */
-export const firstName = (n: string) => n.trim().split(/\\s+/)[0] || "A student";
+export const firstName = (n: string) => n.trim().split(/\s+/)[0] || "A student";
 
-const EMAIL = /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/;
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 /** Accepts an email address or a phone number (9-15 digits, spaces, dashes, brackets and a leading + allowed). */
-export const isValidContact = (v: string) => EMAIL.test(v) || /^\\+?\\d{9,15}$/.test(v.replace(/[\\s\\-()]/g, ""));
+export const isValidContact = (v: string) => EMAIL.test(v) || /^\+?\d{9,15}$/.test(v.replace(/[\s\-()]/g, ""));
 
 /** "2026-12-12" from a date input, read as midday Malawi time so the day never shifts. */
 export const parseDay = (v: string) => new Date(`${v}T12:00:00+02:00`);
