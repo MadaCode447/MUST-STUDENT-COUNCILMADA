@@ -21,7 +21,6 @@ export const verifyPassword = (pw: string, hash: string) => bcrypt.compare(pw, h
 
 export async function createSession(userId: string): Promise<boolean> {
   const sessionId = randomUUID();
-  const now = new Date();
   const claimed = await db.user.updateMany({
     where: {
       id: userId,
