@@ -2137,3 +2137,118 @@ code {
     will-change: auto;
   }
 }
+
+
+/* Official MUST-inspired homepage refresh — static hero, no slideshow or scroll-story effects. */
+.must-home-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff;
+  background: #063d25 url("/images/campus/hero.jpg") center 44% / cover no-repeat;
+  border-bottom: 7px solid #009639;
+}
+.must-home-hero-shade {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(90deg,rgba(0,35,20,.91) 0%,rgba(0,55,29,.76) 48%,rgba(0,42,24,.2) 100%),linear-gradient(0deg,rgba(0,30,16,.3),transparent 65%);
+}
+.must-home-hero-copy { max-width: 720px; }
+.must-home-overline {
+  display: inline-flex;
+  align-items: center;
+  gap: .7rem;
+  margin-bottom: 1.35rem;
+  color: #d8f1df;
+  font-size: .76rem;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+.must-home-overline::before { content:""; width: 2.2rem; height: 3px; background: #e31b36; }
+.must-home-hero h1 {
+  margin: 0;
+  color: #fff;
+  font-family: "Poppins", Arial, sans-serif;
+  font-size: clamp(2.8rem,6vw,5.4rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -.045em;
+}
+.must-home-hero h1 span { color: #b9e7c7; }
+.must-home-hero-copy > p:not(.must-home-overline) {
+  max-width: 590px;
+  margin-top: 1.4rem;
+  color: rgba(255,255,255,.91);
+  font-size: clamp(1rem,1.5vw,1.16rem);
+  line-height: 1.8;
+}
+.must-home-primary,.must-home-secondary {
+  display: inline-flex;
+  min-height: 3.15rem;
+  align-items: center;
+  justify-content: center;
+  gap: .8rem;
+  border-radius: .25rem;
+  padding: .8rem 1.3rem;
+  font-size: .9rem;
+  font-weight: 750;
+  transition: background .2s ease,transform .2s ease;
+}
+.must-home-primary { background: #009639; color: #fff; }
+.must-home-primary:hover { background: #007a30; transform: translateY(-2px); }
+.must-home-secondary { border: 1px solid rgba(255,255,255,.78); color: #fff; background: rgba(0,0,0,.12); }
+.must-home-secondary:hover { background: rgba(255,255,255,.14); }
+.must-home-motto {
+  position: absolute;
+  right: 2rem;
+  bottom: 1.4rem;
+  color: rgba(255,255,255,.88);
+  font-size: .67rem;
+  font-weight: 800;
+  letter-spacing: .18em;
+}
+.hull-notice { background:#f3f7f4; border-bottom:1px solid #d9e6dc; }
+.hull-notice-label { color:#087a38; }
+.hull-notice-action,.hull-more { color:#007a30; font-weight:750; }
+.hull-intro { background:#f4f8f5; border-bottom:1px solid #e2ebe4; }
+.hull-intro h2,.hull-section-title,.hull-feature-content h2,.hull-societies-feature h2 { color:#064b2b; font-family:"Poppins",Arial,sans-serif; text-transform:none; letter-spacing:-.035em; font-weight:750; }
+.hull-intro h2 span { color:#009639; }
+.hull-kicker { color:#008b36; letter-spacing:.12em; font-weight:800; }
+.hull-action-band { background:#075b30; }
+.hull-action-tile { border-right:1px solid rgba(255,255,255,.18); }
+.hull-action-tile span { color:#bce7c8; }
+.hull-action-tile strong,.hull-action-tile small { color:#fff; }
+.hull-action-tile b { color:#f0c7cd; }
+.hull-section { background:#fff; }
+.hull-section-title { font-size:clamp(1.9rem,3.5vw,3rem); }
+.hull-news-card,.hull-event-row,.hull-service,.hull-campaign {
+  border:1px solid #dfe9e1;
+  border-radius:.35rem;
+  box-shadow:0 5px 18px rgba(0,50,25,.045);
+}
+.hull-news-card:hover,.hull-event-row:hover,.hull-service:hover { border-color:#9bcbaa; box-shadow:0 10px 26px rgba(0,70,32,.1); }
+.hull-news-image { background:linear-gradient(135deg,#075b30,#009639); }
+.hull-news-content strong,.hull-service strong { color:#007a30; }
+.hull-feature { background:#f2f7f3; }
+.hull-feature-content h2 { font-size:clamp(2rem,4vw,3.4rem); line-height:1.1; }
+.hull-button-blue,.hull-societies-button { background:#007a30; border-radius:.25rem; }
+.hull-societies-feature { background:#eaf4ed; }
+.hull-societies-feature p { color:#385b46; }
+.hull-events { border-top:3px solid #009639; }
+.hull-event-row { border-radius:0; border-left:0; border-right:0; border-top:0; box-shadow:none; }
+.hull-date { background:#eaf4ed; color:#075b30; border-radius:.2rem; }
+.hull-leadership { background:#064b2b; }
+.hull-leadership .hull-section-title { color:#fff; }
+.hull-leader { border:1px solid rgba(255,255,255,.2); border-radius:.35rem; }
+.hull-service-featured { background:#edf6ef; }
+.hull-opportunities { background:#f4f8f5; }
+.hull-campaign { background:#fff; }
+.hull-election { background:#075b30; }
+.hull-election h2,.hull-election p,.hull-election span { color:#fff; }
+@media (max-width:640px) {
+  .must-home-hero { background-position:58% center; }
+  .must-home-hero-shade { background:linear-gradient(90deg,rgba(0,35,20,.9),rgba(0,45,24,.62)),linear-gradient(0deg,rgba(0,30,16,.35),transparent 70%); }
+  .must-home-motto { right:1.25rem; bottom:.8rem; font-size:.56rem; }
+  .hull-action-tile { border-right:0; border-bottom:1px solid rgba(255,255,255,.18); }
+}
