@@ -86,6 +86,7 @@ enum LineType {
 enum TokenType {
   VERIFY_EMAIL
   SESSION_TAKEOVER
+  PASSWORD_RESET
 }
 
 model User {
