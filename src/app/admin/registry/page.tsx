@@ -1,18 +1,19 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
-import { importRegistryAction } from "@/actions/admin";
+import { appendRegistryYearGroupAction, importRegistryAction } from "@/actions/admin";
 import { ClearRegistryButton } from "@/components/admin/clear-registry-button";
 import { Flash, TextArea, Field } from "@/components/ui";
 
 export default async function Registry({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const q = await searchParams;
   await requirePermission("registry.manage");
-  const [activeCount, totalCount, semesters, current] = await Promise.all([
+  const [activeCount, totalCount, semesters, current, yearCounts] = await Promise.all([
     db.studentRegistry.count({ where: { active: true } }),
     db.studentRegistry.count(),
     db.studentSemester.findMany({ orderBy: { startedAt: "desc" }, include: { _count: { select: { students: true } } } }),
     db.studentSemester.findFirst({ where: { isCurrent: true }, include: { _count: { select: { students: true } } } }),
+    db.studentSemesterStudent.groupBy({ by: ["yearOfStudy"], where: { semester: { isCurrent: true } }, _count: { _all: true }, orderBy: { yearOfStudy: "asc" } }),
   ]);
   return (
     <>
@@ -32,9 +33,20 @@ export default async function Registry({ searchParams }: { searchParams: Promise
         <div><b>Current semester: {current.label}</b><p className="text-sm text-slate-500">{current._count.students} students currently eligible, subject to account verification.</p></div>
         <ClearRegistryButton />
       </div>}
+      {current && <section className="card mb-4 space-y-3">
+        <div><h2 className="text-lg font-semibold">Current semester year groups</h2><p className="text-sm text-slate-600">All uploads below are added to <b>{current.label}</b>. Existing students and other year groups are kept.</p></div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">{[1,2,3,4,5].map((year) => { const count = yearCounts.find((item) => item.yearOfStudy === year)?._count._all ?? 0; return <div key={year} className="rounded-lg border border-slate-200 p-3"><p className="text-xs text-slate-500">Year {year}</p><p className="text-xl font-bold">{count}</p><p className="text-xs text-slate-500">students</p></div>; })}</div>
+        <form action={appendRegistryYearGroupAction} className="space-y-3 border-t border-slate-200 pt-3">
+          <h3 className="font-semibold">Add students to this semester</h3>
+          <div><label htmlFor="appendYear" className="mb-1 block text-sm font-medium">Year of study</label><select id="appendYear" name="yearOfStudy" required className="w-full rounded-lg border border-slate-300 p-2 text-sm"><option value="">Select year</option>{[1,2,3,4,5].map((year) => <option key={year} value={year}>Year {year}</option>)}</select></div>
+          <div><label htmlFor="appendRegistryFile" className="mb-1 block text-sm font-medium">Choose CSV/TSV file</label><input id="appendRegistryFile" name="registryFile" type="file" accept=".csv,text/csv,.tsv,text/tab-separated-values" className="block w-full rounded-lg border border-slate-300 p-2 text-sm" /><p className="mt-1 text-xs text-slate-500">Columns: registration number, full name, faculty/school, programme.</p></div>
+          <TextArea label="Or paste CSV/tab-separated rows" name="csv" rows={6} />
+          <button className="btn">Add students to current semester</button>
+        </form>
+      </section>}
       <form action={importRegistryAction} className="card space-y-3">
-        <h2 className="text-lg font-semibold">Upload a new semester roster</h2>
-        <p className="text-sm text-slate-600">Upload the official Registrar list. CSV and tab-separated rows are accepted. Required columns: registration number, full name, faculty/school, programme. A header row is optional.</p>
+        <h2 className="text-lg font-semibold">Create a new semester roster</h2>
+        <p className="text-sm text-slate-600">Use this only when starting a genuinely new semester. To add another year group to the current semester, use the section above. CSV and tab-separated rows are accepted. Required columns: registration number, full name, faculty/school, programme. A header row is optional.</p>
         <Field label="Semester name" name="semesterName" placeholder="2026-2027 D Semester 1" required />
         <div><label htmlFor="registryFile" className="mb-1 block text-sm font-medium">Choose official CSV file</label><input id="registryFile" name="registryFile" type="file" accept=".csv,text/csv,.tsv,text/tab-separated-values" className="block w-full rounded-lg border border-slate-300 p-2 text-sm" /><p className="mt-1 text-xs text-slate-500">Or paste the CSV/tab-separated contents below.</p></div>
         <TextArea label="Paste CSV or tab-separated rows (optional if a file is selected)" name="csv" rows={8} />
