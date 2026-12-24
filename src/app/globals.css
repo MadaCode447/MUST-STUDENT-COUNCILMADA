@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Poppins:wght@500;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Poppins:wght@500;600;700;800&family=Nunito+Sans:wght@400;500;600;700;800;900&display=swap");
 
 @tailwind base;
 @tailwind components;
@@ -2095,5 +2095,45 @@ code {
   :where(h2, .section-title) {
     font-size: clamp(1.45rem, 5.5vw, 2rem);
     line-height: 1.22;
+  }
+}
+
+
+/* Reciva-inspired rounded headings and cinematic homepage scroll storytelling. */
+:root {
+  --font-heading: "Nunito Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+.scroll-story > section,
+.scroll-story > .hull-notice {
+  opacity: 0;
+  transform: translate3d(0, 42px, 0) scale(.985);
+  filter: blur(5px);
+  transition:
+    opacity 850ms cubic-bezier(.22, 1, .36, 1),
+    transform 1050ms cubic-bezier(.22, 1, .36, 1),
+    filter 850ms cubic-bezier(.22, 1, .36, 1);
+  transition-delay: var(--scene-delay, 0ms);
+  will-change: opacity, transform, filter;
+}
+.scroll-story > .is-in-view {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  filter: blur(0);
+}
+.scroll-story :where(h1, h2, h3, h4, h5, h6, .section-title, .hero-title,
+  [class*="section-title"], [class*="display"], [class*="hero"] h1,
+  [class*="feature"] h2, [class*="feature"] h3) {
+  font-family: var(--font-heading) !important;
+  font-weight: 800;
+  letter-spacing: -.035em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-story > section,
+  .scroll-story > .hull-notice {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition: none;
+    will-change: auto;
   }
 }
