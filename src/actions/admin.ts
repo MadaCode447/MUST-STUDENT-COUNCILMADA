@@ -614,10 +614,10 @@ export async function appendRegistryYearGroupAction(fd: FormData) {
   const cleaned: { regNumber: string; fullName: string; faculty: string; programme: string; yearOfStudy: number }[] = [];
   for (let i = 0; i < rows.length; i++) {
     const [reg, fullName, faculty, programme] = rows[i];
-    const regNumber = (reg ?? "").replace(/\\s+/g, "").toUpperCase();
-    const cleanName = (fullName ?? "").replace(/\\s+/g, " ");
-    const cleanFaculty = (faculty ?? "").replace(/\\s+/g, " ");
-    const cleanProgramme = (programme ?? "").replace(/\\s+/g, " ");
+    const regNumber = (reg ?? "").replace(/\s+/g, "").toUpperCase();
+    const cleanName = (fullName ?? "").replace(/\s+/g, " ");
+    const cleanFaculty = (faculty ?? "").replace(/\s+/g, " ");
+    const cleanProgramme = (programme ?? "").replace(/\s+/g, " ");
     if (!regNumber || !cleanName || !cleanFaculty || !cleanProgramme || rows[i].length < 4)
       go(back, { error: `Row ${i + 1} is incomplete. Every row needs registration number, full name, faculty/school and programme.` });
     if (seen.has(regNumber)) go(back, { error: `Duplicate registration number in this upload: ${regNumber}.` });
@@ -629,15 +629,22 @@ export async function appendRegistryYearGroupAction(fd: FormData) {
   if (!current) go(back, { error: "There is no active semester. Create the semester roster first, then append each year group to it." });
   const existing = await db.studentSemesterStudent.findMany({ where: { semesterId: current!.id, regNumber: { in: cleaned.map((x) => x.regNumber) } }, select: { regNumber: true, yearOfStudy: true } });
   const existingByReg = new Map(existing.map((x) => [x.regNumber, x.yearOfStudy]));
-  const wrongYear = cleaned.find((x) => existingByReg.has(x.regNumber) && existingByReg.get(x.regNumber) !== yearOfStudy);
+  const wrongYear = cleaned.find((x) => existingByReg.has(x.regNumber) && existingByReg.get(x.regNumber) !== null && existingByReg.get(x.regNumber) !== yearOfStudy);
   if (wrongYear) go(back, { error: `${wrongYear.regNumber} is already listed in Year ${existingByReg.get(wrongYear.regNumber)} of this semester. It cannot be added to Year ${yearOfStudy}.` });
 
   const additions = cleaned.filter((x) => !existingByReg.has(x.regNumber));
-  const normalise = (value: string) => value.trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+  const unassigned = cleaned.filter((x) => existingByReg.has(x.regNumber) && existingByReg.get(x.regNumber) === null);
+  const normalise = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
   try {
     await db.$transaction(async (tx) => {
       if (additions.length) {
         await tx.studentSemesterStudent.createMany({ data: additions.map((student) => ({ ...student, semesterId: current!.id })) });
+      }
+      if (unassigned.length) {
+        await tx.studentSemesterStudent.updateMany({
+          where: { semesterId: current!.id, regNumber: { in: unassigned.map((x) => x.regNumber) }, yearOfStudy: null },
+          data: { yearOfStudy },
+        });
       }
       for (const student of cleaned) {
         await tx.studentRegistry.upsert({
@@ -655,7 +662,7 @@ export async function appendRegistryYearGroupAction(fd: FormData) {
           normalise(account.programme ?? "") === normalise(student.programme) && account.email === reg!.toLowerCase() + "@must.ac.mw";
       }).map((account) => account.id);
       if (verifiedIds.length) await tx.user.updateMany({ where: { id: { in: verifiedIds } }, data: { studentVerified: true } });
-      await tx.auditLog.create({ data: { actorId: admin.id, action: "SEMESTER_REGISTRY_YEAR_APPENDED", entity: "StudentSemester", entityId: current!.id, meta: { label: current!.label, yearOfStudy, uploadedRows: cleaned.length, addedRows: additions.length, duplicatesSkipped: cleaned.length - additions.length } } });
+      await tx.auditLog.create({ data: { actorId: admin.id, action: "SEMESTER_REGISTRY_YEAR_APPENDED", entity: "StudentSemester", entityId: current!.id, meta: { label: current!.label, yearOfStudy, uploadedRows: cleaned.length, addedRows: additions.length, assignedExistingRows: unassigned.length, alreadyAssignedRows: cleaned.length - additions.length - unassigned.length } } });
     }, { maxWait: 10_000, timeout: 120_000 });
   } catch (error) {
     console.error("[semester registry year append]", error);
@@ -665,7 +672,7 @@ export async function appendRegistryYearGroupAction(fd: FormData) {
   revalidatePath("/admin/registry/email-verification");
   revalidatePath("/admin/elections");
   revalidatePath("/elections");
-  go(back, { ok: `Year ${yearOfStudy} uploaded to “${current!.label}”: ${additions.length} new students added; ${cleaned.length - additions.length} already-listed students skipped. Existing year groups and election snapshots were preserved.` });
+  go(back, { ok: `Year ${yearOfStudy} uploaded to “${current!.label}”: ${additions.length} new students added, ${unassigned.length} existing students assigned to this year, and ${cleaned.length - additions.length - unassigned.length} already-listed students left unchanged. Other year groups and election snapshots were preserved.` });
 }
 
 export async function closeCurrentSemesterAction() {
