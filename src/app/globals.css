@@ -2252,3 +2252,25 @@ code {
   .must-home-motto { right:1.25rem; bottom:.8rem; font-size:.56rem; }
   .hull-action-tile { border-right:0; border-bottom:1px solid rgba(255,255,255,.18); }
 }
+
+/* Homepage Lost & Found card: enforce readable contrast on its light surface. */
+.hull-service-featured {
+  background: #f0f7f1 !important;
+  color: #123d27 !important;
+}
+.hull-service-featured h3,
+.hull-service-featured p,
+.hull-service-featured > span,
+.hull-service-featured strong {
+  color: #123d27 !important;
+}
+.hull-service-featured > span:first-of-type {
+  color: #087a38 !important;
+}
+.hull-service-featured svg {
+  color: #087a38 !important;
+}
+.hull-service-featured:hover {
+  background: #e7f3e9 !important;
+}
+
