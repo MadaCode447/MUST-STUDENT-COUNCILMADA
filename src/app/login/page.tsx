@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { loginAction, verifySessionTakeoverAction } from "@/actions/auth";
 import { Container, Field, Flash } from "@/components/ui";
+import { PasswordField } from "@/components/PasswordField";
 
 export const metadata = { title: "Log in" };
 
@@ -31,7 +32,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           <form action={loginAction} className="space-y-4">
             <input type="hidden" name="next" value={next} />
             <Field label="University email" name="email" type="email" required />
-            <Field label="Password" name="password" type="password" required />
+            <PasswordField label="Password" name="password" required autoComplete="current-password" />
             <button className="btn w-full">Log in</button>
           </form>
         )}
