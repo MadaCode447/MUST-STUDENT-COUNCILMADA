@@ -3,6 +3,7 @@ import { registerAction } from "@/actions/auth";
 import { db } from "@/lib/db";
 import { Container, Field, Flash } from "@/components/ui";
 import { PreserveForm } from "@/components/PreserveForm";
+import { PasswordField } from "@/components/PasswordField";
 
 export const metadata = { title: "Register" };
 
@@ -50,7 +51,7 @@ export default async function Register({ searchParams }: { searchParams: Promise
             </p>
           </div>
           <Field label="Year of study (optional)" name="yearOfStudy" type="number" />
-          <Field label="Password" name="password" type="password" required help="At least 10 characters." />
+          <PasswordField label="Password" name="password" required autoComplete="new-password" help="At least 10 characters." />
           <button className="btn w-full">Register</button>
         </PreserveForm>
         <p className="mt-4 text-sm text-slate-500">Already registered? <Link href="/login" className="text-must-600 underline">Log in</Link></p>
