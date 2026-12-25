@@ -18,7 +18,7 @@ const GROUPS: Group[] = [
 export async function Header() {
   const user = await getUser();
   const dashboardHref = user && isStaff(user.role) ? "/admin" : "/dashboard";
-  const initials = user?.name?.trim().split(/\\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "U";
+  const initials = user?.name?.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "U";
 
   return (
     <header className="site-header brevo-header sticky top-0 z-30">
@@ -40,6 +40,7 @@ export async function Header() {
           <Link href="/leadership" className="brevo-nav-link">Leadership</Link>
           <Link href="/news" className="brevo-nav-link">News</Link>
           <Link href="/events" className="brevo-nav-link">Events</Link>
+          <Link href="/elections" className="brevo-nav-link">Elections</Link>
           <div className="brevo-dropdown">
             <button type="button" className="brevo-nav-link brevo-dropdown-trigger">Explore</button>
             <div className="brevo-dropdown-menu brevo-dropdown-menu-wide">
