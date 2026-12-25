@@ -267,7 +267,7 @@ export async function createElectionRunoffAction(fd: FormData) {
   if (!source.semesterId)
     go(back, { error: "This election has no saved semester roster. A run-off cannot be created safely." });
 
-  const tied = [];
+  const tied: Array<{ ep: (typeof source.positions)[number]; leaders: (typeof source.positions)[number]["candidates"] }> = [];
   for (const ep of source.positions) {
     const result = await tally(ep.id);
     const highest = Math.max(0, ...ep.candidates.map((candidate) => result.counts.get(candidate.id) ?? 0));
