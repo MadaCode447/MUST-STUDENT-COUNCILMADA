@@ -8,7 +8,7 @@ import { audit } from "@/lib/audit";
 import { requirePermission } from "@/lib/auth";
 import { notifyAll, notifyUsers } from "@/lib/notify";
 import { fileFrom, uploadFile } from "@/lib/storage";
-import { phaseOf } from "@/lib/elections";
+import { phaseOf, tally } from "@/lib/elections";
 import { can } from "@/lib/permissions";
 import { go, parseLocal, randomCode, uniqueSlug, sha256 } from "@/lib/utils";
 import { mailConfigured, sendMail } from "@/lib/mail";
@@ -247,6 +247,73 @@ export async function recordManualDonationAction(fd: FormData) {
 }
 
 // ───────────── Elections ─────────────
+
+/** Create a fresh ballot containing only candidates tied for the lead in a closed election position. */
+export async function createElectionRunoffAction(fd: FormData) {
+  const actor = await requirePermission("elections.manage");
+  const electionId = s(fd, "electionId");
+  const opensAt = parseLocal(s(fd, "opensAt"));
+  const closesAt = parseLocal(s(fd, "closesAt"));
+  const back = `/admin/elections/${electionId}`;
+  if (!s(fd, "opensAt") || !s(fd, "closesAt") || closesAt <= opensAt || opensAt <= new Date())
+    go(back, { error: "Choose a future opening time and a closing time after it." });
+
+  const source = await db.election.findUnique({
+    where: { id: electionId },
+    include: { positions: { include: { position: true, candidates: { where: { status: "APPROVED" } } } } },
+  });
+  if (!source || !source.isPublished || source.closesAt > new Date() || !source.resultsPublishedAt)
+    go(back, { error: "A run-off can only be created after a published election has closed and its results have been officially released." });
+  if (!source.semesterId)
+    go(back, { error: "This election has no saved semester roster. A run-off cannot be created safely." });
+
+  const tied: Array<{ ep: (typeof source.positions)[number]; leaders: (typeof source.positions)[number]["candidates"] }> = [];
+  for (const ep of source.positions) {
+    const result = await tally(ep.id);
+    const highest = Math.max(0, ...ep.candidates.map((candidate) => result.counts.get(candidate.id) ?? 0));
+    const leaders = ep.candidates.filter((candidate) => highest > 0 && (result.counts.get(candidate.id) ?? 0) === highest);
+    if (leaders.length > 1) tied.push({ ep, leaders });
+  }
+  if (!tied.length) go(back, { error: "There are no tied positions requiring a run-off." });
+
+  const title = `Run-off: ${source.title}`;
+  const existing = await db.election.findFirst({ where: { title, description: { contains: `Original election: ${source.id}` } } });
+  if (existing) go(back, { error: `A run-off election already exists: ${existing.title}. Open it from the Elections administration list.` });
+
+  const runoff = await db.$transaction(async (tx) => {
+    const created = await tx.election.create({
+      data: {
+        title,
+        description: `Run-off election for tied positions from “${source.title}”. Original election: ${source.id}. Only candidates tied for the highest vote count are included. Students vote again; the original ballots remain unchanged.`,
+        opensAt, closesAt, isPublished: true, isDemo: source.isDemo,
+        guidelinesUrl: source.guidelinesUrl, semesterId: source.semesterId,
+      },
+    });
+    for (const { ep, leaders } of tied) {
+      const newPosition = await tx.electionPosition.create({
+        data: { electionId: created.id, positionId: ep.positionId, faculty: ep.faculty },
+      });
+      await tx.candidate.createMany({
+        data: leaders.map((candidate) => ({
+          electionPositionId: newPosition.id,
+          userId: candidate.userId,
+          name: candidate.name,
+          photoUrl: candidate.photoUrl,
+          manifesto: candidate.manifesto,
+          status: "APPROVED" as const,
+        })),
+      });
+    }
+    await tx.auditLog.create({
+      data: { actorId: actor.id, action: "ELECTION_RUNOFF_CREATED", entity: "Election", entityId: created.id, meta: { originalElectionId: source.id, tiedPositionIds: tied.map(({ ep }) => ep.id), candidateCount: tied.reduce((n, x) => n + x.leaders.length, 0) } },
+    });
+    return created;
+  });
+  revalidatePath("/admin/elections");
+  revalidatePath("/elections");
+  revalidatePath("/elections/results");
+  go(`/admin/elections/${runoff.id}`, { ok: "Run-off created with only the tied candidates. Review its dates and ballot before voting begins." });
+}
 
 /** Only an unpublished, not-yet-opened election with no voting data may be deleted. */
 export async function deleteElectionAction(fd: FormData) {
