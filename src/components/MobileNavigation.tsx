@@ -30,10 +30,9 @@ export function MobileNavigation({ groups }: { groups: Group[] }) {
       const target = event.target;
       if (!(target instanceof Element)) return;
       const accountMenu = document.querySelector<HTMLDetailsElement>("details.account-menu");
+      // Only dismiss when the user clicks outside. Closing on pointerdown
+      // inside the menu removes links/buttons before their click action fires.
       if (accountMenu?.open && !accountMenu.contains(target)) accountMenu.open = false;
-      if (target.closest(".account-menu a, .account-menu button")) {
-        if (accountMenu) accountMenu.open = false;
-      }
     };
 
     document.addEventListener("pointerdown", handlePointerDown);
