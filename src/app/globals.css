@@ -2325,3 +2325,149 @@ code {
   .account-trigger-label { display:none; }
   .account-menu-panel { right:0; }
 }
+
+
+/* =========================================================
+   MUST Student Council — official-inspired orange & sunshine
+   gold identity. Final theme layer intentionally centralises
+   the brand colours without changing application behaviour.
+   ========================================================= */
+:root {
+  --ink: #38200f;
+  --ink-soft: #5b351c;
+  --muted: #756454;
+  --subtle: #958575;
+  --canvas: #fffaf4;
+  --surface: #ffffff;
+  --panel: #fff2df;
+  --line: #f0dfca;
+  --line-strong: #e5c69f;
+  --accent: #e87516;
+  --accent-hover: #c85b08;
+  --accent-soft: #fff0d8;
+  --ring: rgba(232, 117, 22, .22);
+  --danger: #c62828;
+  --shadow-rest: 0 5px 20px rgba(104, 58, 16, .06);
+  --shadow-lift: 0 16px 38px rgba(104, 58, 16, .13);
+}
+html, body { background: var(--canvas); color: var(--ink); }
+h1,h2,h3,h4,h5,h6,.section-title { color: var(--ink); }
+::selection { background: #ffe0a6; color: #48250d; }
+:focus-visible { outline-color: #e87516; }
+.site-header,.brevo-header,.hull-mainbar {
+  border-bottom-color: #f0dfca;
+  box-shadow: 0 2px 14px rgba(104,58,16,.055);
+}
+.nav-link,.dropdown-trigger,.menu-disclosure > summary,
+.brevo-nav-link,.brevo-login-link,.hull-nav-link {
+  color: #68401f;
+}
+.nav-link:hover,.dropdown-trigger:hover,.brevo-nav-link:hover,
+.brevo-login-link:hover,.hull-nav-link:hover { color: #c85b08; }
+.nav-link::after,.hull-nav-link::after { background: #e87516; }
+.dropdown-menu,.account-menu-panel {
+  border-color: #f0dfca;
+  box-shadow: 0 16px 40px rgba(104,58,16,.14);
+}
+.dropdown-link:hover,.brevo-dropdown-menu a:hover,
+.account-menu-panel > a:hover { background: #fff2df; color: #a94b08; }
+.btn,.btn-gold,.brevo-register-button,.hull-societies-button,
+.hull-button-blue {
+  background: #e87516;
+  border-color: #e87516;
+  color: #fff;
+  box-shadow: 0 5px 14px rgba(232,117,22,.2);
+}
+.btn:hover,.btn-gold:hover,.brevo-register-button:hover,
+.hull-societies-button:hover,.hull-button-blue:hover {
+  background: #c85b08;
+  border-color: #c85b08;
+  color: #fff;
+}
+.btn-ghost,.hero-secondary,.must-home-secondary {
+  color: #a94b08;
+  border-color: #e8b875;
+}
+.btn-ghost:hover { background: #fff2df; color: #8f3d05; }
+.input { border-color: #e5c69f; }
+.input:hover { border-color: #e9a04e; }
+.input:focus { border-color: #e87516; box-shadow: 0 0 0 3px rgba(232,117,22,.16); }
+.label,.eyebrow,.hull-kicker,.hull-notice-label { color: #b9570b; }
+.badge-accent { background: #fff0d8; color: #a94b08; }
+.card { border-color: #f0dfca; box-shadow: 0 5px 20px rgba(104,58,16,.055); }
+a.card:hover,.card.hoverable:hover { border-color: #efc18b; box-shadow: 0 16px 38px rgba(104,58,16,.12); }
+.hero-glow {
+  background: radial-gradient(55% 65% at 90% 5%, rgba(255,181,46,.18), transparent 72%),
+    linear-gradient(135deg,#fff 0%,#fff8ed 100%);
+}
+.home-hero {
+  background: radial-gradient(ellipse at 82% 18%, rgba(255,181,46,.2), transparent 38%),
+    linear-gradient(115deg,#fffdf9 0%,#fff5e7 58%,#ffedcf 100%);
+}
+.hero-kicker,.hero-title span { color: #d9650b; }
+.hero-kicker-dot,.live-dot { background: #f2a51a; box-shadow: 0 0 0 5px rgba(242,165,26,.16); }
+.hero-primary { background: #e87516; }
+.hero-proof-mark,.float-icon-light { background: #a94b08; }
+.float-icon { background: #fff0d8; color: #c85b08; }
+.hero-bottom-line { border-top-color: rgba(169,75,8,.14); color: #806247; }
+.quick-section { border-bottom-color: #f0dfca; }
+.quick-link-card { border-color: #f0dfca; }
+.must-home-hero { border-bottom-color: #f2b632; }
+.must-home-hero-shade {
+  background: linear-gradient(90deg,rgba(54,25,5,.91) 0%,rgba(92,43,7,.76) 48%,rgba(65,31,5,.2) 100%),
+    linear-gradient(0deg,rgba(54,25,5,.3),transparent 65%);
+}
+.must-home-overline { color: #ffe6b5; }
+.must-home-overline::before { background: #ffbd3f; }
+.must-home-hero h1 span { color: #ffd16b; }
+.must-home-primary { background: #e87516; color: #fff; }
+.must-home-primary:hover { background: #c85b08; color: #fff; }
+.must-home-secondary { color: #fff; border-color: rgba(255,255,255,.78); }
+.hull-notice { background: #fff7eb; border-bottom-color: #f0dfca; }
+.hull-notice-action,.hull-more { color: #b9570b; }
+.hull-intro,.hull-opportunities { background: #fff8ed; border-bottom-color: #f0dfca; }
+.hull-intro h2,.hull-section-title,.hull-feature-content h2,
+.hull-societies-feature h2 { color: #512c12; }
+.hull-intro h2 span { color: #e87516; }
+.hull-action-band,.hull-election { background: #8f3d05; }
+.hull-action-tile span { color: #ffda9a; }
+.hull-action-tile b { color: #ffd16b; }
+.hull-news-card,.hull-event-row,.hull-service,.hull-campaign {
+  border-color: #f0dfca;
+  box-shadow: 0 5px 18px rgba(104,58,16,.05);
+}
+.hull-news-card:hover,.hull-event-row:hover,.hull-service:hover {
+  border-color: #efc18b;
+  box-shadow: 0 10px 26px rgba(104,58,16,.11);
+}
+.hull-news-image { background: linear-gradient(135deg,#a94b08,#f2a51a); }
+.hull-news-content strong,.hull-service strong { color: #b9570b; }
+.hull-feature { background: #fff4e4; }
+.hull-societies-feature,.hull-service-featured { background: #fff0d8; color: #512c12; }
+.hull-societies-feature p,.hull-service-featured p { color: #684a30; }
+.hull-societies-button { background: #e87516; color: #fff; }
+.hull-events { border-top-color: #e87516; }
+.hull-date { background: #fff0d8; color: #8f3d05; }
+.hull-leadership { background: #713508; }
+.hull-leadership .hull-section-title { color: #fff; }
+.hull-election h2,.hull-election p,.hull-election span { color: #fff; }
+.hull-service-featured h3,.hull-service-featured p,
+.hull-service-featured > span,.hull-service-featured strong { color: #512c12 !important; }
+.hull-service-featured > span:first-of-type,
+.hull-service-featured svg { color: #c85b08 !important; }
+.hull-service-featured:hover { background: #ffe8c3 !important; }
+.account-menu-trigger { border-color: #f0dfca; color: #512c12; }
+.account-avatar { background: #fff0d8; color: #a94b08; }
+.account-identity-copy strong { color: #512c12; }
+.account-identity-copy small,.account-menu-panel > a i { color: #c85b08; }
+.account-menu-divider { background: #f0dfca; }
+.account-menu-trigger:hover { border-color: #e9b36f; background: #fffaf4; }
+.mobile-drawer-links a:hover,.mobile-nav-group-links a:hover { color: #c85b08; }
+.mobile-drawer-links a span,.mobile-nav-group-links a span { color: #d46b16; }
+.hull-mobile-primary a[href="/societies"] { background: #e87516; border-color: #e87516; }
+@media (max-width:640px) {
+  .must-home-hero-shade {
+    background: linear-gradient(90deg,rgba(54,25,5,.9),rgba(92,43,7,.62)),
+      linear-gradient(0deg,rgba(54,25,5,.35),transparent 70%);
+  }
+}
