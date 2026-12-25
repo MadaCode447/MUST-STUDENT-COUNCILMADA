@@ -8,7 +8,7 @@ import { audit } from "@/lib/audit";
 import { requirePermission } from "@/lib/auth";
 import { notifyAll, notifyUsers } from "@/lib/notify";
 import { fileFrom, uploadFile } from "@/lib/storage";
-import { phaseOf } from "@/lib/elections";
+import { phaseOf, tally } from "@/lib/elections";
 import { can } from "@/lib/permissions";
 import { go, parseLocal, randomCode, uniqueSlug, sha256 } from "@/lib/utils";
 import { mailConfigured, sendMail } from "@/lib/mail";
