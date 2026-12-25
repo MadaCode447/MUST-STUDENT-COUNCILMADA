@@ -2351,7 +2351,7 @@ code {
   --shadow-lift: 0 16px 38px rgba(104, 58, 16, .13);
 }
 html, body { background: var(--canvas); color: var(--ink); }
-h1,h2,h3,h4,h5,h6,.section-title { color: var(--ink); }
+/* Component-level Tailwind heading colours must remain visible. */
 ::selection { background: #ffe0a6; color: #48250d; }
 :focus-visible { outline-color: #e87516; }
 .site-header,.brevo-header,.hull-mainbar {
