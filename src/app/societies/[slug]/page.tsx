@@ -59,7 +59,7 @@ function Section({ id, title, eyebrow, description, children }: { id: string; ti
     <section id={id} className="scroll-mt-28">
       <div className="mb-7 flex flex-col gap-2">
         {eyebrow && <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">{eyebrow}</p>}
-        <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{title}</h2>
+        <h2 className="!text-slate-900 text-2xl font-extrabold tracking-tight sm:text-3xl">{title}</h2>
         {description && <p className="max-w-2xl text-sm leading-6 text-slate-500">{description}</p>}
       </div>
       {children}
@@ -105,7 +105,7 @@ export default async function SocietyPage({ params, searchParams }: { params: Pr
             ) : <InitialMark name={soc.name} />}
             <div className="min-w-0">
               <span className="inline-flex rounded-full border border-orange-300/30 bg-orange-400/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-orange-200">{soc.programme}</span>
-              <h1 className="mt-4 max-w-4xl text-3xl font-black leading-tight tracking-tight sm:text-5xl lg:text-6xl">{soc.name}</h1>
+              <h1 className="mt-4 max-w-4xl !text-white text-3xl font-black leading-tight tracking-tight sm:text-5xl lg:text-6xl">{soc.name}</h1>
               <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-300 sm:text-base">Discover the people, activities and opportunities bringing this MUST community together.</p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <a href="#events" className="rounded-xl bg-orange-500 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-orange-950/30 transition hover:bg-orange-400">Explore events</a>
@@ -191,13 +191,13 @@ export default async function SocietyPage({ params, searchParams }: { params: Pr
           <aside className="space-y-5 lg:sticky lg:top-20 lg:self-start">
             <div className="rounded-3xl bg-slate-900 p-6 text-white shadow-lg">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-300">Connect</p>
-              <h2 className="mt-3 text-xl font-extrabold">Get in touch</h2>
+              <h2 className="mt-3 !text-white text-xl font-extrabold">Get in touch</h2>
               <p className="mt-2 text-sm leading-6 text-slate-300">Reach out to the society for questions, collaboration or participation.</p>
               <a href="#contact" className="mt-5 inline-flex rounded-xl bg-orange-500 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-orange-400">Contact details ↓</a>
             </div>
             <div id="contact" className="scroll-mt-28 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Society contacts</p>
-              <h2 className="mt-2 text-xl font-extrabold text-slate-900">Contact information</h2>
+              <h2 className="mt-2 !text-slate-900 text-xl font-extrabold">Contact information</h2>
               <div className="mt-5 space-y-5 text-sm">
                 <div><p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Contact person</p><p className="mt-1 font-semibold text-slate-800">{soc.contactName ?? "Not provided"}</p></div>
                 <div><p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Email</p>{soc.contactEmail ? <a className="mt-1 block break-all font-semibold text-orange-700 hover:underline" href={`mailto:${soc.contactEmail}`}>{soc.contactEmail}</a> : <p className="mt-1 text-slate-600">Not provided</p>}</div>
