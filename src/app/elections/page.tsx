@@ -13,6 +13,10 @@ export default async function Elections() {
     <>
       <PageHeader title="Student Elections" sub="Secure, one-student-one-vote online elections. Your choices are private, even from administrators." />
       <Container>
+        <Link href="/elections/results" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-must-200 bg-gradient-to-r from-amber-50 to-white p-5 transition hover:border-must-400 hover:shadow-sm">
+          <span><span className="block text-xs font-bold uppercase tracking-[0.16em] text-must-700">Official results</span><span className="mt-1 block text-lg font-bold text-slate-900">View released election results</span><span className="mt-1 block text-sm text-slate-600">See elected candidates, vote counts and turnout.</span></span>
+          <span className="rounded-full bg-must-600 px-4 py-2 text-sm font-semibold text-white">View results <i className="fa-solid fa-arrow-right ml-1" aria-hidden="true" /></span>
+        </Link>
         <div className="card mb-6 text-sm text-slate-600">
           <h2 className="text-lg font-semibold">Who can vote?</h2>
           <ol className="mt-2 list-decimal space-y-1 pl-5">
