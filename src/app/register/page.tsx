@@ -2,6 +2,7 @@ import Link from "next/link";
 import { registerAction } from "@/actions/auth";
 import { db } from "@/lib/db";
 import { Container, Field, Flash } from "@/components/ui";
+import { PreserveForm } from "@/components/PreserveForm";
 
 export const metadata = { title: "Register" };
 
@@ -79,7 +80,7 @@ export default async function Register({ searchParams }: { searchParams: Promise
       </p>
       <div className="card mt-6">
         <Flash {...q} />
-        <form action={registerAction} className="space-y-4">
+        <PreserveForm action={registerAction} storageKey="register" className="space-y-4">
           <Field label="Full name" name="name" required />
           <Field label="Registration number" name="regNumber" required />
           <div>
@@ -119,7 +120,7 @@ export default async function Register({ searchParams }: { searchParams: Promise
           <Field label="Year of study (optional)" name="yearOfStudy" type="number" />
           <Field label="Password" name="password" type="password" required help="At least 10 characters." />
           <button className="btn w-full">Register</button>
-        </form>
+        </PreserveForm>
         <p className="mt-4 text-sm text-slate-500">Already registered? <Link href="/login" className="text-must-600 underline">Log in</Link></p>
       </div>
     </Container>
