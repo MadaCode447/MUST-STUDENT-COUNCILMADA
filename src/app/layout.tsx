@@ -5,6 +5,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Tracker } from "@/components/Tracker";
 import { MsrcLoadingScreen } from "@/components/MsrcLoadingScreen";
+import { PageNavigationControls } from "@/components/PageNavigationControls";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
@@ -23,6 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main id="main">{children}</main>
         <Footer />
         <Tracker />
+        <PageNavigationControls />
       </body>
     </html>
   );
