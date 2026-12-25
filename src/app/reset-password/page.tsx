@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { resetPasswordAction } from "@/actions/auth";
 import { Container, Flash } from "@/components/ui";
+import { PreserveForm } from "@/components/PreserveForm";
 
 export const metadata = { title: "Choose a new password" };
 
@@ -14,7 +15,7 @@ export default async function ResetPassword({ searchParams }: { searchParams: Pr
       <div className="card mt-6">
         <Flash error={q.error} />
         {validShape ? (
-          <form action={resetPasswordAction} className="space-y-4">
+          <PreserveForm action={resetPasswordAction} storageKey={"reset-password-" + token} className="space-y-4">
             <input type="hidden" name="token" value={token} />
             <div>
               <label htmlFor="password" className="label">New password *</label>
@@ -26,7 +27,7 @@ export default async function ResetPassword({ searchParams }: { searchParams: Pr
               <input id="confirmPassword" name="confirmPassword" type="password" minLength={10} maxLength={200} autoComplete="new-password" required className="input" />
             </div>
             <button className="btn w-full">Save new password</button>
-          </form>
+          </PreserveForm>
         ) : (
           <p className="text-sm text-slate-600">This reset link is missing or invalid. Request a new one.</p>
         )}
