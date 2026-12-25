@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/Icon";
 
@@ -24,6 +24,22 @@ const PRIMARY: Item[] = [
 
 export function MobileNavigation({ groups }: { groups: Group[] }) {
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const accountMenu = document.querySelector<HTMLDetailsElement>("details.account-menu");
+      if (accountMenu?.open && !accountMenu.contains(target)) accountMenu.open = false;
+      if (target.closest(".account-menu a, .account-menu button")) {
+        if (accountMenu) accountMenu.open = false;
+      }
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, []);
+
   return (
     <div className="mobile-navigation xl:hidden">
       <div className="mobile-nav-bar">
