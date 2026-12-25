@@ -262,8 +262,8 @@ export async function createElectionRunoffAction(fd: FormData) {
     where: { id: electionId },
     include: { positions: { include: { position: true, candidates: { where: { status: "APPROVED" } } } } },
   });
-  if (!source || !source.isPublished || source.closesAt > new Date())
-    go(back, { error: "A run-off can only be created from a published election that has closed." });
+  if (!source || !source.isPublished || source.closesAt > new Date() || !source.resultsPublishedAt)
+    go(back, { error: "A run-off can only be created after a published election has closed and its results have been officially released." });
   if (!source.semesterId)
     go(back, { error: "This election has no saved semester roster. A run-off cannot be created safely." });
 
