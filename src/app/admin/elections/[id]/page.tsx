@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { eligibleVoterCount, phaseOf, tally } from "@/lib/elections";
 import {
-  addElectionPositionAction, publishResultsAction, removeCandidateAction, removeElectionPositionAction,
+  addElectionPositionAction, createElectionRunoffAction, publishResultsAction, removeCandidateAction, removeElectionPositionAction,
   saveCandidateAction, saveElectionAction, setCandidateStatusAction, verifyResultsAction,
 } from "@/actions/admin";
 import { Check, Field, FileField, Flash, TextArea } from "@/components/ui";
@@ -26,6 +26,15 @@ export default async function AdminElection({ params, searchParams }: P) {
   // Aggregate tallies visible to commissioners once closed (counts only, never who voted for whom).
   const tallies = phase === "CLOSED" ? await Promise.all(e.positions.map(async (p) => [p.id, await tally(p.id)] as const)) : [];
   const tmap = new Map(tallies);
+  const tiedPositionIds = e.positions.filter((ep) => {
+    const t = tmap.get(ep.id);
+    if (!t) return false;
+    const approved = ep.candidates.filter((c) => c.status === "APPROVED");
+    const highest = Math.max(0, ...approved.map((c) => t.counts.get(c.id) ?? 0));
+    return highest > 0 && approved.filter((c) => (t.counts.get(c.id) ?? 0) === highest).length > 1;
+  }).map((ep) => ep.id);
+  const runoffTitle = `Run-off: ${e.title}`;
+  const existingRunoff = await db.election.findFirst({ where: { title: runoffTitle, description: { contains: `Original election: ${e.id}` } } });
 
   return (
     <>
@@ -71,6 +80,25 @@ export default async function AdminElection({ params, searchParams }: P) {
             </section>);
         })}
       </div>
+
+      {phase === "CLOSED" && tiedPositionIds.length > 0 && (
+        <section className="card mt-6 border-amber-300">
+          <h2 className="text-lg font-semibold">Tie detected — run-off required</h2>
+          <p className="mt-1 text-sm text-slate-600">A run-off will be created for these tied positions only: {e.positions.filter((ep) => tiedPositionIds.includes(ep.id)).map((ep) => ep.position.title).join(", ")}. Only candidates tied for the highest tally will be copied. Original votes remain unchanged.</p>
+          {existingRunoff ? (
+            <p className="mt-3 text-sm font-semibold text-green-700">Run-off already created: <Link className="underline" href={`/admin/elections/${existingRunoff.id}`}>{existingRunoff.title}</Link></p>
+          ) : (
+            <form action={createElectionRunoffAction} className="mt-3 space-y-3">
+              <input type="hidden" name="electionId" value={id} />
+              <div className="grid gap-3 md:grid-cols-2">
+                <Field label="Run-off opens (Malawi time)" name="opensAt" type="datetime-local" required />
+                <Field label="Run-off closes" name="closesAt" type="datetime-local" required />
+              </div>
+              <button className="btn btn-gold">Create run-off election</button>
+            </form>
+          )}
+        </section>
+      )}
 
       {phase === "CLOSED" && (
         <section className="card mt-6">
