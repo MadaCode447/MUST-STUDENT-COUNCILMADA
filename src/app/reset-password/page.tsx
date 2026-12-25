@@ -2,6 +2,7 @@ import Link from "next/link";
 import { resetPasswordAction } from "@/actions/auth";
 import { Container, Flash } from "@/components/ui";
 import { PreserveForm } from "@/components/PreserveForm";
+import { PasswordField } from "@/components/PasswordField";
 
 export const metadata = { title: "Choose a new password" };
 
@@ -17,15 +18,8 @@ export default async function ResetPassword({ searchParams }: { searchParams: Pr
         {validShape ? (
           <PreserveForm action={resetPasswordAction} storageKey={"reset-password-" + token} className="space-y-4">
             <input type="hidden" name="token" value={token} />
-            <div>
-              <label htmlFor="password" className="label">New password *</label>
-              <input id="password" name="password" type="password" minLength={10} maxLength={200} autoComplete="new-password" required className="input" />
-              <p className="mt-1 text-xs text-slate-500">Use at least 10 characters.</p>
-            </div>
-            <div>
-              <label htmlFor="confirmPassword" className="label">Confirm new password *</label>
-              <input id="confirmPassword" name="confirmPassword" type="password" minLength={10} maxLength={200} autoComplete="new-password" required className="input" />
-            </div>
+            <PasswordField label="New password" name="password" minLength={10} maxLength={200} autoComplete="new-password" required help="Use at least 10 characters." />
+            <PasswordField label="Confirm new password" name="confirmPassword" minLength={10} maxLength={200} autoComplete="new-password" required />
             <button className="btn w-full">Save new password</button>
           </PreserveForm>
         ) : (
