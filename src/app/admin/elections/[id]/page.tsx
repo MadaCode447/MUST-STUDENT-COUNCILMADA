@@ -81,7 +81,7 @@ export default async function AdminElection({ params, searchParams }: P) {
         })}
       </div>
 
-      {phase === "CLOSED" && tiedPositionIds.length > 0 && (
+      {phase === "CLOSED" && !!e.resultsPublishedAt && tiedPositionIds.length > 0 && (
         <section className="card mt-6 border-amber-300">
           <h2 className="text-lg font-semibold">Tie detected — run-off required</h2>
           <p className="mt-1 text-sm text-slate-600">A run-off will be created for these tied positions only: {e.positions.filter((ep) => tiedPositionIds.includes(ep.id)).map((ep) => ep.position.title).join(", ")}. Only candidates tied for the highest tally will be copied. Original votes remain unchanged.</p>
