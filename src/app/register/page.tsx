@@ -43,7 +43,9 @@ export default async function Register({ searchParams }: { searchParams: Promise
               <option value="" disabled>
                 {fullProgrammes.length === 0 ? "Programmes are not available yet" : "Select your programme"}
               </option>
-              {fullProgrammes.map((programme) => (\n                <option key={programme} value={programme}>{programme}</option>\n              ))}
+              {fullProgrammes.map((programme) => (
+                <option key={programme} value={programme}>{programme}</option>
+              ))}
             </select>
             <p className="mt-1.5 text-xs text-neutral-500">
               Select the programme that matches your official Student Registry record.
