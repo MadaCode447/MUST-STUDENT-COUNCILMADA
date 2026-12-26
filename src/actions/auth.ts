@@ -45,6 +45,37 @@ export async function registerAction(fd: FormData) {
   go("/login", { ok: "Account created. The Student Council will send a verification link to your official MUST email after checking your details." });
 }
 
+/** Let a signed-in student request their own MUST email verification link. */
+export async function requestStudentEmailVerificationAction() {
+  const user = await requireUser();
+  const back = "/dashboard";
+  if (!user.regNumber) go(back, { error: "Your account has no registration number. Contact the Student Council." });
+  const regNumber = user.regNumber.toUpperCase();
+  if (!rateLimit("student-self-verify:" + user.id, 3, 60 * 60_000)) go(back, { error: "You have requested too many links. Please try again later." });
+  if (!process.env.SMTP_HOST) go(back, { error: "Email delivery is temporarily unavailable. Please contact the website administrator." });
+  const appUrl = process.env.APP_URL?.replace(/\/$/, "");
+  if (!appUrl) go(back, { error: "Verification email is not configured yet. Please contact the website administrator." });
+  const registry = await db.studentRegistry.findUnique({ where: { regNumber } });
+  const normalise = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  if (!registry?.active || !registry.programme || normalise(user.name) !== normalise(registry.fullName) || normalise(user.programme ?? "") !== normalise(registry.programme) || user.email !== regNumber.toLowerCase() + "@must.ac.mw") {
+    go(back, { error: "Your account details do not match the active official Student Registry. Contact the Student Council for assistance." });
+  }
+  if (user.emailVerifiedAt) go(back, { ok: "Your MUST email is already verified." });
+  const token = randomBytes(32).toString("hex");
+  const expiresAt = new Date(Date.now() + 24 * 60 * 60_000);
+  const tokenRow = await db.$transaction(async (tx) => {
+    await tx.emailToken.updateMany({ where: { userId: user.id, type: "VERIFY_EMAIL", usedAt: null }, data: { expiresAt: new Date() } });
+    return tx.emailToken.create({ data: { userId: user.id, tokenHash: sha256(token), type: "VERIFY_EMAIL", expiresAt } });
+  });
+  const sent = await sendMail(user.email, "Verify your MUST Student Council email", "Hello " + user.name + ", please verify your official MUST email by opening: " + appUrl + "/verify?token=" + token + ". This single-use link expires in 24 hours.");
+  if (!sent) {
+    await db.emailToken.delete({ where: { id: tokenRow.id } });
+    go(back, { error: "We could not send the email. Please try again later or contact the Student Council." });
+  }
+  await audit(user.id, "STUDENT_EMAIL_VERIFICATION_SENT", "User", user.id, { regNumber });
+  go(back, { ok: "A verification link has been sent to " + user.email + ". Check your inbox and spam folder." });
+}
+
 export async function verifyEmailToken(token: string) {
   const t = await db.emailToken.findUnique({ where: { tokenHash: sha256(token) } });
   if (!t || t.usedAt || t.expiresAt <= new Date() || t.type !== "VERIFY_EMAIL") return false;
