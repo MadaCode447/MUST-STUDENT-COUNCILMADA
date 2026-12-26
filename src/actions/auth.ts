@@ -9,6 +9,7 @@ import { go, sha256 } from "@/lib/utils";
 import { sendMail } from "@/lib/mail";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
+import { sameProgramme } from "@/lib/programmes";
 
 const registerSchema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -28,7 +29,7 @@ export async function registerAction(fd: FormData) {
   const normalise = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
   const identityMatches = !!registry && registry.active && !!registry.programme &&
     normalise(registry.fullName) === normalise(d.name) &&
-    normalise(registry.programme) === normalise(d.programme);
+    sameProgramme(registry.programme, d.programme);
   if (!identityMatches) go("/register", { error: "Your name, registration number and programme must match the active official Student Registry. Contact the Electoral Commission if your details are incorrect." });
 
   // Same message whether the email or registration number exists, to avoid account enumeration.

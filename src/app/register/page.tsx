@@ -4,18 +4,20 @@ import { db } from "@/lib/db";
 import { Container, Field, Flash } from "@/components/ui";
 import { PreserveForm } from "@/components/PreserveForm";
 import { PasswordField } from "@/components/PasswordField";
+import { programmeDisplayName } from "@/lib/programmes";
 
 export const metadata = { title: "Register" };
 
 export default async function Register({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const q = await searchParams;
-  // Programme names remain sourced from active official Student Registry records.
+  // Show full programme names only; short uppercase registry codes are not user-facing options.
   const programmeRows = await db.studentRegistry.findMany({
     where: { active: true, programme: { not: null } },
     select: { programme: true },
     distinct: ["programme"],
     orderBy: { programme: "asc" },
   });
+  const fullProgrammes = Array.from(new Map(programmeRows.filter((row) => row.programme).map((row) => [programmeDisplayName(row.programme!), programmeDisplayName(row.programme!)])).entries()).map(([programme]) => programme).sort((a, b) => a.localeCompare(b));
 
   return (
     <Container className="max-w-md">
@@ -34,20 +36,20 @@ export default async function Register({ searchParams }: { searchParams: Promise
               id="programme"
               name="programme"
               required
-              disabled={programmeRows.length === 0}
+              disabled={fullProgrammes.length === 0}
               defaultValue=""
               className="input"
             >
               <option value="" disabled>
-                {programmeRows.length === 0 ? "Programmes are not available yet" : "Select your programme"}
+                {fullProgrammes.length === 0 ? "Programmes are not available yet" : "Select your programme"}
               </option>
-              {programmeRows.map((row) => row.programme ? (
-                <option key={row.programme} value={row.programme}>{row.programme}</option>
-              ) : null)}
+              {fullProgrammes.map((programme) => (
+                <option key={programme} value={programme}>{programme}</option>
+              ))}
             </select>
             <p className="mt-1.5 text-xs text-neutral-500">
               Select the programme that matches your official Student Registry record.
-              {programmeRows.length === 0 && " Please contact the Student Council because the active student programme list has not been uploaded."}
+              {fullProgrammes.length === 0 && " Please contact the Student Council because the active full programme list is not available."}
             </p>
           </div>
           <Field label="Year of study (optional)" name="yearOfStudy" type="number" />
