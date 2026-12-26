@@ -42,7 +42,7 @@ export async function registerAction(fd: FormData) {
     },
   });
   await audit(user.id, "USER_REGISTERED", "User", user.id, { registryMatch: true });
-  go("/login", { ok: "Account created. The Student Council will send a verification link to your official MUST email after checking your details." });
+  go("/login", { ok: "Account created. Log in and use the Send verification link button on your dashboard to verify your official MUST email." });
 }
 
 /** Let a signed-in student request their own MUST email verification link. */
