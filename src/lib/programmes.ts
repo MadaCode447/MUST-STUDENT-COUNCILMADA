@@ -47,15 +47,19 @@ const PROGRAMME_ALIASES: Record<string, string> = {
   "medical microbiology": PROGRAMME_DISPLAY_NAMES.MMB,
   "metallurgy and materials engineering": PROGRAMME_DISPLAY_NAMES.MME,
   "manufacturing engineering": PROGRAMME_DISPLAY_NAMES.MNE,
+  "mathematical sciences": "Bachelor Of Science In Mathematical Sciences",
+  "medical imaging": "Bachelor Of Science In Medical Imaging",
   "petroleum resources (oil and gas)": PROGRAMME_DISPLAY_NAMES.PRE,
   "sciences education": PROGRAMME_DISPLAY_NAMES.SED,
   "sports sciences": PROGRAMME_DISPLAY_NAMES.BSS,
+  "sustainable energy systems": "Bachelor Of Science In Sustainable Energy Systems",
   "textile engineering": PROGRAMME_DISPLAY_NAMES.TXE,
   "water science and management": PROGRAMME_DISPLAY_NAMES.WSM,
+  "water quality and management": "Bachelor Of Science In Water Quality And Management",
 };
 
 export function programmeDisplayName(value: string): string {
-  const key = value.trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+  const key = value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
   return PROGRAMME_DISPLAY_NAMES[value.trim().toUpperCase()] ?? PROGRAMME_ALIASES[key] ?? value.trim();
 }
 
