@@ -9,13 +9,14 @@ export const metadata = { title: "Register" };
 
 export default async function Register({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const q = await searchParams;
-  // Programme names remain sourced from active official Student Registry records.
+  // Show full programme names only; short uppercase registry codes are not user-facing options.
   const programmeRows = await db.studentRegistry.findMany({
     where: { active: true, programme: { not: null } },
     select: { programme: true },
     distinct: ["programme"],
     orderBy: { programme: "asc" },
   });
+  const fullProgrammes = programmeRows.filter((row) => row.programme && !/^[A-Z0-9]{2,6}$/.test(row.programme.trim()));
 
   return (
     <Container className="max-w-md">
@@ -39,15 +40,15 @@ export default async function Register({ searchParams }: { searchParams: Promise
               className="input"
             >
               <option value="" disabled>
-                {programmeRows.length === 0 ? "Programmes are not available yet" : "Select your programme"}
+                {fullProgrammes.length === 0 ? "Programmes are not available yet" : "Select your programme"}
               </option>
-              {programmeRows.map((row) => row.programme ? (
+              {fullProgrammes.map((row) => row.programme ? (
                 <option key={row.programme} value={row.programme}>{row.programme}</option>
               ) : null)}
             </select>
             <p className="mt-1.5 text-xs text-neutral-500">
               Select the programme that matches your official Student Registry record.
-              {programmeRows.length === 0 && " Please contact the Student Council because the active student programme list has not been uploaded."}
+              {fullProgrammes.length === 0 && " Please contact the Student Council because the active full programme list is not available."}
             </p>
           </div>
           <Field label="Year of study (optional)" name="yearOfStudy" type="number" />
