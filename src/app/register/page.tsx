@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { Container, Field, Flash } from "@/components/ui";
 import { PreserveForm } from "@/components/PreserveForm";
 import { PasswordField } from "@/components/PasswordField";
+import { programmeDisplayName } from "@/lib/programmes";
 
 export const metadata = { title: "Register" };
 
@@ -16,7 +17,7 @@ export default async function Register({ searchParams }: { searchParams: Promise
     distinct: ["programme"],
     orderBy: { programme: "asc" },
   });
-  const fullProgrammes = programmeRows.filter((row) => row.programme && !/^[A-Z0-9]{2,6}$/.test(row.programme.trim()));
+  const fullProgrammes = Array.from(new Map(programmeRows.filter((row) => row.programme).map((row) => [programmeDisplayName(row.programme!), programmeDisplayName(row.programme!)])).entries()).map(([programme]) => programme).sort((a, b) => a.localeCompare(b));
 
   return (
     <Container className="max-w-md">
@@ -35,7 +36,7 @@ export default async function Register({ searchParams }: { searchParams: Promise
               id="programme"
               name="programme"
               required
-              disabled={programmeRows.length === 0}
+              disabled={fullProgrammes.length === 0}
               defaultValue=""
               className="input"
             >
