@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireUser, canVote } from "@/lib/auth";
-import { markNotificationsReadAction } from "@/actions/auth";
+import { markNotificationsReadAction, requestStudentEmailVerificationAction } from "@/actions/auth";
 import { Container, Empty, Flash } from "@/components/ui";
 import { fmtDateTime } from "@/lib/utils";
 
@@ -30,10 +30,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <div className="card mt-4 text-sm">
         <h2 className="font-semibold">Account status</h2>
         <ul className="mt-2 space-y-1">
-          <li>{officialEmailVerified ? "✅ MUST email verified" : "⚠️ MUST email awaiting verification. The Student Registry administrator must send your verification link."}</li>
+          <li>{officialEmailVerified ? "✅ MUST email verified" : "⚠️ MUST email not verified yet."}</li>
           <li>{user.studentVerified ? "✅ Student identity verified" : "⚠️ Registration number not found on the official list. Contact the Electoral Commission to be verified."}</li>
           <li>{canVote(user) ? "🗳️ Eligible to vote" : "🚫 Not yet eligible to vote"}</li>
         </ul>
+        {!officialEmailVerified && <form action={requestStudentEmailVerificationAction} className="mt-3">
+          <button className="btn btn-sm">Send verification link</button>
+          <p className="mt-1 text-xs text-slate-500">We will email a secure verification link to {officialEmail}. You do not need an administrator to send it.</p>
+        </form>}
         <Link href="/dashboard/profile" className="mt-2 inline-block text-must-600 underline">Edit profile & settings</Link>
       </div>
 
