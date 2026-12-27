@@ -38,7 +38,9 @@ export default async function Article({ params }: P) {
         <div className="p-5 sm:p-8">
           <h1 className="text-2xl font-extrabold leading-tight text-slate-900 sm:text-3xl">{a.title}</h1>
           {/* React escapes text; whitespace-pre-line keeps paragraphs. Never use dangerouslySetInnerHTML here. */}
+          {a.imageUrl && <img src={a.imageUrl} alt="" className="mt-6 max-h-[560px] w-full rounded-xl object-contain bg-slate-50" />}
           <div className="mt-6 whitespace-pre-line text-[15px] leading-8 text-slate-700">{a.body}</div>
+          {a.documentUrl && <a href={a.documentUrl} target="_blank" rel="noreferrer" className="mt-6 inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 font-semibold text-emerald-800 hover:bg-emerald-100">📄 Open attached PDF <span aria-hidden="true">↗</span></a>}
         </div>
       </article>
     </Container>
