@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { phaseOf } from "@/lib/elections";
 import { rateLimit } from "@/lib/rate-limit";
 import { go } from "@/lib/utils";
+import { studentEmailFromRegNumber } from "@/lib/student-email";
 
 /**
  * Cast a full ballot. For every position the voter is eligible for, in ONE transaction:
@@ -31,7 +32,7 @@ export async function castVoteAction(fd: FormData) {
     ? await db.studentSemesterStudent.findUnique({ where: { semesterId_regNumber: { semesterId: election.semesterId, regNumber } } })
     : null;
   const normalise = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
-  const verifiedOfficialEmail = !!regNumber && user.email === `${regNumber.toLowerCase()}@must.ac.mw` && !!user.emailVerifiedAt && user.isActive;
+  const verifiedOfficialEmail = !!regNumber && user.email === studentEmailFromRegNumber(regNumber) && !!user.emailVerifiedAt && user.isActive;
   if (!verifiedOfficialEmail || !rosterEntry?.programme ||
       normalise(user.name) !== normalise(rosterEntry.fullName) ||
       normalise(user.programme ?? "") !== normalise(rosterEntry.programme))
