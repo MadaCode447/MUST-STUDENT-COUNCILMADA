@@ -61,7 +61,7 @@ export default async function News({ searchParams }: { searchParams: Promise<{ c
                           {n.isDemo && <DemoTag />}
                         </span>
                         <span className="mt-1 block text-lg font-bold leading-snug text-slate-800 transition-colors group-hover:text-emerald-800 sm:text-xl">{n.title}</span>
-                        <span className="mt-1 block line-clamp-2 text-sm leading-relaxed text-slate-500">{n.body}</span>
+                        <span className="mt-1 block line-clamp-2 text-sm leading-relaxed text-slate-500">{n.body}</span>{n.imageUrl && <span className="mt-3 block"><img src={n.imageUrl} alt="" className="max-h-52 w-full rounded-xl object-cover sm:max-w-sm" /></span>}<span className="mt-2 flex flex-wrap gap-3 text-xs font-semibold text-emerald-700">{n.documentUrl && <span>📄 PDF attached</span>}{n.imageUrl && <span>🖼️ Image attached</span>}</span>
                         <span className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium text-slate-400"><span>🗓️ {fmtDate(n.publishedAt!)}</span><span aria-hidden="true">·</span><span className="text-emerald-700 group-hover:underline">Read announcement <Icon name="chevron-right" className="ml-1 inline text-[10px]" /></span></span>
                       </span>
                     </Link>
