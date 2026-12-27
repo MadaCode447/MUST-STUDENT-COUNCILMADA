@@ -7,6 +7,7 @@ import { SignJWT, jwtVerify } from "jose";
 import bcrypt from "bcryptjs";
 import { db } from "./db";
 import { can, type Permission } from "./permissions";
+import { studentEmailFromRegNumber } from "./student-email";
 
 const COOKIE = "must_session";
 
@@ -132,5 +133,5 @@ export async function clientIp() {
 }
 
 export const canVote = (u: { email: string; regNumber: string | null; emailVerifiedAt: Date | null; studentVerified: boolean; isActive: boolean }) =>
-  !!u.regNumber && u.email === `${u.regNumber.toLowerCase()}@must.ac.mw` &&
+  !!u.regNumber && u.email === studentEmailFromRegNumber(u.regNumber) &&
   !!u.emailVerifiedAt && u.studentVerified && u.isActive;
