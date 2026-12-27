@@ -284,6 +284,8 @@ export async function resetPasswordAction(fd: FormData) {
       data: { passwordHash: await hashPassword(password), activeSessionId: null },
     });
     if (updated.count !== 1) return false;
+    // Keep the existing security behavior: password reset signs out all devices.
+    await tx.authSession.deleteMany({ where: { userId: reset.userId } });
     await tx.emailToken.updateMany({
       where: { userId: reset.userId, type: "PASSWORD_RESET", usedAt: null },
       data: { usedAt: now },
