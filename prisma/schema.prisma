@@ -168,6 +168,9 @@ model Officeholder {
   name      String
   photoUrl  String?
   bio       String    @default("")
+  statement String    @default("")
+  achievements String  @default("")
+  priorities String    @default("")
   email     String?
   phone     String?
   /// contact details are shown publicly only when this is true
