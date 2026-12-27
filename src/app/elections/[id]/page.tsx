@@ -71,7 +71,7 @@ export default async function ElectionPage({ params, searchParams }: P) {
                       const n = t.counts.get(c.id) ?? 0;
                       return (
                         <li key={c.id}>
-                          <div className="flex justify-between text-sm"><span>{i === 0 && n > 0 ? "🏆 " : ""}{c.name}</span><span>{n} vote{n === 1 ? "" : "s"}</span></div>
+                          <div className="flex items-center justify-between gap-3 text-sm"><span className="flex min-w-0 items-center gap-3">{i === 0 && n > 0 && <Icon name="trophy" className="shrink-0 text-3xl text-amber-500 drop-shadow-sm sm:text-4xl" aria-label="Winner" title="Winner" />}<span className={i === 0 && n > 0 ? "font-bold text-amber-800" : ""}>{c.name}</span></span><span className="shrink-0">{n} vote{n === 1 ? "" : "s"}</span></div>
                           <Progress value={n} max={t.cast} />
                         </li>
                       );
