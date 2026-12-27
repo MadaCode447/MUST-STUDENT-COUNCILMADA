@@ -6,6 +6,7 @@ import { getUser } from "@/lib/auth";
 import { cancelRsvpAction, rsvpAction } from "@/actions/events";
 import { buyTicketsAction } from "@/actions/tickets";
 import { Container, DemoTag, Flash } from "@/components/ui";
+import { Icon } from "@/components/Icon";
 import { fmtDateTime } from "@/lib/utils";
 
 type P = { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> };
@@ -44,13 +45,13 @@ export default async function EventPage({ params, searchParams }: P) {
       </dl>
       <div className="card mt-4 whitespace-pre-line">{e.description}</div>
       <div className="card mt-5">
-        <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-bold">Buy event tickets</h2><span className="badge">Single or Couple</span></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-orange-50 text-orange-600"><Icon name="ticket" className="text-3xl" /></span><div><h2 className="text-xl font-bold">Buy event tickets</h2><p className="mt-1 text-xs font-medium uppercase tracking-wider text-slate-500">Official event admission</p></div></div><span className="badge">Single or Couple</span></div>
         {e.status === "PUBLISHED" && !over && e.ticketCategories.length > 0 ? (
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             {e.ticketCategories.map((category) => {
               const remaining = Math.max(0, category.quantity - category.sold);
               return <div key={category.id} className="rounded-xl border border-slate-200 p-4">
-                <h3 className="text-lg font-semibold">{category.type === "SINGLE" ? "Single ticket" : "Couple ticket"}</h3>
+                <h3 className="flex items-center gap-2 text-lg font-semibold"><Icon name="ticket" className="text-xl text-orange-600" />{category.type === "SINGLE" ? "Single ticket" : "Couple ticket"}</h3>
                 <p className="mt-1 text-sm text-slate-500">{category.type === "SINGLE" ? "Admits one person." : "Admits two people together."}</p>
                 <p className="mt-3 text-2xl font-bold">MK {Number(category.price).toLocaleString("en-MW")}</p>
                 <p className="text-xs text-slate-500">{remaining} ticket(s) remaining</p>
