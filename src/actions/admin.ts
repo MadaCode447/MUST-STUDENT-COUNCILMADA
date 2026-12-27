@@ -759,7 +759,7 @@ export async function appendRegistryYearGroupAction(fd: FormData) {
         const reg = account.regNumber?.trim().toUpperCase();
         const student = reg ? byReg.get(reg) : undefined;
         return !!student && normalise(account.name) === normalise(student.fullName) &&
-          normalise(account.programme ?? "") === normalise(student.programme) && account.email === reg!.toLowerCase() + "@must.ac.mw";
+          normalise(account.programme ?? "") === normalise(student.programme) && account.email === studentEmailFromRegNumber(reg!);
       }).map((account) => account.id);
       if (verifiedIds.length) await tx.user.updateMany({ where: { id: { in: verifiedIds } }, data: { studentVerified: true } });
       await tx.auditLog.create({ data: { actorId: admin.id, action: "SEMESTER_REGISTRY_YEAR_APPENDED", entity: "StudentSemester", entityId: current!.id, meta: { label: current!.label, yearOfStudy, uploadedRows: cleaned.length, addedRows: additions.length, assignedExistingRows: unassigned.length, alreadyAssignedRows: cleaned.length - additions.length - unassigned.length } } });
