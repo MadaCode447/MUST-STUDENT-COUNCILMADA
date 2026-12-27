@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "./db";
+import { studentEmailFromRegNumber } from "./student-email";
 
 export type ElectionPhase = "DRAFT" | "UPCOMING" | "OPEN" | "CLOSED";
 
@@ -24,7 +25,7 @@ export const eligibleVoterCount = async (electionId: string, faculty?: string | 
   return roster.filter((student) => {
     const user = byReg.get(student.regNumber);
     return !!user &&
-      user.email === `${student.regNumber.toLowerCase()}@must.ac.mw` &&
+      user.email === studentEmailFromRegNumber(student.regNumber) &&
       normalise(user.name) === normalise(student.fullName) &&
       normalise(user.programme ?? "") === normalise(student.programme);
   }).length;
