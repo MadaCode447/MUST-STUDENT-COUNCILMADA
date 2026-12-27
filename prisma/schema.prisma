@@ -111,6 +111,7 @@ model User {
   permissions        String[]  @default([])
   createdAt          DateTime  @default(now())
 
+  sessions      AuthSession[]
   tokens        EmailToken[]
   rsvps         EventRsvp[]
   donations     Donation[]
@@ -120,6 +121,16 @@ model User {
   feedback      Feedback[]
   candidacies   Candidate[]
   officeholds   Officeholder[]
+}
+
+/// Server-side sessions. Existing activeSessionId values are copied into this table by migration.
+model AuthSession {
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
 
 /// Official list of enrolled students, imported from the Registrar. Source of truth for voter eligibility.
