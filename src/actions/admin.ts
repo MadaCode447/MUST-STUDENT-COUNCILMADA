@@ -13,6 +13,7 @@ import { can } from "@/lib/permissions";
 import { go, parseLocal, randomCode, uniqueSlug, sha256 } from "@/lib/utils";
 import { mailConfigured, sendMail } from "@/lib/mail";
 import { rateLimit } from "@/lib/rate-limit";
+import { studentEmailFromRegNumber } from "@/lib/student-email";
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const opt = (fd: FormData, k: string) => s(fd, k) || null;
@@ -661,7 +662,7 @@ export async function importRegistryAction(fd: FormData) {
         const student = reg ? byReg.get(reg) : undefined;
         if (student && normalise(account.name) === normalise(student.fullName) &&
             normalise(account.programme ?? "") === normalise(student.programme) &&
-            account.email === reg!.toLowerCase() + "@must.ac.mw") verifiedIds.push(account.id);
+            account.email === studentEmailFromRegNumber(reg!)) verifiedIds.push(account.id);
       }
       await tx.user.updateMany({ where: { regNumber: { not: null } }, data: { studentVerified: false } });
       for (let offset = 0; offset < verifiedIds.length; offset += 500) {
@@ -758,7 +759,7 @@ export async function appendRegistryYearGroupAction(fd: FormData) {
         const reg = account.regNumber?.trim().toUpperCase();
         const student = reg ? byReg.get(reg) : undefined;
         return !!student && normalise(account.name) === normalise(student.fullName) &&
-          normalise(account.programme ?? "") === normalise(student.programme) && account.email === reg!.toLowerCase() + "@must.ac.mw";
+          normalise(account.programme ?? "") === normalise(student.programme) && account.email === studentEmailFromRegNumber(reg!);
       }).map((account) => account.id);
       if (verifiedIds.length) await tx.user.updateMany({ where: { id: { in: verifiedIds } }, data: { studentVerified: true } });
       await tx.auditLog.create({ data: { actorId: admin.id, action: "SEMESTER_REGISTRY_YEAR_APPENDED", entity: "StudentSemester", entityId: current!.id, meta: { label: current!.label, yearOfStudy, uploadedRows: cleaned.length, addedRows: additions.length, assignedExistingRows: unassigned.length, alreadyAssignedRows: cleaned.length - additions.length - unassigned.length } } });
@@ -812,7 +813,7 @@ export async function sendStudentEmailVerificationAction(fd: FormData) {
   if (normalise(user.name) !== normalise(registry.fullName) || normalise(user.programme ?? "") !== normalise(registry.programme))
     go(back, { error: "The account name or programme does not match the official registry. Correct the account details before sending a link." });
 
-  const email = regNumber.toLowerCase() + "@must.ac.mw";
+  const email = studentEmailFromRegNumber(regNumber);
   const emailOwner = await db.user.findUnique({ where: { email } });
   if (emailOwner && emailOwner.id !== user.id)
     go(back, { error: "This generated MUST email is already attached to another account. An administrator must investigate." });
