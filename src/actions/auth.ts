@@ -10,6 +10,7 @@ import { sendMail } from "@/lib/mail";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { sameProgramme } from "@/lib/programmes";
+import { studentEmailFromRegNumber } from "@/lib/student-email";
 
 const registerSchema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -24,7 +25,7 @@ export async function registerAction(fd: FormData) {
   const p = registerSchema.safeParse(Object.fromEntries(fd));
   if (!p.success) go("/register", { error: p.error.issues[0].message });
   const d = p.data;
-  const email = `${d.regNumber.toLowerCase()}@must.ac.mw`;
+  const email = studentEmailFromRegNumber(d.regNumber);
   const registry = await db.studentRegistry.findUnique({ where: { regNumber: d.regNumber } });
   const normalise = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
   const identityMatches = !!registry && registry.active && !!registry.programme &&
@@ -58,7 +59,7 @@ export async function requestStudentEmailVerificationAction() {
   if (!appUrl) go(back, { error: "Verification email is not configured yet. Please contact the website administrator." });
   const registry = await db.studentRegistry.findUnique({ where: { regNumber } });
   const normalise = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
-  if (!registry?.active || !registry.programme || normalise(user.name) !== normalise(registry.fullName) || normalise(user.programme ?? "") !== normalise(registry.programme) || user.email !== regNumber.toLowerCase() + "@must.ac.mw") {
+  if (!registry?.active || !registry.programme || normalise(user.name) !== normalise(registry.fullName) || normalise(user.programme ?? "") !== normalise(registry.programme) || user.email !== studentEmailFromRegNumber(regNumber)) {
     go(back, { error: "Your account details do not match the active official Student Registry. Contact the Student Council for assistance." });
   }
   if (user.emailVerifiedAt) go(back, { ok: "Your MUST email is already verified." });
