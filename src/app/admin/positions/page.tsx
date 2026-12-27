@@ -45,6 +45,9 @@ export default async function AdminPositions({ searchParams }: { searchParams: P
                   <Field label="Term start" name="termStart" type="date" defaultValue={toLocalInput(h.termStart).slice(0, 10)} required /><Field label="Term end" name="termEnd" type="date" defaultValue={h.termEnd ? toLocalInput(h.termEnd).slice(0, 10) : ""} />
                   <Field label="Email" name="email" defaultValue={h.email} /><Field label="Phone" name="phone" defaultValue={h.phone} />
                   <div className="md:col-span-2"><TextArea label="Biography" name="bio" defaultValue={h.bio} rows={3} /></div>
+                  <div className="md:col-span-2"><TextArea label="Personal saying / statement" name="statement" defaultValue={h.statement} rows={2} /></div>
+                  <div className="md:col-span-2"><TextArea label="Achievements" name="achievements" defaultValue={h.achievements} rows={3} /></div>
+                  <div className="md:col-span-2"><TextArea label="What I intend to improve during my term" name="priorities" defaultValue={h.priorities} rows={4} /></div>
                   <Check name="contactApproved" label="Contact details approved for public display" defaultChecked={h.contactApproved} /><Check name="featured" label="Feature on homepage" defaultChecked={h.featured} />
                   <Check name="isCurrent" label="Current officeholder" defaultChecked={h.isCurrent} /><div><button className="btn btn-sm">Save</button></div></form>
                 <form action={removeOfficeholderAction} className="mt-2"><input type="hidden" name="id" value={h.id} /><button className="btn btn-danger btn-sm">Remove officeholder</button></form>
@@ -56,6 +59,9 @@ export default async function AdminPositions({ searchParams }: { searchParams: P
                 <Field label="Term start" name="termStart" type="date" required /><Field label="Term end" name="termEnd" type="date" />
                 <Field label="Email" name="email" /><Field label="Phone" name="phone" />
                 <div className="md:col-span-2"><TextArea label="Biography" name="bio" rows={3} /></div>
+                <div className="md:col-span-2"><TextArea label="Personal saying / statement" name="statement" rows={2} /></div>
+                <div className="md:col-span-2"><TextArea label="Achievements" name="achievements" rows={3} /></div>
+                <div className="md:col-span-2"><TextArea label="What I intend to improve during my term" name="priorities" rows={4} /></div>
                 <Check name="contactApproved" label="Contact details approved for public display" /><Check name="featured" label="Feature on homepage" />
                 <Check name="isCurrent" label="Current officeholder" defaultChecked /><div><button className="btn btn-sm">Add</button></div></form></details>
           </div>
