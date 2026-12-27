@@ -239,6 +239,7 @@ export async function resetPasswordAction(fd: FormData) {
       where: { userId: reset.userId, type: "PASSWORD_RESET", usedAt: null },
       data: { usedAt: now },
     });
+    await tx.authSession.deleteMany({ where: { userId: reset.userId } });
     return true;
   });
   if (!result) go("/forgot-password", { error: "This reset link is invalid or has expired. Request a new one." });
