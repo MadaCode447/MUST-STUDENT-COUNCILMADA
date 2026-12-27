@@ -4,6 +4,7 @@ import { requireUser, canVote } from "@/lib/auth";
 import { markNotificationsReadAction, requestStudentEmailVerificationAction } from "@/actions/auth";
 import { Container, Empty, Flash } from "@/components/ui";
 import { fmtDateTime } from "@/lib/utils";
+import { studentEmailFromRegNumber } from "@/lib/student-email";
 
 export const metadata = { title: "My Dashboard" };
 
@@ -18,7 +19,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     db.election.findMany({ where: { isPublished: true, closesAt: { gte: now } }, orderBy: { opensAt: "asc" } }),
   ]);
   const unread = notes.filter((n) => !n.readAt).length;
-  const officialEmail = user.regNumber ? `${user.regNumber.toLowerCase()}@must.ac.mw` : "";
+  const officialEmail = user.regNumber ? studentEmailFromRegNumber(user.regNumber) : "";
   const officialEmailVerified = !!user.emailVerifiedAt && user.email === officialEmail;
 
   return (
