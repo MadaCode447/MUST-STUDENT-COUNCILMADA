@@ -230,6 +230,8 @@ model Announcement {
   category    AnnouncementCategory @default(OFFICIAL)
   isPinned    Boolean              @default(false)
   isDemo      Boolean              @default(false)
+  imageUrl    String?
+  documentUrl String?
   publishedAt DateTime?
   createdAt   DateTime             @default(now())
 }
