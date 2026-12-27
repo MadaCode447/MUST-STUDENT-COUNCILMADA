@@ -62,7 +62,7 @@ export async function saveOfficeholderAction(fd: FormData) {
   const photo = await upload(fd, "photo", "image", back);
   const id = opt(fd, "id");
   const data = {
-    positionId, name, bio: s(fd, "bio"), email: opt(fd, "email"), phone: opt(fd, "phone"),
+    positionId, name, bio: s(fd, "bio"), statement: s(fd, "statement"), achievements: s(fd, "achievements"), priorities: s(fd, "priorities"), email: opt(fd, "email"), phone: opt(fd, "phone"),
     contactApproved: bool(fd, "contactApproved"), featured: bool(fd, "featured"), isCurrent: bool(fd, "isCurrent"),
     termStart: new Date(s(fd, "termStart")), termEnd: opt(fd, "termEnd") ? new Date(s(fd, "termEnd")) : null,
     ...(photo ? { photoUrl: photo } : {}),
