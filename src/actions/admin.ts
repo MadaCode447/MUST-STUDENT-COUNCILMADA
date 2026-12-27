@@ -152,6 +152,9 @@ export async function saveAnnouncementAction(fd: FormData) {
   const title = s(fd, "title"), body = s(fd, "body");
   if (!title || !body) go("/admin/announcements", { error: "Title and body are required." });
   const category = s(fd, "category") as "OFFICIAL" | "EMERGENCY" | "ACADEMIC" | "WELFARE" | "ACTIVITY" | "ACHIEVEMENT" | "MEETING";
+  const back = "/admin/announcements";
+  const image = await upload(fd, "image", "image", back);
+  const document = await upload(fd, "document", "document", back);
   const publish = bool(fd, "publish");
   const id = opt(fd, "id");
   const existing = id ? await db.announcement.findUnique({ where: { id } }) : null;
@@ -159,6 +162,8 @@ export async function saveAnnouncementAction(fd: FormData) {
   const data = {
     title, body, category, isPinned: bool(fd, "isPinned"),
     publishedAt: publish ? existing?.publishedAt ?? new Date() : null,
+    imageUrl: bool(fd, "removeImage") ? null : image ?? existing?.imageUrl ?? null,
+    documentUrl: bool(fd, "removeDocument") ? null : document ?? existing?.documentUrl ?? null,
   };
   const a = id ? await db.announcement.update({ where: { id }, data }) : await db.announcement.create({ data: { ...data, slug: uniqueSlug(title) } });
   await audit(u.id, "ANNOUNCEMENT_SAVED", "Announcement", a.id);
