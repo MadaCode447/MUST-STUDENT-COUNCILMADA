@@ -41,9 +41,9 @@ export function Footer() {
         <div className="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
           <span>Developed by <strong className="font-semibold text-neutral-700">Madalitso Chimkwita</strong></span>
           <span aria-hidden="true">·</span>
-          <a href="https://www.facebook.com/share/1F3fjEihxL/" target="_blank" rel="noopener noreferrer" className={linkClass}>Facebook</a>
+          <a href="https://www.facebook.com/share/1F3fjEihxL/" target="_blank" rel="noopener noreferrer" aria-label="Facebook profile" className={`inline-flex items-center gap-1.5 ${linkClass}`}><i className="fa-brands fa-facebook-f text-base" aria-hidden="true" />Facebook</a>
           <span aria-hidden="true">·</span>
-          <a href="https://www.instagram.com/espen_101?lqvp=MXFod2N0azlrd3Zv" target="_blank" rel="noopener noreferrer" className={linkClass}>Instagram</a>
+          <a href="https://www.instagram.com/espen_101?lqvp=MXFod2N0azlrd3Zv" target="_blank" rel="noopener noreferrer" aria-label="Instagram profile" className={`inline-flex items-center gap-1.5 ${linkClass}`}><i className="fa-brands fa-instagram text-base" aria-hidden="true" />Instagram</a>
         </div>
         <p className="mt-2">All Rights Reserved.</p>
       </div>
