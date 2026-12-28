@@ -33,9 +33,13 @@ export async function savePositionAction(fd: FormData) {
   const id = Number(fd.get("id")) || null;
   const title = s(fd, "title");
   if (title.length < 3) go("/admin/positions", { error: "Title is required." });
+  const category = s(fd, "category");
+  if (category !== "EXECUTIVE" && category !== "REPRESENTATIVE") {
+    go("/admin/positions", { error: "Choose Executive or Representative." });
+  }
   const data = {
     title, summary: s(fd, "summary"), responsibilities: s(fd, "responsibilities"),
-    category: s(fd, "category") as "EXECUTIVE", faculty: opt(fd, "faculty"),
+    category, faculty: opt(fd, "faculty"),
     displayOrder: Number(fd.get("displayOrder")) || 100, isActive: bool(fd, "isActive"),
   };
   if (id) await db.position.update({ where: { id }, data });
