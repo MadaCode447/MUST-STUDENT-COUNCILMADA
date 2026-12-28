@@ -105,8 +105,7 @@ model User {
   studentVerified    Boolean   @default(false)
   isActive           Boolean   @default(true)
   emailNotifications Boolean   @default(true)
-  /// Server-enforced single active login session. The session id is never exposed to clients.
-  activeSessionId        String?
+  sessions              AuthSession[]
   /// Explicit per-user grants for feature-scoped access.
   permissions        String[]  @default([])
   createdAt          DateTime  @default(now())
@@ -123,6 +122,15 @@ model User {
 }
 
 /// Official list of enrolled students, imported from the Registrar. Source of truth for voter eligibility.
+model AuthSession {
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
 model StudentRegistry {
   id        String   @id @default(cuid())
   regNumber String   @unique

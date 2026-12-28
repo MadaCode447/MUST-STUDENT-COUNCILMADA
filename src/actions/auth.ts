@@ -1,9 +1,9 @@
 "use server";
 import { z } from "zod";
-import { randomBytes, randomInt } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
-import { clientIp, completeSessionTakeover, createSession, destroySession, hashPassword, requireUser, verifyPassword } from "@/lib/auth";
+import { clientIp, createSession, destroySession, hashPassword, requireUser, verifyPassword } from "@/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
 import { go, sha256 } from "@/lib/utils";
 import { sendMail } from "@/lib/mail";
@@ -118,60 +118,11 @@ export async function loginAction(fd: FormData) {
   }
 
   const sessionCreated = await createSession(user.id);
-  if (!sessionCreated) {
-    const recentOtps = await db.emailToken.count({
-      where: { userId: user.id, type: "SESSION_TAKEOVER", createdAt: { gt: new Date(Date.now() - 15 * 60_000) } },
-    });
-    if (recentOtps >= 3 || !rateLimit(`takeover-send:${user.id}`, 3, 15 * 60_000))
-      go("/login", { error: "Too many verification codes requested. Please try again in 15 minutes." });
-    if (!process.env.SMTP_HOST) go("/login", { error: "Email verification is not available right now. Please contact the Student Council." });
-    const code = String(randomInt(100000, 1000000));
-    const otp = await db.emailToken.create({
-      data: { userId: user.id, tokenHash: sha256(`${user.id}:${code}`), type: "SESSION_TAKEOVER", expiresAt: new Date(Date.now() + 10 * 60_000) },
-    });
-    const sent = await sendMail(
-      user.email,
-      "MUST Student Council account sign-in verification",
-      `A sign-in was requested while your account already had an active session.\n\nYour one-time verification code is: ${code}\n\nIt expires in 10 minutes and can only be used once. If you did not request this, do not share the code. Your existing session has not been changed.`
-    );
-    if (!sent) {
-      await db.emailToken.update({ where: { id: otp.id }, data: { usedAt: new Date() } });
-      go("/login", { error: "We could not send the verification email. Your existing session is unchanged. Please try again later." });
-    }
-    redirect(`/login?takeover=1&email=${encodeURIComponent(email)}&next=${encodeURIComponent(String(fd.get("next") ?? ""))}&ok=${encodeURIComponent("A verification code has been sent to your registered email.")}`);
-  }
+  if (!sessionCreated) go("/login", { error: "Your account is inactive. Contact the Student Council for assistance." });
 
   await audit(user.id, "LOGIN", "User", user.id);
   const requested = String(fd.get("next") ?? "");
   const safeNext = requested.startsWith("/") && !requested.startsWith("//") ? requested : "";
-  redirect(user.role === "STUDENT" ? (safeNext || "/dashboard") : "/admin");
-}
-
-export async function verifySessionTakeoverAction(fd: FormData) {
-  const email = String(fd.get("email") ?? "").trim().toLowerCase();
-  const code = String(fd.get("code") ?? "").trim();
-  const requested = String(fd.get("next") ?? "");
-  const safeNext = requested.startsWith("/") && !requested.startsWith("//") ? requested : "";
-  const ip = await clientIp();
-  if (!rateLimit(`takeover-verify:${ip}`, 10, 15 * 60_000))
-    go("/login", { error: "Too many verification attempts. Try again later." });
-  if (!/^\d{6}$/.test(code)) go(`/login?takeover=1&email=${encodeURIComponent(email)}`, { error: "Enter the six-digit code." });
-
-  const user = await db.user.findUnique({ where: { email } });
-  if (!user || !user.isActive) go("/login", { error: "The verification code is invalid or has expired." });
-  const otp = await db.emailToken.findFirst({
-    where: { userId: user.id, type: "SESSION_TAKEOVER", usedAt: null, expiresAt: { gt: new Date() }, attempts: { lt: 5 } },
-    orderBy: { createdAt: "desc" },
-  });
-  if (!otp) go("/login", { error: "The verification code has expired. Sign in again to request a new one." });
-  if (otp.tokenHash !== sha256(`${user.id}:${code}`)) {
-    const attempts = otp.attempts + 1;
-    await db.emailToken.update({ where: { id: otp.id }, data: { attempts, ...(attempts >= 5 ? { usedAt: new Date() } : {}) } });
-    go(`/login?takeover=1&email=${encodeURIComponent(email)}`, { error: attempts >= 5 ? "Too many incorrect codes. Sign in again to request a new code." : "That code is incorrect. Please try again." });
-  }
-  const success = await completeSessionTakeover(user.id, otp.id);
-  if (!success) go("/login", { error: "The code is no longer valid. Please sign in again." });
-  await audit(user.id, "SESSION_TAKEOVER", "User", user.id);
   redirect(user.role === "STUDENT" ? (safeNext || "/dashboard") : "/admin");
 }
 
@@ -282,13 +233,14 @@ export async function resetPasswordAction(fd: FormData) {
     if (claimed.count !== 1) return false;
     const updated = await tx.user.updateMany({
       where: { id: reset.userId, isActive: true },
-      data: { passwordHash: await hashPassword(password), activeSessionId: null },
+      data: { passwordHash: await hashPassword(password) },
     });
     if (updated.count !== 1) return false;
     await tx.emailToken.updateMany({
       where: { userId: reset.userId, type: "PASSWORD_RESET", usedAt: null },
       data: { usedAt: now },
     });
+    await tx.authSession.deleteMany({ where: { userId: reset.userId } });
     return true;
   });
   if (!result) go("/forgot-password", { error: "This reset link is invalid or has expired. Request a new one." });

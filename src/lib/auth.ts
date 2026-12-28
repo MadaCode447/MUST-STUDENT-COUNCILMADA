@@ -22,57 +22,35 @@ export const verifyPassword = (pw: string, hash: string) => bcrypt.compare(pw, h
 
 export async function createSession(userId: string): Promise<boolean> {
   const sessionId = randomUUID();
-  const claimed = await db.user.updateMany({
-    where: {
-      id: userId,
-      isActive: true,
-      activeSessionId: null,
-    },
-    data: { activeSessionId: sessionId },
-  });
-  // Atomic conditional update: simultaneous login attempts cannot both acquire the account.
-  if (claimed.count !== 1) return false;
+  const now = new Date();
+  const token = await new SignJWT({ sid: sessionId }).setProtectedHeader({ alg: "HS256" })
+    .setSubject(userId).setIssuedAt(now).sign(secret());
 
+  // Lock the user row so simultaneous logins cannot exceed the three-session limit.
+  const created = await db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
+    const user = await tx.user.findUnique({ where: { id: userId }, select: { isActive: true } });
+    if (!user?.isActive) return false;
+    await tx.authSession.create({ data: { id: sessionId, userId, createdAt: now } });
+    const sessions = await tx.authSession.findMany({
+      where: { userId },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: { id: true },
+    });
+    const oldIds = sessions.slice(3).map((session) => session.id);
+    if (oldIds.length) await tx.authSession.deleteMany({ where: { id: { in: oldIds } } });
+    return true;
+  });
+  if (!created) return false;
   try {
-    const token = await new SignJWT({ sid: sessionId }).setProtectedHeader({ alg: "HS256" })
-      .setSubject(userId).setIssuedAt().sign(secret());
     (await cookies()).set(COOKIE, token, {
       httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/",
     });
     return true;
   } catch (error) {
-    await db.user.updateMany({
-      where: { id: userId, activeSessionId: sessionId },
-      data: { activeSessionId: null },
-    });
+    await db.authSession.deleteMany({ where: { id: sessionId, userId } });
     throw error;
   }
-}
-
-
-/** Replace an occupied account session only after a single-use email OTP has been verified. */
-export async function completeSessionTakeover(userId: string, tokenId: string): Promise<boolean> {
-  const sessionId = randomUUID();
-  const token = await new SignJWT({ sid: sessionId }).setProtectedHeader({ alg: "HS256" })
-    .setSubject(userId).setIssuedAt().sign(secret());
-  const now = new Date();
-  const result = await db.$transaction(async (tx) => {
-    const claimed = await tx.emailToken.updateMany({
-      where: { id: tokenId, userId, type: "SESSION_TAKEOVER", usedAt: null, expiresAt: { gt: now }, attempts: { lt: 5 } },
-      data: { usedAt: now },
-    });
-    if (claimed.count !== 1) return false;
-    const updated = await tx.user.updateMany({
-      where: { id: userId, isActive: true },
-      data: { activeSessionId: sessionId },
-    });
-    return updated.count === 1;
-  });
-  if (!result) return false;
-  (await cookies()).set(COOKIE, token, {
-    httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/",
-  });
-  return true;
 }
 
 export async function destroySession() {
@@ -82,10 +60,7 @@ export async function destroySession() {
     try {
       const { payload } = await jwtVerify(token, secret());
       if (payload.sub && typeof payload.sid === "string") {
-        await db.user.updateMany({
-          where: { id: payload.sub, activeSessionId: payload.sid },
-          data: { activeSessionId: null },
-        });
+        await db.authSession.deleteMany({ where: { id: payload.sid, userId: payload.sub } });
       }
     } catch {
       // Even an expired or invalid cookie must be cleared locally.
@@ -101,8 +76,11 @@ export const getUser = cache(async () => {
   try {
     const { payload } = await jwtVerify(token, secret());
     if (!payload.sub || typeof payload.sid !== "string") return null;
-    const user = await db.user.findUnique({ where: { id: payload.sub } });
-    if (!user || !user.isActive || user.activeSessionId !== payload.sid) return null;
+    const [user, session] = await Promise.all([
+      db.user.findUnique({ where: { id: payload.sub } }),
+      db.authSession.findUnique({ where: { id: payload.sid } }),
+    ]);
+    if (!user || !user.isActive || !session || session.userId !== user.id) return null;
     return user;
   } catch {
     return null;
