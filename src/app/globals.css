@@ -2475,3 +2475,114 @@ a.card:hover,.card.hoverable:hover { border-color: #efc18b; box-shadow: 0 16px 3
       linear-gradient(0deg,rgba(54,25,5,.35),transparent 70%);
   }
 }
+
+
+/* Preview theme: soft water blue. Presentation only; no application logic changes. */
+:root {
+  --ink: #123b50;
+  --ink-soft: #24566b;
+  --muted: #587586;
+  --subtle: #7893a1;
+  --canvas: #f3fbfd;
+  --surface: #ffffff;
+  --panel: #eaf6f9;
+  --line: #d5eaf0;
+  --line-strong: #b7dce6;
+  --accent: #319bb5;
+  --accent-hover: #237f99;
+  --accent-soft: #e1f3f7;
+  --ring: rgba(49,155,181,.2);
+  --shadow-rest: 0 5px 20px rgba(20,91,112,.06);
+  --shadow-lift: 0 16px 38px rgba(20,91,112,.13);
+}
+html,body { background:var(--canvas); color:var(--ink); }
+::selection { background:#ccecf3; color:#123b50; }
+:focus-visible { outline-color:#319bb5; }
+.site-header,.brevo-header,.hull-mainbar {
+  border-bottom-color:#d5eaf0;
+  box-shadow:0 2px 14px rgba(20,91,112,.055);
+}
+.nav-link,.dropdown-trigger,.menu-disclosure > summary,
+.brevo-nav-link,.brevo-login-link,.hull-nav-link { color:#24566b; }
+.nav-link:hover,.dropdown-trigger:hover,.brevo-nav-link:hover,
+.brevo-login-link:hover,.hull-nav-link:hover { color:#237f99; }
+.nav-link::after,.hull-nav-link::after { background:#319bb5; }
+.dropdown-menu,.account-menu-panel {
+  border-color:#d5eaf0;
+  box-shadow:0 16px 40px rgba(20,91,112,.14);
+}
+.dropdown-link:hover,.brevo-dropdown-menu a:hover,
+.account-menu-panel > a:hover { background:#eaf6f9; color:#237f99; }
+.btn,.btn-gold,.brevo-register-button,.hull-societies-button,.hull-button-blue {
+  background:#319bb5; border-color:#319bb5; color:#fff;
+  box-shadow:0 5px 14px rgba(49,155,181,.2);
+}
+.btn:hover,.btn-gold:hover,.brevo-register-button:hover,
+.hull-societies-button:hover,.hull-button-blue:hover {
+  background:#237f99; border-color:#237f99; color:#fff;
+}
+.btn-ghost,.hero-secondary,.must-home-secondary { color:#237f99; border-color:#a9d7e2; }
+.btn-ghost:hover { background:#eaf6f9; color:#185f75; }
+.input { border-color:#b7dce6; }
+.input:hover { border-color:#78bfd0; }
+.input:focus { border-color:#319bb5; box-shadow:0 0 0 3px rgba(49,155,181,.16); }
+.label,.eyebrow,.hull-kicker,.hull-notice-label { color:#237f99; }
+.badge-accent { background:#e1f3f7; color:#237f99; }
+.card { border-color:#d5eaf0; box-shadow:0 5px 20px rgba(20,91,112,.055); }
+a.card:hover,.card.hoverable:hover { border-color:#a9d7e2; box-shadow:0 16px 38px rgba(20,91,112,.12); }
+.hero-glow { background:radial-gradient(55% 65% at 90% 5%,rgba(91,195,215,.18),transparent 72%),linear-gradient(135deg,#fff 0%,#eff9fb 100%); }
+.home-hero { background:radial-gradient(ellipse at 82% 18%,rgba(91,195,215,.2),transparent 38%),linear-gradient(115deg,#fbfeff 0%,#eff9fb 58%,#e1f3f7 100%); }
+.hero-kicker,.hero-title span { color:#237f99; }
+.hero-kicker-dot,.live-dot { background:#54b9cf; box-shadow:0 0 0 5px rgba(84,185,207,.16); }
+.hero-primary { background:#319bb5; }
+.hero-proof-mark,.float-icon-light { background:#237f99; }
+.float-icon { background:#e1f3f7; color:#237f99; }
+.hero-bottom-line { border-top-color:rgba(35,127,153,.14); color:#587586; }
+.quick-section { border-bottom-color:#d5eaf0; }
+.quick-link-card { border-color:#d5eaf0; }
+.must-home-hero { border-bottom-color:#54b9cf; }
+.must-home-hero-shade {
+  background:linear-gradient(90deg,rgba(9,43,58,.91) 0%,rgba(16,77,96,.76) 48%,rgba(13,65,82,.2) 100%),linear-gradient(0deg,rgba(9,43,58,.3),transparent 65%);
+}
+.must-home-overline { color:#d5f2f7; }
+.must-home-overline::before { background:#54b9cf; }
+.must-home-hero h1 span { color:#a9e3ed; }
+.must-home-primary { background:#319bb5; color:#fff; }
+.must-home-primary:hover { background:#237f99; color:#fff; }
+.hull-notice { background:#eff9fb; border-bottom-color:#d5eaf0; }
+.hull-notice-action,.hull-more { color:#237f99; }
+.hull-intro,.hull-opportunities { background:#f0f9fb; border-bottom-color:#d5eaf0; }
+.hull-intro h2,.hull-section-title,.hull-feature-content h2,.hull-societies-feature h2 { color:#123b50; }
+.hull-intro h2 span { color:#319bb5; }
+.hull-action-band,.hull-election { background:#185f75; }
+.hull-action-tile span { color:#bce8f0; }
+.hull-action-tile b { color:#a9e3ed; }
+.hull-news-card,.hull-event-row,.hull-service,.hull-campaign { border-color:#d5eaf0; box-shadow:0 5px 18px rgba(20,91,112,.05); }
+.hull-news-card:hover,.hull-event-row:hover,.hull-service:hover { border-color:#a9d7e2; box-shadow:0 10px 26px rgba(20,91,112,.11); }
+.hull-news-image { background:linear-gradient(135deg,#185f75,#54b9cf); }
+.hull-news-content strong,.hull-service strong { color:#237f99; }
+.hull-feature { background:#eff9fb; }
+.hull-societies-feature,.hull-service-featured { background:#eaf6f9; color:#123b50; }
+.hull-societies-feature p,.hull-service-featured p { color:#456b7b; }
+.hull-societies-button { background:#319bb5; color:#fff; }
+.hull-events { border-top-color:#319bb5; }
+.hull-date { background:#e1f3f7; color:#185f75; }
+.hull-leadership { background:#123b50; }
+.hull-leadership .hull-section-title { color:#fff; }
+.hull-election h2,.hull-election p,.hull-election span { color:#fff; }
+.hull-service-featured h3,.hull-service-featured p,.hull-service-featured > span,.hull-service-featured strong { color:#123b50 !important; }
+.hull-service-featured > span:first-of-type,.hull-service-featured svg { color:#237f99 !important; }
+.hull-service-featured:hover { background:#dff1f5 !important; }
+.account-menu-trigger { border-color:#d5eaf0; color:#123b50; }
+.account-avatar { background:#e1f3f7; color:#185f75; }
+.account-identity-copy strong { color:#123b50; }
+.account-identity-copy small,.account-menu-panel > a i { color:#237f99; }
+.account-menu-divider { background:#d5eaf0; }
+.account-menu-trigger:hover { border-color:#a9d7e2; background:#f3fbfd; }
+.mobile-drawer-links a:hover,.mobile-nav-group-links a:hover { color:#237f99; }
+.mobile-drawer-links a span,.mobile-nav-group-links a span { color:#319bb5; }
+.hull-mobile-primary a[href="/societies"] { background:#319bb5; border-color:#319bb5; }
+.hull-service-featured:hover { background:#dff1f5 !important; }
+@media (max-width:640px) {
+  .must-home-hero-shade { background:linear-gradient(90deg,rgba(9,43,58,.9),rgba(16,77,96,.62)),linear-gradient(0deg,rgba(9,43,58,.35),transparent 70%); }
+}
