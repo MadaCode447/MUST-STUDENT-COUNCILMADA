@@ -2586,3 +2586,69 @@ a.card:hover,.card.hoverable:hover { border-color:#a9d7e2; box-shadow:0 16px 38p
 @media (max-width:640px) {
   .must-home-hero-shade { background:linear-gradient(90deg,rgba(9,43,58,.9),rgba(16,77,96,.62)),linear-gradient(0deg,rgba(9,43,58,.35),transparent 70%); }
 }
+
+
+/* Admin navigation: consistent, larger touch targets and a clean responsive grid. */
+.admin-navigation { padding: 1rem !important; }
+.admin-navigation-links {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .45rem;
+}
+.admin-navigation-item {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 54px;
+  align-items: center;
+  gap: .85rem;
+  padding: .8rem .9rem;
+  border: 1px solid transparent;
+  border-radius: .8rem;
+  color: #24566b;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.35;
+  text-align: left;
+  text-decoration: none;
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+}
+.admin-navigation-item:hover {
+  background: #eaf6f9;
+  border-color: #d5eaf0;
+  color: #185f75;
+}
+.admin-navigation-item > span:not(.admin-navigation-icon) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.admin-navigation-icon,
+.admin-navigation-item > svg {
+  width: 1.3rem;
+  min-width: 1.3rem;
+  height: 1.3rem;
+  flex: 0 0 1.3rem;
+  font-size: 1.2rem;
+}
+.admin-navigation-item > span:last-child { margin-left: auto; }
+.admin-navigation-overview { font-weight: 750; }
+.admin-navigation-notifications { border-bottom: 1px solid #d5eaf0; border-radius: .8rem; }
+.admin-navigation .text-xs.uppercase {
+  padding: .15rem .75rem .8rem;
+  font-size: .75rem;
+  font-weight: 800;
+}
+@media (min-width: 1024px) {
+  .admin-navigation { padding: .85rem !important; }
+  .admin-navigation-item { min-height: 48px; padding: .65rem .7rem; font-size: .91rem; gap: .65rem; }
+}
+@media (max-width: 1023px) {
+  .admin-navigation { width: 100%; }
+  .admin-navigation-links { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .admin-navigation-item { min-height: 62px; padding: .85rem; font-size: 1rem; }
+  .admin-navigation-overview,.admin-navigation-notifications { grid-column: 1 / -1; }
+}
+@media (max-width: 420px) {
+  .admin-navigation-links { grid-template-columns: minmax(0, 1fr); }
+  .admin-navigation-item { min-height: 58px; font-size: 1.02rem; }
+}
