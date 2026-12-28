@@ -1,11 +1,11 @@
 "use client";
 
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 
 type Props = {
   action: (formData: FormData) => Promise<void>;
   fileInputName: "video" | "file";
-  children: ReactNode;
+  children: ReactNode;\n  submitLabel: string;
 };
 
 export function DirectVideoUploadForm({ action, fileInputName, children }: Props) {
@@ -20,7 +20,7 @@ export function DirectVideoUploadForm({ action, fileInputName, children }: Props
     const form = event.currentTarget;
     const input = form.elements.namedItem(fileInputName);
     const file = input instanceof HTMLInputElement ? input.files?.[0] : undefined;
-    if (!file || file.size === 0) {
+    if (!file || file.size === 0 || file.type.startsWith("image/")) {
       await action(new FormData(form));
       return;
     }
@@ -58,11 +58,11 @@ export function DirectVideoUploadForm({ action, fileInputName, children }: Props
   }
 
   return (
-    <form ref={formRef} action={undefined} onSubmit={submit} className="contents">
+    <form onSubmit={submit} className="contents">
       {children}
       {error && <p role="alert" className="md:col-span-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {pending && <p role="status" className="md:col-span-2 text-sm font-medium text-blue-700">Uploading video… Please keep this page open.</p>}
-      <button className="btn" disabled={pending}>{pending ? "Uploading…" : "Save"}</button>
+      <button className="btn" disabled={pending}>{pending ? "Uploading…" : submitLabel}</button>
     </form>
   );
 }
