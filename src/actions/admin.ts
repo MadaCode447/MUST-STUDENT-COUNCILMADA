@@ -14,6 +14,8 @@ import { go, parseLocal, randomCode, uniqueSlug, sha256 } from "@/lib/utils";
 import { mailConfigured, sendMail } from "@/lib/mail";
 import { rateLimit } from "@/lib/rate-limit";
 import { studentEmailFromRegNumber } from "@/lib/student-email";
+import { sameProgramme } from "@/lib/programmes";
+import { sameStudentName } from "@/lib/student-identity";
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const opt = (fd: FormData, k: string) => s(fd, k) || null;
@@ -660,8 +662,8 @@ export async function importRegistryAction(fd: FormData) {
       for (const account of accounts) {
         const reg = account.regNumber?.trim().toUpperCase();
         const student = reg ? byReg.get(reg) : undefined;
-        if (student && normalise(account.name) === normalise(student.fullName) &&
-            normalise(account.programme ?? "") === normalise(student.programme) &&
+        if (student && sameStudentName(account.name, student.fullName) &&
+            sameProgramme(account.programme ?? "", student.programme) &&
             account.email === studentEmailFromRegNumber(reg!)) verifiedIds.push(account.id);
       }
       await tx.user.updateMany({ where: { regNumber: { not: null } }, data: { studentVerified: false } });
@@ -810,7 +812,7 @@ export async function sendStudentEmailVerificationAction(fd: FormData) {
   const user = await db.user.findUnique({ where: { regNumber } });
   if (!user) go(back, { error: "This student has not created a Student Council website account yet." });
   const normalise = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
-  if (normalise(user.name) !== normalise(registry.fullName) || normalise(user.programme ?? "") !== normalise(registry.programme))
+  if (!sameStudentName(user.name, registry.fullName) || !sameProgramme(user.programme ?? "", registry.programme))
     go(back, { error: "The account name or programme does not match the official registry. Correct the account details before sending a link." });
 
   const email = studentEmailFromRegNumber(regNumber);
