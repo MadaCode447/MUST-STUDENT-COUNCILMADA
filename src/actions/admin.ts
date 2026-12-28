@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
-import { Prisma, Role } from "@prisma/client";
+import { PositionCategory, Prisma, Role } from "@prisma/client";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { requirePermission } from "@/lib/auth";
@@ -33,9 +33,14 @@ export async function savePositionAction(fd: FormData) {
   const id = Number(fd.get("id")) || null;
   const title = s(fd, "title");
   if (title.length < 3) go("/admin/positions", { error: "Title is required." });
+  const categoryValue = s(fd, "category");
+  if (categoryValue !== "EXECUTIVE" && categoryValue !== "REPRESENTATIVE") {
+    go("/admin/positions", { error: "Choose Executive or Representative." });
+  }
+  const category: PositionCategory = categoryValue;
   const data = {
     title, summary: s(fd, "summary"), responsibilities: s(fd, "responsibilities"),
-    category: s(fd, "category") as "EXECUTIVE", faculty: opt(fd, "faculty"),
+    category, faculty: opt(fd, "faculty"),
     displayOrder: Number(fd.get("displayOrder")) || 100, isActive: bool(fd, "isActive"),
   };
   if (id) await db.position.update({ where: { id }, data });

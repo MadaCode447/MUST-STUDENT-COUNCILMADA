@@ -5,17 +5,17 @@ const db = new PrismaClient();
 
 // Position titles come from the project brief. NO officeholders, results or finances are invented.
 const POSITIONS: [string, PositionCategory, string][] = [
-  ["Student Council President", "EXECUTIVE", "student-council-president"],
+  ["President", "EXECUTIVE", "student-council-president"],
   ["Vice President", "EXECUTIVE", "vice-president"],
+  ["Financial Controller", "EXECUTIVE", "treasurer"],
+  ["Social Welfare", "EXECUTIVE", "social-welfare"],
   ["General Secretary", "EXECUTIVE", "general-secretary"],
-  ["Vice Secretary", "EXECUTIVE", "vice-secretary"],
-  ["Treasurer", "EXECUTIVE", "treasurer"],
+  ["Vice General Secretary", "EXECUTIVE", "vice-secretary"],
   ["Academic Affairs Representative", "REPRESENTATIVE", "academic-affairs"],
   ["Sports and Recreation Representative", "REPRESENTATIVE", "sports-recreation"],
-  ["Social Welfare Representative", "REPRESENTATIVE", "social-welfare"],
   ["Gender and Inclusion Representative", "REPRESENTATIVE", "gender-inclusion"],
-  ["Public Relations Officer", "EXECUTIVE", "public-relations"],
-  ["Entertainment and Events Coordinator", "EXECUTIVE", "entertainment-events"],
+  ["Public Relations Officer", "REPRESENTATIVE", "public-relations"],
+  ["Entertainment and Events Coordinator", "REPRESENTATIVE", "entertainment-events"],
 ];
 
 async function main() {
@@ -23,7 +23,7 @@ async function main() {
   for (const [title, category, slug] of POSITIONS) {
     await db.position.upsert({
       where: { slug },
-      update: {},
+      update: { title, category },
       create: { title, category, slug, displayOrder: (order += 10) },
     });
   }

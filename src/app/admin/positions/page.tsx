@@ -15,7 +15,7 @@ export default async function AdminPositions({ searchParams }: { searchParams: P
       <details className="card mt-4"><summary className="cursor-pointer font-semibold">+ Add a position</summary>
         <form action={savePositionAction} className="mt-3 grid gap-3 md:grid-cols-2">
           <Field label="Title" name="title" required />
-          <Select label="Category" name="category" options={enumOptions(["EXECUTIVE", "REPRESENTATIVE", "FACULTY", "OTHER"])} />
+          <Select label="Category" name="category" options={enumOptions(["EXECUTIVE", "REPRESENTATIVE"])} />
           <Field label="Faculty (for faculty-specific posts)" name="faculty" />
           <Field label="Display order" name="displayOrder" type="number" defaultValue={100} />
           <div className="md:col-span-2"><TextArea label="Summary" name="summary" rows={2} /></div>
@@ -31,7 +31,7 @@ export default async function AdminPositions({ searchParams }: { searchParams: P
             <details className="mt-2"><summary className="cursor-pointer text-sm text-must-600">Edit position</summary>
               <form action={savePositionAction} className="mt-2 grid gap-3 md:grid-cols-2"><input type="hidden" name="id" value={p.id} />
                 <Field label="Title" name="title" defaultValue={p.title} required />
-                <Select label="Category" name="category" defaultValue={p.category} options={enumOptions(["EXECUTIVE", "REPRESENTATIVE", "FACULTY", "OTHER"])} />
+                <Select label="Category" name="category" defaultValue={p.category} options={enumOptions(["EXECUTIVE", "REPRESENTATIVE"])} />
                 <Field label="Faculty" name="faculty" defaultValue={p.faculty} /><Field label="Display order" name="displayOrder" type="number" defaultValue={p.displayOrder} />
                 <div className="md:col-span-2"><TextArea label="Summary" name="summary" rows={2} defaultValue={p.summary} /></div>
                 <div className="md:col-span-2"><TextArea label="Responsibilities" name="responsibilities" defaultValue={p.responsibilities} /></div>

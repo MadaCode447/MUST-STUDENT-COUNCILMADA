@@ -13,9 +13,7 @@ export default async function Leadership() {
   });
   const groups: [string, typeof positions][] = [
     ["Executive", positions.filter((p) => p.category === "EXECUTIVE")],
-    ["Representatives", positions.filter((p) => p.category === "REPRESENTATIVE")],
-    ["Faculty & departmental", positions.filter((p) => p.category === "FACULTY")],
-    ["Other positions", positions.filter((p) => p.category === "OTHER")],
+    ["Representatives", positions.filter((p) => p.category !== "EXECUTIVE")],
   ];
 
   return (
