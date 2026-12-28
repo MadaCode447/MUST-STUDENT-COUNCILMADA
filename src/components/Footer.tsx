@@ -36,7 +36,17 @@ export function Footer() {
           {/* TODO(admin): add Facebook / WhatsApp / X links here */}
         </div>
       </div>
-      <p className="border-t border-black/5 py-6 text-center text-xs text-neutral-500">© {new Date().getFullYear()} MUST Student Council</p>
+      <div className="border-t border-black/5 px-4 py-6 text-center text-xs text-neutral-500">
+        <p>© {new Date().getFullYear()} MUST Student Council</p>
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+          <span>Developed by <strong className="font-semibold text-neutral-700">Madalitso Chimkwita</strong></span>
+          <span aria-hidden="true">·</span>
+          <a href="https://www.facebook.com/share/1F3fjEihxL/" target="_blank" rel="noopener noreferrer" className={linkClass}>Facebook</a>
+          <span aria-hidden="true">·</span>
+          <a href="https://www.instagram.com/espen_101?lqvp=MXFod2N0azlrd3Zv" target="_blank" rel="noopener noreferrer" className={linkClass}>Instagram</a>
+        </div>
+        <p className="mt-2">All Rights Reserved.</p>
+      </div>
     </footer>
   );
 }
