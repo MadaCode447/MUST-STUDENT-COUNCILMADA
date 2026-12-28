@@ -5,12 +5,12 @@ import { useState, type FormEvent, type ReactNode } from "react";
 type Props = {
   action: (formData: FormData) => Promise<void>;
   fileInputName: "video" | "file";
-  children: ReactNode;\n  submitLabel: string;
+  children: ReactNode;
+  submitLabel: string;
   className?: string;
 };
 
-export function DirectVideoUploadForm({ action, fileInputName, children }: Props) {
-  const formRef = useRef<HTMLFormElement>(null);
+export function DirectVideoUploadForm({ action, fileInputName, children, submitLabel, className }: Props) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
@@ -21,6 +21,8 @@ export function DirectVideoUploadForm({ action, fileInputName, children }: Props
     const form = event.currentTarget;
     const input = form.elements.namedItem(fileInputName);
     const file = input instanceof HTMLInputElement ? input.files?.[0] : undefined;
+
+    // Images and text-only submissions continue through the existing server action.
     if (!file || file.size === 0 || file.type.startsWith("image/")) {
       await action(new FormData(form));
       return;
@@ -33,6 +35,7 @@ export function DirectVideoUploadForm({ action, fileInputName, children }: Props
       setError("Choose an MP4 or WebM video.");
       return;
     }
+
     setPending(true);
     try {
       const ticket = await fetch("/api/uploads/video", {
@@ -42,12 +45,14 @@ export function DirectVideoUploadForm({ action, fileInputName, children }: Props
       });
       const data = await ticket.json();
       if (!ticket.ok) throw new Error(data.error || "Could not prepare the upload.");
+
       const uploaded = await fetch(data.uploadUrl, {
         method: "PUT",
         headers: { "Content-Type": file.type },
         body: file,
       });
       if (!uploaded.ok) throw new Error("Storage rejected the upload. Check the bucket CORS settings and try again.");
+
       const formData = new FormData(form);
       formData.delete(fileInputName);
       formData.set("uploadedVideoUrl", data.publicUrl);
