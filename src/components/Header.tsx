@@ -3,6 +3,7 @@ import { getUser } from "@/lib/auth";
 import { logoutAction } from "@/actions/auth";
 import { isStaff } from "@/lib/permissions";
 import { MobileNavigation } from "@/components/MobileNavigation";
+import { ChristmasCape } from "@/components/ChristmasCape";
 
 const EMAIL = "studentcouncil@must.ac.mw";
 const PHONE = "+265998 657 432";
@@ -26,6 +27,7 @@ export async function Header() {
         <Link href="/" className="brevo-brand group flex min-w-0 shrink-0 items-center" aria-label="MUST Student Council home">
           <span className="brevo-brand-mark grid h-12 w-12 shrink-0 place-items-center overflow-hidden bg-white p-0">
             <img src="/must-university-logo.svg" alt="Malawi University of Science and Technology crest" className="h-full w-full object-contain" />
+            <ChristmasCape />
           </span>
         </Link>
 
