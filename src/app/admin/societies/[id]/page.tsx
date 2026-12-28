@@ -4,13 +4,13 @@ import type { SocietyPost } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { embedFor, LEADER_ROLES, POST_TYPE_LABELS } from "@/lib/societies";
-import { Check, Field, FileField, Flash, Select, TextArea } from "@/components/ui";
+import { Check, Field, FileField, Flash, Select, TextArea } from "@/components/ui";\nimport { DirectVideoUploadForm } from "@/components/DirectVideoUploadForm";
 import { toLocalInput, fmtDateTime } from "@/lib/utils";
 import { deleteLeaderAction, deleteMediaAction, deletePostAction, saveLeaderAction, saveMediaAction, saveSocietyAction, savePostAction, setSocietyStatusAction } from "@/actions/societies";
 
 function PostForm({ societyId, post }: { societyId: string; post?: SocietyPost }) {
   return (
-    <form action={savePostAction} className="grid gap-3 md:grid-cols-2">
+    <DirectVideoUploadForm action={savePostAction} fileInputName="video" submitLabel={post ? "Save changes" : "Publish post"} className="grid gap-3 md:grid-cols-2">
       <input type="hidden" name="societyId" value={societyId} />
       {post && <input type="hidden" name="id" value={post.id} />}
       <Select label="Type" name="type" options={Object.entries(POST_TYPE_LABELS)} defaultValue={post?.type ?? "ANNOUNCEMENT"} />
@@ -160,7 +160,7 @@ export default async function AdminSociety({ params, searchParams }: { params: P
 
       <section className="card">
         <h2 className="mb-4 text-lg font-semibold">Photos and videos</h2>
-        <form action={saveMediaAction} className="grid gap-3 md:grid-cols-2">
+        <DirectVideoUploadForm action={saveMediaAction} fileInputName="file" submitLabel="Add to gallery" className="grid gap-3 md:grid-cols-2">
           <input type="hidden" name="societyId" value={soc.id} />
           <Select label="Type" name="kind" options={[["PHOTO", "Photo"], ["VIDEO", "Video"]]} defaultValue="PHOTO" />
           <Field label="Caption (optional)" name="caption" />
