@@ -23,7 +23,9 @@ export function DirectVideoUploadForm({ action, fileInputName, children, submitL
     const file = input instanceof HTMLInputElement ? input.files?.[0] : undefined;
 
     // Images and text-only submissions continue through the existing server action.
-    if (!file || file.size === 0 || file.type.startsWith("image/")) {
+    const mediaKind = form.elements.namedItem("kind");
+    const galleryPhotoMode = fileInputName === "file" && mediaKind instanceof HTMLSelectElement && mediaKind.value !== "VIDEO";
+    if (!file || file.size === 0 || file.type.startsWith("image/") || galleryPhotoMode) {
       await action(new FormData(form));
       return;
     }
