@@ -2441,6 +2441,10 @@ a.card:hover,.card.hoverable:hover { border-color: #efc18b; box-shadow: 0 16px 3
   box-shadow: 0 10px 26px rgba(104,58,16,.11);
 }
 .hull-news-image { background: linear-gradient(135deg,#a94b08,#f2a51a); }
+.hull-news-image { isolation:isolate; }
+.hull-news-image img { position:absolute; inset:0; z-index:0; width:100%; height:100%; object-fit:cover; object-position:center; }
+.hull-news-image > span { z-index:1; box-shadow:0 2px 10px rgba(0,0,0,.12); }
+.hull-news-image:has(img)::after { content:""; position:absolute; inset:35% 0 0; z-index:0; background:linear-gradient(transparent,rgba(0,0,0,.28)); pointer-events:none; }
 .hull-news-content strong,.hull-service strong { color: #b9570b; }
 .hull-feature { background: #fff4e4; }
 .hull-societies-feature,.hull-service-featured { background: #fff0d8; color: #512c12; }

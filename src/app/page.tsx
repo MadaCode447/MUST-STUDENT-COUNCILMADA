@@ -69,7 +69,7 @@ export default async function Home() {
         <div className="hull-news-grid">
           {news.length === 0 && <Empty>No announcements yet.</Empty>}
           {news.map((n, i) => <Link key={n.id} href={`/news/${n.slug}`} className={`hull-news-card hull-news-${i + 1}`}>
-            <div className="hull-news-image"><span>{n.category.replace(/_/g, " ")}</span><b>0{i + 1}</b></div>
+            <div className="hull-news-image">{n.imageUrl && <img src={n.imageUrl} alt={`${n.title} announcement`} loading="lazy" />}<span>{n.category.replace(/_/g, " ")}</span></div>
             <div className="hull-news-content"><p>{fmtDate(n.publishedAt!)}</p><h3>{n.title}</h3><strong>Read more ↗</strong></div>
           </Link>)}
         </div>
