@@ -25,7 +25,7 @@ export async function Header() {
     <header className="site-header brevo-header sticky top-0 z-30">
       <div className="brevo-mainbar mx-auto flex min-h-[82px] max-w-7xl items-center justify-between gap-5 px-4 sm:px-6 lg:px-8">
         <Link href="/" className="brevo-brand group flex min-w-0 shrink-0 items-center" aria-label="MUST Student Council home">
-          <span className="brevo-brand-mark grid h-12 w-12 shrink-0 place-items-center overflow-hidden bg-white p-0">
+          <span className="brevo-brand-mark relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden bg-white p-0">
             <img src="/must-university-logo.svg" alt="Malawi University of Science and Technology crest" className="h-full w-full object-contain" />
             <ChristmasCape />
           </span>
