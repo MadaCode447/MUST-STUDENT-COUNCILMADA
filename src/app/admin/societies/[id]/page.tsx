@@ -5,12 +5,13 @@ import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { embedFor, LEADER_ROLES, POST_TYPE_LABELS } from "@/lib/societies";
 import { Check, Field, FileField, Flash, Select, TextArea } from "@/components/ui";
+import { DirectVideoUploadForm } from "@/components/DirectVideoUploadForm";
 import { toLocalInput, fmtDateTime } from "@/lib/utils";
 import { deleteLeaderAction, deleteMediaAction, deletePostAction, saveLeaderAction, saveMediaAction, saveSocietyAction, savePostAction, setSocietyStatusAction } from "@/actions/societies";
 
 function PostForm({ societyId, post }: { societyId: string; post?: SocietyPost }) {
   return (
-    <form action={savePostAction} className="grid gap-3 md:grid-cols-2">
+    <DirectVideoUploadForm action={savePostAction} fileInputName="video" submitLabel={post ? "Save changes" : "Publish post"} className="grid gap-3 md:grid-cols-2">
       <input type="hidden" name="societyId" value={societyId} />
       {post && <input type="hidden" name="id" value={post.id} />}
       <Select label="Type" name="type" options={Object.entries(POST_TYPE_LABELS)} defaultValue={post?.type ?? "ANNOUNCEMENT"} />
@@ -45,8 +46,7 @@ function PostForm({ societyId, post }: { societyId: string; post?: SocietyPost }
       </div>
       {post?.videoUrl && <div className="md:col-span-2"><Check label="Remove the current video" name="removeVideo" /></div>}
 
-      <div className="md:col-span-2"><button className="btn">{post ? "Save changes" : "Publish post"}</button></div>
-    </form>
+    </DirectVideoUploadForm>
   );
 }
 
@@ -160,7 +160,7 @@ export default async function AdminSociety({ params, searchParams }: { params: P
 
       <section className="card">
         <h2 className="mb-4 text-lg font-semibold">Photos and videos</h2>
-        <form action={saveMediaAction} className="grid gap-3 md:grid-cols-2">
+        <DirectVideoUploadForm action={saveMediaAction} fileInputName="file" submitLabel="Add to gallery" className="grid gap-3 md:grid-cols-2">
           <input type="hidden" name="societyId" value={soc.id} />
           <Select label="Type" name="kind" options={[["PHOTO", "Photo"], ["VIDEO", "Video"]]} defaultValue="PHOTO" />
           <Field label="Caption (optional)" name="caption" />
@@ -169,8 +169,7 @@ export default async function AdminSociety({ params, searchParams }: { params: P
             <input id="media-file" type="file" name="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" className="input" />
           </div>
           <Field label="Or a video link (YouTube, Vimeo, MP4/WebM)" name="videoLink" />
-          <div className="md:col-span-2"><button className="btn btn-sm">Add to gallery</button></div>
-        </form>
+        </DirectVideoUploadForm>
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {soc.media.length === 0 && <p className="text-sm text-slate-500">The gallery is empty.</p>}
