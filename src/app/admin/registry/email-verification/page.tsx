@@ -4,8 +4,9 @@ import { requirePermission } from "@/lib/auth";
 import { sendStudentEmailVerificationAction } from "@/actions/admin";
 import { Flash } from "@/components/ui";
 import { studentEmailFromRegNumber } from "@/lib/student-email";
+import { sameProgramme } from "@/lib/programmes";
+import { sameStudentName } from "@/lib/student-identity";
 
-const normalise = (value: string) => value.trim().replace(/\\s+/g, " ").toLocaleLowerCase();
 const PAGE_SIZE = 100;
 const statuses = ["all", "account-missing", "details-correction", "verified", "pending", "unverified"] as const;
 type StatusFilter = (typeof statuses)[number];
@@ -53,8 +54,8 @@ export default async function StudentEmailVerification({ searchParams }: { searc
   const rows = students.map((student) => {
     const user = userByReg.get(student.regNumber);
     const email = studentEmailFromRegNumber(student.regNumber);
-    const identityMatches = !!user && normalise(user.name) === normalise(student.fullName) &&
-      !!student.programme && normalise(user.programme ?? "") === normalise(student.programme);
+    const identityMatches = !!user && sameStudentName(user.name, student.fullName) &&
+      !!student.programme && sameProgramme(user.programme ?? "", student.programme);
     const verified = !!user?.emailVerifiedAt && user.email === email;
     const rowStatus: StatusFilter = !user ? "account-missing" : !identityMatches ? "details-correction" :
       verified ? "verified" : pendingIds.has(user.id) ? "pending" : "unverified";
