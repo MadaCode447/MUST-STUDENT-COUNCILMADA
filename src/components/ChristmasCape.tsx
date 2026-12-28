@@ -51,11 +51,12 @@ export function ChristmasCape() {
         .must-christmas-cape {
           position: absolute;
           z-index: 2;
-          right: -3px;
-          bottom: -2px;
-          width: 37px;
-          height: 39px;
+          top: -5px;
+          right: -5px;
+          width: 21px;
+          height: 21px;
           pointer-events: none;
+          transform: rotate(12deg);
           filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .2));
         }
       `}</style>
