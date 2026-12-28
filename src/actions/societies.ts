@@ -173,7 +173,10 @@ export async function savePostAction(fd: FormData) {
   // Video: an uploaded file wins over a pasted link. Links must be YouTube, Vimeo or a direct MP4/WebM file.
   const link = s(fd, "videoUrl");
   if (link && !embedFor(link)) go(back, { error: "Video links must be YouTube, Vimeo, or a direct MP4/WebM file link." });
-  const uploadedVideo = await uploadOrFail(fileFrom(fd, "video"), "video", back);
+  const directVideo = opt(fd, "uploadedVideoUrl");
+  const publicBase = process.env.S3_PUBLIC_URL?.replace(/\/$/, "");
+  if (directVideo && (!publicBase || !directVideo.startsWith(`${publicBase}/videos/`))) go(back, { error: "Invalid uploaded video reference. Please upload the video again." });
+  const uploadedVideo = directVideo ?? await uploadOrFail(fileFrom(fd, "video"), "video", back);
   const newVideo = uploadedVideo ?? (link || null);
 
   const newImages = await uploadMany(fd, "images", back);
@@ -230,7 +233,10 @@ export async function saveMediaAction(fd: FormData) {
       if (!embedFor(link)) go(back, { error: "Video links must be YouTube, Vimeo, or a direct MP4/WebM file link." });
       url = link;
     } else {
-      url = await uploadOrFail(fileFrom(fd, "file"), "video", back);
+      const directVideo = opt(fd, "uploadedVideoUrl");
+      const publicBase = process.env.S3_PUBLIC_URL?.replace(/\/$/, "");
+      if (directVideo && (!publicBase || !directVideo.startsWith(`${publicBase}/videos/`))) go(back, { error: "Invalid uploaded video reference. Please upload the video again." });
+      url = directVideo ?? await uploadOrFail(fileFrom(fd, "file"), "video", back);
     }
   } else {
     url = await uploadOrFail(fileFrom(fd, "file"), "image", back);
