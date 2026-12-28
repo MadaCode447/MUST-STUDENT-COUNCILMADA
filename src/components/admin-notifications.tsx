@@ -47,7 +47,7 @@ export function AdminNotificationCentre() {
   return (
     <div className="relative">
       <button type="button" onClick={() => setOpen((value) => !value)}
-        className="flex w-full items-center gap-2 rounded px-2 py-2 text-left font-medium hover:bg-must-50"
+        className="admin-navigation-item admin-navigation-notifications"
         aria-expanded={open} aria-label={`Admin notifications, ${total} items requiring attention`}>
         <Icon name="bell" className="w-4" /><span>Notifications</span><Badge count={total} />
       </button>
@@ -71,5 +71,5 @@ export function AdminSidebarLinks({ links }: { links: [string, string][] }) {
     "/admin/elections": "elections", "/admin/campaigns": "fundraising",
     "/admin/welfare": "welfare", "/admin/academic-affairs": "academic", "/admin/events": "events", "/admin/feedback": "complaints",
   };
-  return <>{links.map(([href, label]) => <Link key={href} href={href} className="flex items-center gap-2 rounded px-2 py-1.5 hover:bg-must-50"><Icon name={iconByHref[href] ?? "folder"} className="w-4 text-must-600" /><span>{label}</span><Badge count={counts[keyByHref[href]] ?? 0} /></Link>)}</>;
+  return <>{links.map(([href, label]) => <Link key={href} href={href} className="admin-navigation-item"><Icon name={iconByHref[href] ?? "folder"} className="admin-navigation-icon text-must-600" /><span>{label}</span><Badge count={counts[keyByHref[href]] ?? 0} /></Link>)}</>;
 }
