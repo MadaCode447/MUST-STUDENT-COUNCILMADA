@@ -102,7 +102,7 @@ export function SeasonalCelebration() {
         }
         @media (prefers-reduced-motion: reduce) {
           .seasonal-snow { display: none; }
-          .seasonal-greeting-text { animation: none; }
+          .seasonal-greeting-text { animation: none; opacity: 1; }
         }
       `}</style>
     </>
