@@ -6,4 +6,3 @@ CREATE TABLE "AuthSession" (
   CONSTRAINT "AuthSession_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 CREATE INDEX "AuthSession_userId_createdAt_idx" ON "AuthSession"("userId", "createdAt");
-ALTER TABLE "User" DROP COLUMN "activeSessionId";
