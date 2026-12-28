@@ -6,6 +6,7 @@ type Props = {
   action: (formData: FormData) => Promise<void>;
   fileInputName: "video" | "file";
   children: ReactNode;\n  submitLabel: string;
+  className?: string;
 };
 
 export function DirectVideoUploadForm({ action, fileInputName, children }: Props) {
@@ -58,7 +59,7 @@ export function DirectVideoUploadForm({ action, fileInputName, children }: Props
   }
 
   return (
-    <form onSubmit={submit} className="contents">
+    <form onSubmit={submit} className={className}>
       {children}
       {error && <p role="alert" className="md:col-span-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {pending && <p role="status" className="md:col-span-2 text-sm font-medium text-blue-700">Uploading video… Please keep this page open.</p>}
