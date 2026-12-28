@@ -29,7 +29,7 @@ export function SeasonalCelebration() {
     <>
       <div className="seasonal-greeting" role="status" aria-label="Season's greetings">
         <span aria-hidden="true">🎄</span>
-        <span>Season&apos;s Greetings</span>
+        <span className="seasonal-greeting-text">Season&apos;s Greetings</span>
         <span aria-hidden="true">✨</span>
       </div>
 
@@ -70,6 +70,12 @@ export function SeasonalCelebration() {
         }
         .seasonal-greeting span:first-child,
         .seasonal-greeting span:last-child { font-size: 0.9rem; }
+        .seasonal-greeting-text {
+          animation: seasonal-greeting-blink 1.1s steps(2, start) infinite;
+        }
+        @keyframes seasonal-greeting-blink {
+          to { visibility: hidden; }
+        }
         .seasonal-snow {
           position: fixed;
           z-index: 40;
@@ -96,6 +102,7 @@ export function SeasonalCelebration() {
         }
         @media (prefers-reduced-motion: reduce) {
           .seasonal-snow { display: none; }
+          .seasonal-greeting-text { animation: none; }
         }
       `}</style>
     </>
