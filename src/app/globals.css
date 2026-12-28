@@ -2630,7 +2630,7 @@ a.card:hover,.card.hoverable:hover { border-color:#a9d7e2; box-shadow:0 16px 38p
   flex: 0 0 1.3rem;
   font-size: 1.2rem;
 }
-.admin-navigation-item > span:last-child { margin-left: auto; }
+/* Keep menu labels beside their icons; notification badges use their own ml-auto utility. */
 .admin-navigation-overview { font-weight: 750; }
 .admin-navigation-notifications { border-bottom: 1px solid #d5eaf0; border-radius: .8rem; }
 .admin-navigation .text-xs.uppercase {
