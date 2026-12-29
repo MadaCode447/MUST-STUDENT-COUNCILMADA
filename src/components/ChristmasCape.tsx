@@ -53,7 +53,7 @@ export function ChristmasCape() {
         <path d="M19 9 C21 6 27 6 29 9 L26 14 L22 14Z" fill="#fff8ed" />
       </svg>
       <style jsx>{`
-        .must-christmas-hat { position:absolute; z-index:3; top:-7px; left:1px; width:22px; height:17px; pointer-events:none; transform:rotate(-12deg); filter:drop-shadow(0 1px 1px rgba(0,0,0,.2)); }
+        .must-christmas-hat { position:absolute; z-index:5; top:-13px; left:-5px; width:34px; height:26px; pointer-events:none; transform:rotate(-12deg); transform-origin:bottom center; filter:drop-shadow(0 2px 2px rgba(0,0,0,.28)); }
         .must-christmas-cape {
           position: absolute;
           z-index: 2;
