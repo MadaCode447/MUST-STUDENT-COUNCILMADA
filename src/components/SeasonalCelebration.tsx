@@ -71,10 +71,12 @@ export function SeasonalCelebration() {
         .seasonal-greeting span:first-child,
         .seasonal-greeting span:last-child { font-size: 0.9rem; }
         .seasonal-greeting-text {
-          animation: seasonal-greeting-blink 1.1s steps(2, start) infinite;
+          animation: seasonal-greeting-fade 3.8s ease-in-out infinite;
+          will-change: opacity;
         }
-        @keyframes seasonal-greeting-blink {
-          to { visibility: hidden; }
+        @keyframes seasonal-greeting-fade {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.12; }
         }
         .seasonal-snow {
           position: fixed;
@@ -102,7 +104,7 @@ export function SeasonalCelebration() {
         }
         @media (prefers-reduced-motion: reduce) {
           .seasonal-snow { display: none; }
-          .seasonal-greeting-text { animation: none; }
+          .seasonal-greeting-text { animation: none; opacity: 1; }
         }
       `}</style>
     </>
