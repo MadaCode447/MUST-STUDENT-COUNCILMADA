@@ -19,6 +19,11 @@ export function ChristmasCape() {
 
   return (
     <>
+      <svg className="must-christmas-hat" viewBox="0 0 32 24" aria-hidden="true" focusable="false">
+        <path d="M3 18 C7 9 13 3 22 2 C21 9 24 13 29 17 C20 20 10 21 3 18Z" fill="#c51f32" stroke="#8f1425" strokeWidth="1" />
+        <path d="M3 18 C10 21 21 20 29 17" fill="none" stroke="#fff8ed" strokeWidth="4" strokeLinecap="round" />
+        <circle cx="22" cy="2.5" r="3" fill="#fff8ed" />
+      </svg>
       <svg
         className="must-christmas-cape"
         viewBox="0 0 48 48"
@@ -48,6 +53,7 @@ export function ChristmasCape() {
         <path d="M19 9 C21 6 27 6 29 9 L26 14 L22 14Z" fill="#fff8ed" />
       </svg>
       <style jsx>{`
+        .must-christmas-hat { position:absolute; z-index:3; top:-7px; left:1px; width:22px; height:17px; pointer-events:none; transform:rotate(-12deg); filter:drop-shadow(0 1px 1px rgba(0,0,0,.2)); }
         .must-christmas-cape {
           position: absolute;
           z-index: 2;

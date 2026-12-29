@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { DemoTag, Empty, Progress } from "@/components/ui";
 import { fmtDate, fmtDateTime, mwk } from "@/lib/utils";
 import { Icon } from "@/components/Icon";
+import { SeasonalCelebration } from "@/components/SeasonalCelebration";
 
 const Section = ({ eyebrow, title, href, linkText, children }: {
   eyebrow?: string; title: string; href?: string; linkText?: string; children: React.ReactNode;
@@ -34,7 +35,8 @@ export default async function Home() {
     <>
       {notices.length > 0 && <div className="hull-notice"><div className="hull-notice-inner mx-auto max-w-7xl px-4 sm:px-6 lg:px-10"><div className="hull-notice-label"><Icon name="bell" /> <span>CAMPUS NOTICE</span></div><Link className="hull-notice-title" href={`/news/${notices[0].slug}`}>{notices[0].title}</Link><Link className="hull-notice-action" href="/news">View notice <Icon name="arrow-up-right" /> </Link></div></div>}
 
-      <section className="must-home-hero">
+      <section className="must-home-hero relative overflow-hidden">
+        <SeasonalCelebration />
         <div className="must-home-hero-shade" />
         <div className="relative mx-auto flex min-h-[480px] max-w-7xl items-center px-5 py-20 sm:px-8 lg:min-h-[590px] lg:px-12">
           <div className="must-home-hero-copy">
