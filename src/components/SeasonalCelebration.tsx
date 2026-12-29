@@ -13,7 +13,7 @@ export function SeasonalCelebration() {
   <style jsx>{`
    .seasonal-food-backdrop{position:absolute;inset:0;z-index:0;overflow:hidden;background:#182b35}
    .seasonal-food-backdrop:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,27,38,.78),rgba(8,27,38,.48) 58%,rgba(8,27,38,.25)),linear-gradient(0deg,rgba(8,27,38,.25),transparent 65%)}
-   .seasonal-food-backdrop img{width:120%;height:100%;max-width:none;object-fit:cover;object-position:center 48%;animation:seasonal-food-pan 8s ease-in-out infinite alternate;will-change:transform}
+   .seasonal-food-backdrop img{width:120%;height:100%;max-width:none;object-fit:cover;object-position:center 48%;animation:seasonal-food-pan 1s ease-in-out infinite alternate;will-change:transform}
    .seasonal-hero-greeting{position:absolute;z-index:5;top:1.25rem;left:50%;display:flex;align-items:center;justify-content:center;gap:.7rem;width:max-content;max-width:calc(100% - 2rem);transform:translateX(-50%);color:#ffd21f;font-size:clamp(1.2rem,3vw,2rem);font-weight:850;letter-spacing:-.035em;text-shadow:0 2px 12px rgba(0,0,0,.45);animation:seasonal-greeting-fade 5.5s ease-in-out infinite}
    .seasonal-hero-greeting span{font-size:.9em}
    .seasonal-hero-snow{position:absolute;z-index:4;inset:0 0 auto;height:min(100%,570px);overflow:hidden;pointer-events:none}
