@@ -2652,11 +2652,17 @@ a.card:hover,.card.hoverable:hover { border-color:#a9d7e2; box-shadow:0 16px 38p
 }
 
 
-/* Global typography: Century Gothic throughout the application, including user-authored content. */
-body, body *:not(i):not(svg):not(path):not([class*="fa-"]) {
-  font-family: "Century Gothic", "Avant Garde", "URW Gothic", "AppleGothic", sans-serif !important;
+/* Global typography: Bricolage Grotesque across the entire application,
+   including announcements and all user-authored content. Preserve icon fonts. */
+:root {
+  --font-application: "Bricolage Grotesque", sans-serif;
+}
+
+html, body,
+body *:not(i):not(svg):not(path):not([class*="fa-"]) {
+  font-family: var(--font-application) !important;
 }
 
 input, textarea, select, button {
-  font-family: "Century Gothic", "Avant Garde", "URW Gothic", "AppleGothic", sans-serif !important;
+  font-family: var(--font-application) !important;
 }
