@@ -1140,3 +1140,92 @@ model EventTicket {
   createdAt     DateTime    @default(now())
   @@index([orderId])
 }
+
+
+// ───────────── Student Directory & Private Messaging ─────────────
+enum MessageRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+model StudentMessagingPreference {
+  id                        String   @id @default(cuid())
+  userId                    String   @unique
+  discoverable              Boolean  @default(true)
+  allowMessagesFromEveryone Boolean  @default(false)
+  updatedAt                 DateTime @updatedAt
+}
+
+model MessageRequest {
+  id           String               @id @default(cuid())
+  senderId     String
+  recipientId  String
+  introduction String               @db.VarChar(500)
+  status       MessageRequestStatus @default(PENDING)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  conversation Conversation?
+
+  @@unique([senderId, recipientId])
+  @@index([recipientId, status, createdAt])
+  @@index([senderId, status, createdAt])
+}
+
+model Conversation {
+  id        String               @id @default(cuid())
+  requestId String?              @unique
+  request   MessageRequest?      @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  createdAt DateTime             @default(now())
+  members   ConversationMember[]
+  messages  DirectMessage[]
+
+  @@index([createdAt])
+}
+
+model ConversationMember {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  joinedAt       DateTime     @default(now())
+  lastReadAt     DateTime?
+
+  @@unique([conversationId, userId])
+  @@index([userId, joinedAt])
+}
+
+model DirectMessage {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  body           String       @db.VarChar(4000)
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+model UserBlock {
+  id        String   @id @default(cuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+model MessageReport {
+  id             String   @id @default(cuid())
+  reporterId     String
+  reportedUserId String
+  conversationId String?
+  reason         String
+  details        String   @default("") @db.VarChar(2000)
+  status         String   @default("OPEN")
+  createdAt      DateTime @default(now())
+
+  @@index([status, createdAt])
+  @@index([reportedUserId])
+}
