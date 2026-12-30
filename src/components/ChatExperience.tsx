@@ -45,7 +45,7 @@ export function ChatExperience({ conversationId, children }: Props) {
       chunks.current = [];
       mediaRecorder.ondataavailable = event => { if (event.data.size) chunks.current.push(event.data); };
       mediaRecorder.onstop = () => {
-        const blob = new Blob(chunks.current, { type: mediaRecorder.mimeType || "audio/webm" });
+        const blob = new Blob(chunks.current, { type: "audio/webm" });
         setRecorded(new File([blob], "voice-note.webm", { type: "audio/webm" }));
         stream.current?.getTracks().forEach(track => track.stop());
         stream.current = null;
@@ -99,7 +99,7 @@ export function ChatExperience({ conversationId, children }: Props) {
         {themes.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
       </select>
     </div>
-    <div style={{ backgroundColor: activeTheme.background }} className="min-h-[48vh] space-y-3 px-3 py-5 sm:min-h-[58vh] sm:px-6">
+    <div style={{ backgroundColor: activeTheme.background, ["--chat-outgoing" as string]: activeTheme.mine }} className="min-h-[48vh] space-y-3 px-3 py-5 sm:min-h-[58vh] sm:px-6">
       {children}
     </div>
     <div className="border-t border-slate-200 bg-white p-3 sm:p-4">
