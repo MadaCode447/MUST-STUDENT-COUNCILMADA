@@ -42,6 +42,7 @@ export async function Header() {
           <Link href="/leadership" className="brevo-nav-link">Leadership</Link>
           <Link href="/news" className="brevo-nav-link">News</Link>
           <Link href="/events" className="brevo-nav-link">Events</Link>
+          {user && <Link href="/messages" className="brevo-nav-link"><i className="fa-regular fa-comments mr-1" aria-hidden="true" />Messages</Link>}
           <Link href="/elections" className="brevo-nav-link">Elections</Link>
           <div className="brevo-dropdown">
             <button type="button" className="brevo-nav-link brevo-dropdown-trigger">Explore</button>
@@ -106,7 +107,7 @@ export async function Header() {
           </details>
         </div>
       </div>
-      <MobileNavigation groups={GROUPS} />
+      <MobileNavigation groups={GROUPS} showMessages={Boolean(user)} />
       <div className="sr-only">
         <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
         <a href={`tel:${PHONE.replace(/\\s/g, "")}`}>{PHONE}</a>
