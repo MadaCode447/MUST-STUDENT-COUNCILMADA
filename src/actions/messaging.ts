@@ -231,3 +231,26 @@ export async function toggleMessageReactionAction(fd: FormData) {
   revalidatePath("/messages/" + message.conversationId);
   return { success: true };
 }
+
+export async function saveStudentNicknameAction(fd: FormData) {
+  const user = await requireUser();
+  const parsed = z.object({ studentId: z.string().min(1).max(100), nickname: z.string().trim().min(1).max(60), returnTo: z.string().optional() }).safeParse(Object.fromEntries(fd));
+  const returnTo = parsed.success && parsed.data.returnTo?.startsWith("/") && !parsed.data.returnTo.startsWith("//") ? parsed.data.returnTo : "/students/saved";
+  if (!parsed.success || parsed.data.studentId === user.id) back(returnTo, "error", "Enter a nickname of up to 60 characters.");
+  const student = await db.user.findFirst({ where: { id: parsed.data.studentId, role: "STUDENT", isActive: true }, select: { id: true } });
+  if (!student) back(returnTo, "error", "That student account is unavailable.");
+  const preference = await db.studentMessagingPreference.findUnique({ where: { userId: student.id }, select: { discoverable: true } });
+  if (preference?.discoverable === false) back(returnTo, "error", "This student is not available in the directory.");
+  await db.savedStudent.upsert({ where: { ownerId_studentId: { ownerId: user.id, studentId: student.id } }, create: { ownerId: user.id, studentId: student.id, nickname: parsed.data.nickname }, update: { nickname: parsed.data.nickname } });
+  revalidatePath("/students"); revalidatePath("/students/saved"); revalidatePath("/messages"); revalidatePath(returnTo);
+  back(returnTo, "ok", "Your private nickname has been saved.");
+}
+
+export async function removeSavedStudentNicknameAction(fd: FormData) {
+  const user = await requireUser();
+  const studentId = String(fd.get("studentId") ?? "");
+  if (!studentId || studentId.length > 100) back("/students/saved", "error", "Invalid saved student.");
+  await db.savedStudent.deleteMany({ where: { ownerId: user.id, studentId } });
+  revalidatePath("/students"); revalidatePath("/students/saved"); revalidatePath("/messages"); revalidatePath("/messages/" + String(fd.get("conversationId") ?? ""));
+  back("/students/saved", "ok", "Student removed from your saved list.");
+}

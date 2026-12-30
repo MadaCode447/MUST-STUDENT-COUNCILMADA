@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { Container, Flash } from "@/components/ui";
-import { fmtDateTime } from "@/lib/utils";
 import { blockStudentAction, reportStudentAction, unblockStudentAction } from "@/actions/messaging";
 import { ChatExperience } from "@/components/ChatExperience";
 import { MessageBody, MessageControls } from "@/components/MessageInteractions";
@@ -27,7 +26,8 @@ export default async function ConversationPage({ params, searchParams }: { param
   if (!otherId) notFound();
   const other = await db.user.findUnique({ where: { id: otherId }, select: { name: true, avatarUrl: true, programme: true } });
   if (!other) notFound();
-  const [blockedByMe, blockedMe] = await Promise.all([
+  const [savedNickname, blockedByMe, blockedMe] = await Promise.all([
+    db.savedStudent.findUnique({ where: { ownerId_studentId: { ownerId: user.id, studentId: otherId } }, select: { nickname: true } }),
     db.userBlock.findUnique({ where: { blockerId_blockedId: { blockerId: user.id, blockedId: otherId } } }),
     db.userBlock.findUnique({ where: { blockerId_blockedId: { blockerId: otherId, blockedId: user.id } } }),
   ]);
@@ -41,7 +41,7 @@ export default async function ConversationPage({ params, searchParams }: { param
       <header className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-5">
         <Link href="/messages" aria-label="Back to messages" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-slate-100"><i className="fa-solid fa-arrow-left" aria-hidden="true" /></Link>
         <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-tr from-fuchsia-100 to-amber-100 text-sm font-bold text-fuchsia-800">{other.avatarUrl ? <img src={other.avatarUrl} alt="" className="h-full w-full object-cover" /> : initials}</span>
-        <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-slate-900">{other.name}</span><span className="block truncate text-xs text-slate-500">{other.programme ?? "MUST student"}</span></span>
+        <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-slate-900">{savedNickname?.nickname ?? other.name}</span><span className="block truncate text-xs text-slate-500">{savedNickname ? other.name + " · " : ""}{other.programme ?? "MUST student"}</span></span>
         {blockedByMe ? <form action={unblockStudentAction}><input type="hidden" name="blockedId" value={otherId}/><input type="hidden" name="returnTo" value={"/messages/" + id}/><button className="rounded-full border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50" type="submit"><i className="fa-solid fa-unlock mr-1" aria-hidden="true"/>Unblock</button></form> : !blockedMe && <form action={blockStudentAction}><input type="hidden" name="blockedId" value={otherId} /><button className="grid h-9 w-9 place-items-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-red-600" type="submit" aria-label="Block student" title="Block student"><i className="fa-solid fa-ban" aria-hidden="true" /></button></form>}
       </header>
 
@@ -59,8 +59,7 @@ export default async function ConversationPage({ params, searchParams }: { param
             <span className={"grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-tr from-fuchsia-100 to-amber-100 text-[10px] font-bold text-fuchsia-800 " + (mine ? "order-2" : "")}>
               {senderAvatar ? <img src={senderAvatar} alt={senderName} className="h-full w-full object-cover"/> : senderInitials}
             </span>
-            <div className={mine ? "order-1 max-w-[88%] rounded-2xl rounded-br-md bg-[var(--chat-outgoing)] px-3.5 py-2.5 shadow-sm sm:max-w-[72%]" : "max-w-[88%] rounded-2xl rounded-bl-md bg-white px-3.5 py-2.5 shadow-sm sm:max-w-[72%]"}>
-              <p className="mb-1 text-[10px] font-semibold text-slate-500">{mine ? "You" : senderName}</p>
+            <MessageControls messageId={message.id} body={message.body} senderName={senderName} reactions={message.reactions} currentUserId={user.id} className={mine ? "order-1 w-fit max-w-[82%] sm:max-w-[72%]" : "w-fit max-w-[82%] sm:max-w-[72%]"} bubbleClassName={mine ? "w-fit max-w-full rounded-2xl rounded-br-md bg-[var(--chat-outgoing)] px-3 py-2 shadow-sm" : "w-fit max-w-full rounded-2xl rounded-bl-md bg-white px-3 py-2 shadow-sm"}>
               {message.replyTo && <a href={"#message-" + message.replyTo.id} className="mb-2 block rounded-lg border-l-4 border-fuchsia-500 bg-fuchsia-50 px-2.5 py-1.5 hover:bg-fuchsia-100">
                 <span className="block text-[10px] font-bold text-fuchsia-700">Reply to {replySender}</span>
                 <span className="block truncate text-xs text-slate-600">{message.replyTo.body || "Attachment"}</span>
@@ -70,9 +69,8 @@ export default async function ConversationPage({ params, searchParams }: { param
               {message.mediaUrl && message.mediaType === "audio" && <div className="mb-2 min-w-56"><audio controls preload="metadata" src={message.mediaUrl} className="w-full"/><p className="mt-1 text-xs text-slate-500">Voice note</p></div>}
               {message.mediaUrl && message.mediaType === "file" && <a href={message.mediaUrl} target="_blank" rel="noreferrer" className="mb-2 flex items-center gap-2 rounded-xl border border-slate-200 bg-white/70 p-3 text-sm font-medium text-slate-700 hover:bg-white"><i className="fa-solid fa-file-arrow-down text-lg" aria-hidden="true"/><span className="min-w-0 break-all">{message.mediaName ?? "Download attachment"}</span></a>}
               {message.body && <MessageBody body={message.body}/>}
-              <p className="mt-1 text-right text-[10px] text-slate-500">{fmtDateTime(message.createdAt)} {mine && <i className={"fa-solid fa-check-double ml-1 " + (seen ? "text-blue-500" : "text-slate-400")} aria-label={seen ? "Seen" : "Sent"}/>}</p>
-              <MessageControls messageId={message.id} body={message.body} senderName={senderName} reactions={message.reactions} currentUserId={user.id}/>
-            </div>
+              <span className="ml-2 inline-flex items-center gap-1 whitespace-nowrap align-baseline text-[10px] leading-none text-slate-500"><span>{new Date(message.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>{mine && <i className={"fa-solid fa-check-double " + (seen ? "text-blue-500" : "text-slate-400")} aria-label={seen ? "Seen" : "Sent"}/>}</span>
+            </MessageControls>
           </div>;
         })}
         {messages.length === 0 && <p className="mx-auto w-fit rounded-full bg-white/80 px-4 py-2 text-xs text-slate-500">Say hello to start chatting.</p>}
