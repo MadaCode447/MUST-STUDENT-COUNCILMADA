@@ -20,18 +20,20 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
   })).map((m) => m.userId))];
   const people = await db.user.findMany({ where: { id: { in: otherIds } }, select: { id: true, name: true, avatarUrl: true } });
   const peopleById = new Map(people.map((p) => [p.id, p]));
+  const nicknames = await db.savedStudent.findMany({ where: { ownerId: user.id, studentId: { in: otherIds } }, select: { studentId: true, nickname: true } });
+  const nicknameById = new Map(nicknames.map((entry) => [entry.studentId, entry.nickname]));
   const otherByConversation = await db.conversationMember.findMany({ where: { conversationId: { in: memberships.map((m) => m.conversationId) }, userId: { not: user.id } }, select: { conversationId: true, userId: true } });
   const conversations = memberships.map((membership) => {
     const otherId = otherByConversation.find((m) => m.conversationId === membership.conversationId)?.userId;
     const person = otherId ? peopleById.get(otherId) : null;
-    return { membership, person, last: membership.conversation.messages[0] };
-  }).filter(({ person, last }) => !query || (person?.name ?? "").toLocaleLowerCase().includes(query) || (last?.body ?? last?.mediaName ?? "").toLocaleLowerCase().includes(query));
+    return { membership, person, nickname: otherId ? nicknameById.get(otherId) : undefined, last: membership.conversation.messages[0] };
+  }).filter(({ person, nickname, last }) => !query || (person?.name ?? "").toLocaleLowerCase().includes(query) || (nickname ?? "").toLocaleLowerCase().includes(query) || (last?.body ?? last?.mediaName ?? "").toLocaleLowerCase().includes(query));
 
   return <Container>
     <Flash {...params} />
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
       <div><p className="text-sm font-semibold uppercase tracking-wider text-must-700">Private chats</p><h1 className="text-3xl font-bold">Messages</h1><p className="mt-1 text-sm text-slate-500">Your conversations with other MUST students.</p></div>
-      <div className="flex flex-wrap gap-2"><Link href="/students" className="btn">Find students</Link><Link href="/messages/requests" className="btn btn-ghost">Requests</Link></div>
+      <div className="flex flex-wrap gap-2"><Link href="/students" className="btn">Find students</Link><Link href="/students/saved" className="btn btn-ghost">Saved students</Link><Link href="/messages/requests" className="btn btn-ghost">Requests</Link></div>
     </div>
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="border-b border-slate-200 bg-slate-50/80 p-4">
@@ -42,7 +44,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
         </form>
       </div>
       <div className="divide-y divide-slate-100">
-        {conversations.map(({ membership, person, last }) => {
+        {conversations.map(({ membership, person, nickname, last }) => {
           const name = person?.name ?? "Student account";
           const initials = name.split(/\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toUpperCase();
           const unread = Boolean(last && last.senderId !== user.id && (!membership.lastReadAt || last.createdAt > membership.lastReadAt));
@@ -52,7 +54,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
               {unread && <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-emerald-500" />}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="flex items-center justify-between gap-3"><span className="truncate font-semibold text-slate-900">{name}</span><span className="shrink-0 text-[11px] text-slate-400">{last ? last.createdAt.toLocaleDateString() : ""}</span></span>
+              <span className="flex items-center justify-between gap-3"><span className="truncate font-semibold text-slate-900">{nickname ?? name}</span><span className="shrink-0 text-[11px] text-slate-400">{last ? last.createdAt.toLocaleDateString() : ""}</span></span>
               <span className="mt-1 flex items-center justify-between gap-3"><span className="truncate text-sm text-slate-500">{last ? (last.senderId === user.id ? "You: " : "") + last.body : "Start your conversation"}</span>{unread && <span className="shrink-0 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white">New</span>}</span>
             </span>
             <i className="fa-solid fa-chevron-right ml-1 text-xs text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-emerald-700" aria-hidden="true" />
