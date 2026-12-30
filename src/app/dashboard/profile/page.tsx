@@ -14,7 +14,7 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
       <form action={updateProfileAction} encType="multipart/form-data" className="card mt-4 space-y-4">
         <div className="flex items-center gap-4">
           <div className="h-20 w-20 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-slate-100">
-            {u.avatarUrl ? <img src={u.avatarUrl} alt="Your profile picture" className="h-full w-full object-cover" /> : <div className="grid h-full w-full place-items-center text-xl font-semibold text-slate-500">{u.name.trim().split(/\\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("")}</div>}
+            {u.avatarUrl ? <img src={u.avatarUrl} alt="Your profile picture" className="h-full w-full object-cover" /> : <div className="grid h-full w-full place-items-center text-xl font-semibold text-slate-500">{u.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("")}</div>}
           </div>
           <div className="min-w-0"><p className="font-semibold">Profile picture</p><p className="text-sm text-slate-500">Upload a JPG, PNG or WebP image (maximum 5 MB).</p></div>
         </div>
