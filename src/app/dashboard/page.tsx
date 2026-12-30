@@ -44,6 +44,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
       <section className="mt-6 card border-l-4 border-must-600 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
+          <div><h2 className="text-lg font-bold">Student Community</h2><p className="mt-1 text-sm text-slate-600">Find fellow MUST students, send message requests and chat privately after they accept.</p></div>
+          <div className="flex flex-wrap gap-2"><Link href="/students" className="btn">Student directory</Link><Link href="/messages" className="btn btn-ghost">My messages</Link><Link href="/messages/requests" className="btn btn-ghost">Requests</Link></div>
+        </div>
+      </section>
+
+      <section className="mt-6 card border-l-4 border-must-600 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div><h2 className="text-lg font-bold">Hostel Assessment &amp; Guide</h2><p className="mt-1 text-sm text-slate-600">Find and compare accommodation around MUST, view assessment information and submit feedback.</p></div>
           <Link href="/hostels" className="btn">Browse hostels</Link>
         </div>
