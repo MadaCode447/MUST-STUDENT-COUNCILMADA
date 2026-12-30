@@ -6,6 +6,7 @@ import { Container, Flash } from "@/components/ui";
 import { fmtDateTime } from "@/lib/utils";
 import { blockStudentAction, reportStudentAction, unblockStudentAction } from "@/actions/messaging";
 import { ChatExperience } from "@/components/ChatExperience";
+import { MessageBody, MessageControls } from "@/components/MessageInteractions";
 
 export const metadata = { title: "Private Conversation" };
 
@@ -17,8 +18,10 @@ export default async function ConversationPage({ params, searchParams }: { param
   if (!membership) notFound();
   const [members, messages] = await Promise.all([
     db.conversationMember.findMany({ where: { conversationId: id }, select: { userId: true, lastReadAt: true } }),
-    db.directMessage.findMany({ where: { conversationId: id }, orderBy: { createdAt: "asc" }, take: 200 }),
+    db.directMessage.findMany({ where: { conversationId: id }, orderBy: { createdAt: "asc" }, take: 200, include: { replyTo: { select: { id: true, body: true, senderId: true } }, reactions: { select: { emoji: true, userId: true } } } }),
   ]);
+  const senders = await db.user.findMany({ where: { id: { in: [...new Set(messages.map((message) => message.senderId))] } }, select: { id: true, name: true, avatarUrl: true } });
+  const senderById = new Map(senders.map((sender) => [sender.id, sender]));
   const otherMember = members.find((m) => m.userId !== user.id);
   const otherId = otherMember?.userId;
   if (!otherId) notFound();
@@ -42,19 +45,33 @@ export default async function ConversationPage({ params, searchParams }: { param
         {blockedByMe ? <form action={unblockStudentAction}><input type="hidden" name="blockedId" value={otherId}/><input type="hidden" name="returnTo" value={"/messages/" + id}/><button className="rounded-full border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50" type="submit"><i className="fa-solid fa-unlock mr-1" aria-hidden="true"/>Unblock</button></form> : !blockedMe && <form action={blockStudentAction}><input type="hidden" name="blockedId" value={otherId} /><button className="grid h-9 w-9 place-items-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-red-600" type="submit" aria-label="Block student" title="Block student"><i className="fa-solid fa-ban" aria-hidden="true" /></button></form>}
       </header>
 
-      {!blockedByMe && !blockedMe && <ChatExperience conversationId={id}>
+      {!blockedByMe && !blockedMe && <ChatExperience conversationId={id} mentionableUsers={[{ id: otherId, name: other.name }]}>
         <div className="mx-auto mb-5 w-fit rounded-full bg-white/80 px-3 py-1 text-[11px] font-medium text-slate-500 shadow-sm">Your private conversation</div>
         {messages.map((message) => {
           const mine = message.senderId === user.id;
+          const sender = senderById.get(message.senderId);
+          const senderName = sender?.name ?? (mine ? user.name : other.name);
+          const senderAvatar = sender?.avatarUrl;
+          const senderInitials = senderName.trim().split(/\\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toUpperCase();
           const seen = !!(mine && peerLastReadAt && peerLastReadAt >= message.createdAt);
-          return <div key={message.id} className={mine ? "flex justify-end" : "flex justify-start"}>
-            <div className={mine ? "max-w-[88%] rounded-2xl rounded-br-md bg-[var(--chat-outgoing)] px-3.5 py-2.5 shadow-sm sm:max-w-[72%]" : "max-w-[88%] rounded-2xl rounded-bl-md bg-white px-3.5 py-2.5 shadow-sm sm:max-w-[72%]"}>
+          const replySender = message.replyTo ? senderById.get(message.replyTo.senderId)?.name ?? "Student" : "";
+          return <div id={"message-" + message.id} key={message.id} className={mine ? "flex items-end justify-end gap-2" : "flex items-end justify-start gap-2"}>
+            <span className={"grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-tr from-fuchsia-100 to-amber-100 text-[10px] font-bold text-fuchsia-800 " + (mine ? "order-2" : "")}>
+              {senderAvatar ? <img src={senderAvatar} alt={senderName} className="h-full w-full object-cover"/> : senderInitials}
+            </span>
+            <div className={mine ? "order-1 max-w-[88%] rounded-2xl rounded-br-md bg-[var(--chat-outgoing)] px-3.5 py-2.5 shadow-sm sm:max-w-[72%]" : "max-w-[88%] rounded-2xl rounded-bl-md bg-white px-3.5 py-2.5 shadow-sm sm:max-w-[72%]"}>
+              <p className="mb-1 text-[10px] font-semibold text-slate-500">{mine ? "You" : senderName}</p>
+              {message.replyTo && <a href={"#message-" + message.replyTo.id} className="mb-2 block rounded-lg border-l-4 border-fuchsia-500 bg-fuchsia-50 px-2.5 py-1.5 hover:bg-fuchsia-100">
+                <span className="block text-[10px] font-bold text-fuchsia-700">Reply to {replySender}</span>
+                <span className="block truncate text-xs text-slate-600">{message.replyTo.body || "Attachment"}</span>
+              </a>}
               {message.mediaUrl && message.mediaType === "image" && <a href={message.mediaUrl} target="_blank" rel="noreferrer"><img src={message.mediaUrl} alt={message.mediaName ?? "Shared image"} className="mb-2 max-h-80 max-w-full rounded-xl object-contain"/></a>}
               {message.mediaUrl && message.mediaType === "video" && <video controls preload="metadata" src={message.mediaUrl} className="mb-2 max-h-80 max-w-full rounded-xl"/>}
               {message.mediaUrl && message.mediaType === "audio" && <div className="mb-2 min-w-56"><audio controls preload="metadata" src={message.mediaUrl} className="w-full"/><p className="mt-1 text-xs text-slate-500">Voice note</p></div>}
               {message.mediaUrl && message.mediaType === "file" && <a href={message.mediaUrl} target="_blank" rel="noreferrer" className="mb-2 flex items-center gap-2 rounded-xl border border-slate-200 bg-white/70 p-3 text-sm font-medium text-slate-700 hover:bg-white"><i className="fa-solid fa-file-arrow-down text-lg" aria-hidden="true"/><span className="min-w-0 break-all">{message.mediaName ?? "Download attachment"}</span></a>}
-              {message.body && <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-800">{message.body}</p>}
+              {message.body && <MessageBody body={message.body}/>}
               <p className="mt-1 text-right text-[10px] text-slate-500">{fmtDateTime(message.createdAt)} {mine && <i className={"fa-solid fa-check-double ml-1 " + (seen ? "text-blue-500" : "text-slate-400")} aria-label={seen ? "Seen" : "Sent"}/>}</p>
+              <MessageControls messageId={message.id} body={message.body} senderName={senderName} reactions={message.reactions} currentUserId={user.id}/>
             </div>
           </div>;
         })}
