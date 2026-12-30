@@ -160,7 +160,7 @@ export async function unblockStudentAction(fd: FormData) {
   const blockedId = String(fd.get("blockedId") ?? "");
   const returnTo = String(fd.get("returnTo") ?? "/messages/settings");
   if (!blockedId || blockedId === user.id) back("/messages/settings", "error", "Invalid account.");
-  const safeReturnTo = returnTo === "/messages/settings" || /^\\/messages\\/[a-zA-Z0-9_-]+$/.test(returnTo)
+  const safeReturnTo = returnTo === "/messages/settings" || /^\/messages\/[a-zA-Z0-9_-]+$/.test(returnTo)
     ? returnTo
     : "/messages/settings";
   const result = await db.userBlock.deleteMany({ where: { blockerId: user.id, blockedId } });
