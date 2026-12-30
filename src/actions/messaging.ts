@@ -129,7 +129,9 @@ export async function sendDirectMediaMessageAction(fd: FormData) {
   const blocks = await db.userBlock.findMany({ where: { OR: [{ blockerId: user.id, blockedId: { in: otherIds } }, { blockerId: { in: otherIds }, blockedId: user.id }] } });
   if (blocks.length) back("/messages/" + membership.conversationId, "error", "Messaging is unavailable in this conversation.");
   const url = new URL(parsed.data.mediaUrl);
-  if (url.protocol !== "https:" || !process.env.S3_PUBLIC_URL || url.origin !== new URL(process.env.S3_PUBLIC_URL).origin) {
+  const storageBase = process.env.S3_PUBLIC_URL ? new URL(process.env.S3_PUBLIC_URL) : null;
+  const expectedPath = storageBase ? storageBase.pathname.replace(/\/$/, "") + "/message-attachments/" : "";
+  if (url.protocol !== "https:" || !storageBase || url.origin !== storageBase.origin || !url.pathname.startsWith(expectedPath)) {
     back("/messages/" + membership.conversationId, "error", "The uploaded attachment could not be verified.");
   }
   await db.directMessage.create({ data: {
