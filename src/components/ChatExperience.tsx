@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { sendDirectMediaMessageAction, sendDirectMessageAction } from "@/actions/messaging";
 
 type Props = { conversationId: string; children: ReactNode };
@@ -77,6 +77,7 @@ export function ChatExperience({ conversationId, children }: Props) {
       form.set("mediaName", selected.name || data.fileName);
       form.set("mediaSize", String(selected.size));
       form.set("body", caption);
+      // Let the server action perform its redirect after the upload succeeds.
       await sendDirectMediaMessageAction(form);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed.");
@@ -84,12 +85,12 @@ export function ChatExperience({ conversationId, children }: Props) {
     }
   }
 
-  async function sendText(event: React.FormEvent<HTMLFormElement>) {
+  async function sendText(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     if (!String(form.get("body") || "").trim()) return;
     setBusy(true);
-    try { await sendDirectMessageAction(form); } catch (e) { setError(e instanceof Error ? e.message : "Message could not be sent."); setBusy(false); }
+    await sendDirectMessageAction(form);
   }
 
   return <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
