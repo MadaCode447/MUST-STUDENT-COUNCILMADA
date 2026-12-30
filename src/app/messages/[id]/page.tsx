@@ -45,7 +45,7 @@ export default async function ConversationPage({ params, searchParams }: { param
         {messages.map((message) => {
           const mine = message.senderId === user.id;
           return <div key={message.id} className={mine ? "flex justify-end" : "flex justify-start"}>
-            <div className={mine ? "max-w-[88%] rounded-2xl rounded-br-md bg-[#d9fdd3] px-3.5 py-2.5 shadow-sm sm:max-w-[72%]" : "max-w-[88%] rounded-2xl rounded-bl-md bg-white px-3.5 py-2.5 shadow-sm sm:max-w-[72%]"}>
+            <div className={mine ? "max-w-[88%] rounded-2xl rounded-br-md bg-[var(--chat-outgoing)] px-3.5 py-2.5 shadow-sm sm:max-w-[72%]" : "max-w-[88%] rounded-2xl rounded-bl-md bg-white px-3.5 py-2.5 shadow-sm sm:max-w-[72%]"}>
               {message.mediaUrl && message.mediaType === "image" && <a href={message.mediaUrl} target="_blank" rel="noreferrer"><img src={message.mediaUrl} alt={message.mediaName ?? "Shared image"} className="mb-2 max-h-80 max-w-full rounded-xl object-contain"/></a>}
               {message.mediaUrl && message.mediaType === "video" && <video controls preload="metadata" src={message.mediaUrl} className="mb-2 max-h-80 max-w-full rounded-xl"/>}
               {message.mediaUrl && message.mediaType === "audio" && <div className="mb-2 min-w-56"><audio controls preload="metadata" src={message.mediaUrl} className="w-full"/><p className="mt-1 text-xs text-slate-500">Voice note</p></div>}
