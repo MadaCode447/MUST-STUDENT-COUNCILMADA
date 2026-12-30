@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { sendDirectMediaMessageAction, sendDirectMessageAction } from "@/actions/messaging";
 
@@ -12,6 +12,7 @@ const themes = [
   { id: "lavender", label: "Lavender", background: "#eee8f7", mine: "#e1d5f4" },
   { id: "sand", label: "Sand", background: "#f3eadb", mine: "#ead8b9" },
 ];
+type Presence = { typing: boolean; recording: boolean };
 
 export function ChatExperience({ conversationId, children }: Props) {
   const [theme, setTheme] = useState("classic");
@@ -23,14 +24,49 @@ export function ChatExperience({ conversationId, children }: Props) {
   const [error, setError] = useState("");
   const [recording, setRecording] = useState(false);
   const [recorded, setRecorded] = useState<File | null>(null);
+  const [presence, setPresence] = useState<Presence>({ typing: false, recording: false });
   const recorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
   const stream = useRef<MediaStream | null>(null);
   const activeTheme = themes.find(t => t.id === theme) ?? themes[0];
 
+  const updatePresence = useCallback(async (status: "typing" | "recording" | "idle") => {
+    try {
+      await fetch("/api/messages/presence", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ conversationId, status }),
+        keepalive: status === "idle",
+      });
+    } catch {}
+  }, [conversationId]);
+
   useEffect(() => {
     try { setTheme(localStorage.getItem("must-chat-theme-" + conversationId) || "classic"); } catch {}
-  }, [conversationId]);
+    let active = true;
+    const poll = async () => {
+      try {
+        const response = await fetch("/api/messages/presence?conversationId=" + encodeURIComponent(conversationId), { cache: "no-store" });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (active) setPresence({ typing: !!data.typing, recording: !!data.recording });
+      } catch {}
+    };
+    void poll();
+    const pollId = window.setInterval(poll, 2200);
+    const refreshId = window.setInterval(() => router.refresh(), 5000);
+    const recordingHeartbeatId = window.setInterval(() => {
+      if (recorder.current?.state === "recording") void updatePresence("recording");
+    }, 3000);
+    return () => {
+      window.clearInterval(recordingHeartbeatId);
+      active = false;
+      window.clearInterval(pollId);
+      window.clearInterval(refreshId);
+      void updatePresence("idle");
+      stream.current?.getTracks().forEach(track => track.stop());
+    };
+  }, [conversationId, router, updatePresence]);
 
   function changeTheme(value: string) {
     setTheme(value);
@@ -58,6 +94,7 @@ export function ChatExperience({ conversationId, children }: Props) {
       };
       mediaRecorder.start();
       setRecording(true);
+      void updatePresence("recording");
     } catch {
       setError("Microphone access was not available. Allow microphone permission and try again.");
     }
@@ -66,10 +103,11 @@ export function ChatExperience({ conversationId, children }: Props) {
   function stopRecording() {
     if (recorder.current && recorder.current.state !== "inactive") recorder.current.stop();
     setRecording(false);
+    void updatePresence("idle");
   }
 
   async function uploadAndSend(selected: File, kindOverride?: string) {
-    setBusy(true); setError("");
+    setBusy(true); setError(""); void updatePresence("idle");
     let form: FormData;
     try {
       const ticket = await fetch("/api/messages/upload", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId, contentType: selected.type, size: selected.size, fileName: selected.name }) });
@@ -104,7 +142,7 @@ export function ChatExperience({ conversationId, children }: Props) {
   async function sendText(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!body.trim() || busy) return;
-    setBusy(true); setError("");
+    setBusy(true); setError(""); void updatePresence("idle");
     const form = new FormData();
     form.set("conversationId", conversationId);
     form.set("body", body);
@@ -122,31 +160,35 @@ export function ChatExperience({ conversationId, children }: Props) {
 
   return <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2.5 sm:px-4">
-      <span className="text-xs font-semibold text-slate-600"><i className="fa-solid fa-palette mr-2" aria-hidden="true"/>Chat theme</span>
-      <select aria-label="Chat theme" value={theme} onChange={e => changeTheme(e.target.value)} className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700">
+      <span className="bg-gradient-to-r from-fuchsia-600 via-rose-500 to-amber-500 bg-clip-text text-xs font-bold text-transparent"><i className="fa-solid fa-palette mr-2 text-rose-500" aria-hidden="true"/>Chat appearance</span>
+      <select aria-label="Chat theme" value={theme} onChange={e => changeTheme(e.target.value)} className="rounded-full border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-fuchsia-400 focus:outline-none">
         {themes.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
       </select>
     </div>
     <div style={{ backgroundColor: activeTheme.background, ["--chat-outgoing"]: activeTheme.mine } as CSSProperties} className="min-h-[48vh] space-y-3 px-3 py-5 sm:min-h-[58vh] sm:px-6">
       {children}
     </div>
+    {(presence.typing || presence.recording) && <div className="border-t border-rose-100 bg-white px-4 py-2 text-xs font-semibold text-rose-500" aria-live="polite">
+      <i className={"fa-solid " + (presence.recording ? "fa-microphone" : "fa-ellipsis") + " mr-2"} aria-hidden="true"/>
+      {presence.recording ? "Recording audio…" : "Typing…"}
+    </div>}
     <div className="border-t border-slate-200 bg-white p-3 sm:p-4">
       <form onSubmit={sendText} className="flex items-end gap-2">
         <input type="hidden" name="conversationId" value={conversationId}/>
-        <textarea name="body" value={body} onChange={e => setBody(e.target.value)} maxLength={4000} rows={1} disabled={busy} className="max-h-32 min-h-12 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" placeholder="Write a message..."/>
-        <button disabled={busy} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-emerald-600 text-white shadow-sm hover:bg-emerald-700" type="submit" aria-label="Send message"><i className="fa-solid fa-paper-plane" aria-hidden="true"/></button>
+        <textarea name="body" value={body} onChange={e => { setBody(e.target.value); void updatePresence(e.target.value.trim() ? "typing" : "idle"); }} onBlur={() => { if (!recording) void updatePresence("idle"); }} maxLength={4000} rows={1} disabled={busy} className="max-h-32 min-h-12 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-fuchsia-400 focus:ring-2 focus:ring-rose-100" placeholder="Write a message..."/>
+        <button disabled={busy} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gradient-to-tr from-fuchsia-600 via-rose-500 to-amber-400 text-white shadow-sm hover:brightness-105 disabled:opacity-60" type="submit" aria-label="Send message"><i className="fa-solid fa-paper-plane" aria-hidden="true"/></button>
       </form>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <label className="cursor-pointer rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">
-          <i className="fa-solid fa-paperclip mr-1.5" aria-hidden="true"/>Attach
+        <label className="cursor-pointer rounded-full border border-rose-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-rose-50">
+          <i className="fa-solid fa-paperclip mr-1.5 text-rose-500" aria-hidden="true"/>Attach
           <input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,application/pdf,text/plain,text/csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx" disabled={busy} onChange={e => { const chosen = e.target.files?.[0]; if (chosen) { setFile(chosen); setRecorded(null); } e.currentTarget.value = ""; }}/>
         </label>
         {!recording
-          ? <button type="button" disabled={busy} onClick={startRecording} className="rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"><i className="fa-solid fa-microphone mr-1.5" aria-hidden="true"/>Voice note</button>
-          : <button type="button" onClick={stopRecording} className="rounded-full bg-red-50 px-3 py-2 text-xs font-semibold text-red-700"><i className="fa-solid fa-stop mr-1.5" aria-hidden="true"/>Stop recording</button>}
-        {recording && <span className="text-xs text-red-600">Recording…</span>}
+          ? <button type="button" disabled={busy} onClick={startRecording} className="rounded-full border border-rose-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-rose-50"><i className="fa-solid fa-microphone mr-1.5 text-rose-500" aria-hidden="true"/>Voice note</button>
+          : <button type="button" onClick={stopRecording} className="rounded-full bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700"><i className="fa-solid fa-stop mr-1.5" aria-hidden="true"/>Stop recording</button>}
+        {recording && <span className="text-xs font-semibold text-rose-600">Recording…</span>}
       </div>
-      {(file || recorded) && <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+      {(file || recorded) && <div className="mt-3 rounded-xl border border-rose-100 bg-rose-50/50 p-3">
         <p className="truncate text-sm font-medium text-slate-700">{(recorded || file)?.name}</p>
         {recorded && <audio controls src={URL.createObjectURL(recorded)} className="mt-2 w-full"/>}
         <input value={caption} onChange={e => setCaption(e.target.value)} maxLength={1000} placeholder="Add a caption (optional)" className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"/>

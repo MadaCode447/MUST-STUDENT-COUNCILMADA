@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getUser } from "@/lib/auth";
+import { db } from "@/lib/db";
 import { logoutAction } from "@/actions/auth";
 import { isStaff } from "@/lib/permissions";
 import { MobileNavigation } from "@/components/MobileNavigation";
@@ -19,6 +20,13 @@ const GROUPS: Group[] = [
 export async function Header() {
   const user = await getUser();
   const dashboardHref = user && isStaff(user.role) ? "/admin" : "/dashboard";
+  const unreadMessageCount = user ? await (async () => {
+    const memberships = await db.conversationMember.findMany({ where: { userId: user.id }, select: { conversationId: true, lastReadAt: true } });
+    const counts = await Promise.all(memberships.map((membership) => db.directMessage.count({
+      where: { conversationId: membership.conversationId, senderId: { not: user.id }, ...(membership.lastReadAt ? { createdAt: { gt: membership.lastReadAt } } : {}) },
+    })));
+    return counts.reduce((total, count) => total + count, 0);
+  })() : 0;
   const initials = user?.name?.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "U";
 
   return (
@@ -42,7 +50,7 @@ export async function Header() {
           <Link href="/leadership" className="brevo-nav-link">Leadership</Link>
           <Link href="/news" className="brevo-nav-link">News</Link>
           <Link href="/events" className="brevo-nav-link">Events</Link>
-          {user && <Link href="/messages" className="brevo-nav-link"><i className="fa-regular fa-comments mr-1" aria-hidden="true" />Messages</Link>}
+          {user && <Link href="/messages" className="brevo-nav-link"><i className="fa-regular fa-comments mr-1" aria-hidden="true" />Messages{unreadMessageCount > 0 && <span className="ml-1 inline-flex min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white" aria-label={`${unreadMessageCount} unread messages`}>{unreadMessageCount > 99 ? "99+" : unreadMessageCount}</span>}</Link>}
           <Link href="/elections" className="brevo-nav-link">Elections</Link>
           <div className="brevo-dropdown">
             <button type="button" className="brevo-nav-link brevo-dropdown-trigger">Explore</button>
@@ -86,7 +94,7 @@ export async function Header() {
                   <Link href="/dashboard/profile"><i className="fa-solid fa-sliders" aria-hidden="true" />Manage details &amp; preferences</Link>
                   <Link href="/dashboard/profile"><i className="fa-solid fa-shield-halved" aria-hidden="true" />Password &amp; security</Link>
                   <Link href="/students"><i className="fa-solid fa-users" aria-hidden="true" />Student directory</Link>
-                  <Link href="/messages"><i className="fa-regular fa-comments" aria-hidden="true" />My messages</Link>
+                  <Link href="/messages"><i className="fa-regular fa-comments" aria-hidden="true" />My messages{unreadMessageCount > 0 && <span className="ml-auto rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-bold text-white">{unreadMessageCount > 99 ? "99+" : unreadMessageCount}</span>}</Link>
                   <Link href="/messages/requests"><i className="fa-solid fa-envelope-open-text" aria-hidden="true" />Message requests</Link>
                   <Link href="/messages/settings"><i className="fa-solid fa-user-shield" aria-hidden="true" />Messaging privacy</Link>
                   <Link href="/tickets"><i className="fa-solid fa-ticket" aria-hidden="true" />My tickets</Link>
@@ -107,7 +115,7 @@ export async function Header() {
           </details>
         </div>
       </div>
-      <MobileNavigation groups={GROUPS} showMessages={Boolean(user)} />
+      <MobileNavigation groups={GROUPS} showMessages={Boolean(user)} unreadMessageCount={unreadMessageCount} />
       <div className="sr-only">
         <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
         <a href={`tel:${PHONE.replace(/\\s/g, "")}`}>{PHONE}</a>

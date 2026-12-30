@@ -1190,6 +1190,8 @@ model ConversationMember {
   userId         String
   joinedAt       DateTime     @default(now())
   lastReadAt     DateTime?
+  typingUntil    DateTime?
+  recordingUntil DateTime?
 
   @@unique([conversationId, userId])
   @@index([userId, joinedAt])
