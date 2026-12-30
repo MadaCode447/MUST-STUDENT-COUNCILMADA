@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { sendDirectMediaMessageAction, sendDirectMessageAction } from "@/actions/messaging";
 
 type Props = { conversationId: string; children: ReactNode };
@@ -16,6 +17,8 @@ export function ChatExperience({ conversationId, children }: Props) {
   const [theme, setTheme] = useState("classic");
   const [file, setFile] = useState<File | null>(null);
   const [caption, setCaption] = useState("");
+  const [body, setBody] = useState("");
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [recording, setRecording] = useState(false);
@@ -86,16 +89,35 @@ export function ChatExperience({ conversationId, children }: Props) {
       setBusy(false);
       return;
     }
-    // Keep the redirect from the server action outside the upload error handler.
-    await sendDirectMediaMessageAction(form);
+    try {
+      const result = await sendDirectMediaMessageAction(form);
+      if (result?.error) throw new Error(result.error);
+      setFile(null); setRecorded(null); setCaption("");
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not send the attachment.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function sendText(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    if (!String(form.get("body") || "").trim()) return;
-    setBusy(true);
-    await sendDirectMessageAction(form);
+    if (!body.trim() || busy) return;
+    setBusy(true); setError("");
+    const form = new FormData();
+    form.set("conversationId", conversationId);
+    form.set("body", body);
+    try {
+      const result = await sendDirectMessageAction(form);
+      if (result?.error) throw new Error(result.error);
+      setBody("");
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not send the message.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -111,7 +133,7 @@ export function ChatExperience({ conversationId, children }: Props) {
     <div className="border-t border-slate-200 bg-white p-3 sm:p-4">
       <form onSubmit={sendText} className="flex items-end gap-2">
         <input type="hidden" name="conversationId" value={conversationId}/>
-        <textarea name="body" maxLength={4000} rows={1} disabled={busy} className="max-h-32 min-h-12 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" placeholder="Write a message..."/>
+        <textarea name="body" value={body} onChange={e => setBody(e.target.value)} maxLength={4000} rows={1} disabled={busy} className="max-h-32 min-h-12 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" placeholder="Write a message..."/>
         <button disabled={busy} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-emerald-600 text-white shadow-sm hover:bg-emerald-700" type="submit" aria-label="Send message"><i className="fa-solid fa-paper-plane" aria-hidden="true"/></button>
       </form>
       <div className="mt-2 flex flex-wrap items-center gap-2">
