@@ -84,6 +84,10 @@ export async function Header() {
                   <Link href="/dashboard/profile"><i className="fa-regular fa-user" aria-hidden="true" />My account &amp; profile</Link>
                   <Link href="/dashboard/profile"><i className="fa-solid fa-sliders" aria-hidden="true" />Manage details &amp; preferences</Link>
                   <Link href="/dashboard/profile"><i className="fa-solid fa-shield-halved" aria-hidden="true" />Password &amp; security</Link>
+                  <Link href="/students"><i className="fa-solid fa-users" aria-hidden="true" />Student directory</Link>
+                  <Link href="/messages"><i className="fa-regular fa-comments" aria-hidden="true" />My messages</Link>
+                  <Link href="/messages/requests"><i className="fa-solid fa-envelope-open-text" aria-hidden="true" />Message requests</Link>
+                  <Link href="/messages/settings"><i className="fa-solid fa-user-shield" aria-hidden="true" />Messaging privacy</Link>
                   <Link href="/tickets"><i className="fa-solid fa-ticket" aria-hidden="true" />My tickets</Link>
                   <Link href={dashboardHref}><i className="fa-solid fa-gauge-high" aria-hidden="true" />Dashboard</Link>
                   <div className="account-menu-divider" />

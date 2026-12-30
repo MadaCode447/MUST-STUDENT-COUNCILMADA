@@ -1,0 +1,155 @@
+"use server";
+
+import { z } from "zod";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { db } from "@/lib/db";
+import { requireUser } from "@/lib/auth";
+import { rateLimit } from "@/lib/rate-limit";
+
+function back(path: string, key: "ok" | "error", message: string): never {
+  redirect(path + "?" + key + "=" + encodeURIComponent(message));
+}
+
+export async function sendMessageRequestAction(fd: FormData) {
+  const user = await requireUser();
+  const parsed = z.object({
+    recipientId: z.string().min(1).max(100),
+    introduction: z.string().trim().min(5).max(500),
+  }).safeParse(Object.fromEntries(fd));
+  if (!parsed.success) back("/students", "error", "Write a short introduction (5–500 characters).");
+  if (parsed.data.recipientId === user.id) back("/students", "error", "You cannot message your own account.");
+  if (!rateLimit("message-request:" + user.id, 20, 60 * 60_000)) back("/students", "error", "You have sent too many requests. Try again later.");
+
+  const recipient = await db.user.findFirst({
+    where: { id: parsed.data.recipientId, role: "STUDENT", isActive: true },
+    select: { id: true },
+  });
+  if (!recipient) back("/students", "error", "That student account is unavailable.");
+  const [preference, blockedByRecipient, blockedBySender, existingConversation] = await Promise.all([
+    db.studentMessagingPreference.findUnique({ where: { userId: recipient.id } }),
+    db.userBlock.findUnique({ where: { blockerId_blockedId: { blockerId: recipient.id, blockedId: user.id } } }),
+    db.userBlock.findUnique({ where: { blockerId_blockedId: { blockerId: user.id, blockedId: recipient.id } } }),
+    db.conversation.findFirst({ where: { members: { some: { userId: user.id } }, AND: { members: { some: { userId: recipient.id } } } }, select: { id: true } }),
+  ]);
+  if (blockedByRecipient || blockedBySender) back("/students", "error", "You cannot contact this student.");
+  if (existingConversation) back("/messages/" + existingConversation.id, "error", "You already have a conversation with this student.");
+
+  if (preference?.allowMessagesFromEveryone) {
+    const conversation = await db.$transaction(async (tx) => {
+      const created = await tx.conversation.create({ data: {} });
+      await tx.conversationMember.createMany({ data: [{ conversationId: created.id, userId: user.id }, { conversationId: created.id, userId: recipient.id }] });
+      await tx.directMessage.create({ data: { conversationId: created.id, senderId: user.id, body: parsed.data.introduction } });
+      await tx.notification.create({ data: { userId: recipient.id, title: "New message", body: user.name + " sent you a message.", link: "/messages/" + created.id } });
+      return created;
+    });
+    revalidatePath("/messages");
+    back("/messages/" + conversation.id, "ok", "Your message has been sent.");
+  }
+
+  await db.messageRequest.upsert({
+    where: { senderId_recipientId: { senderId: user.id, recipientId: recipient.id } },
+    create: { senderId: user.id, recipientId: recipient.id, introduction: parsed.data.introduction },
+    update: { introduction: parsed.data.introduction, status: "PENDING" },
+  });
+  await db.notification.create({ data: { userId: recipient.id, title: "New message request", body: user.name + " wants to connect with you.", link: "/messages/requests" } });
+  revalidatePath("/messages/requests");
+  back("/students", "ok", "Message request sent. You can chat once the student accepts.");
+}
+
+export async function respondToMessageRequestAction(fd: FormData) {
+  const user = await requireUser();
+  const requestId = String(fd.get("requestId") ?? "");
+  const decision = String(fd.get("decision") ?? "");
+  if (!requestId || !["accept", "decline"].includes(decision)) back("/messages/requests", "error", "Invalid request.");
+  const request = await db.messageRequest.findFirst({ where: { id: requestId, recipientId: user.id, status: "PENDING" } });
+  if (!request) back("/messages/requests", "error", "This request is no longer available.");
+  if (decision === "decline") {
+    await db.messageRequest.update({ where: { id: request.id }, data: { status: "DECLINED" } });
+    revalidatePath("/messages/requests");
+    back("/messages/requests", "ok", "Request declined.");
+  }
+  const [blockedA, blockedB] = await Promise.all([
+    db.userBlock.findUnique({ where: { blockerId_blockedId: { blockerId: user.id, blockedId: request.senderId } } }),
+    db.userBlock.findUnique({ where: { blockerId_blockedId: { blockerId: request.senderId, blockedId: user.id } } }),
+  ]);
+  if (blockedA || blockedB) back("/messages/requests", "error", "This request cannot be accepted.");
+  const conversation = await db.$transaction(async (tx) => {
+    const claimed = await tx.messageRequest.updateMany({ where: { id: request.id, recipientId: user.id, status: "PENDING" }, data: { status: "ACCEPTED" } });
+    if (claimed.count !== 1) throw new Error("This request has already been handled.");
+    const created = await tx.conversation.create({ data: { requestId: request.id } });
+    await tx.conversationMember.createMany({ data: [{ conversationId: created.id, userId: user.id }, { conversationId: created.id, userId: request.senderId }] });
+    await tx.directMessage.create({ data: { conversationId: created.id, senderId: request.senderId, body: request.introduction } });
+    await tx.notification.create({ data: { userId: request.senderId, title: "Message request accepted", body: user.name + " accepted your request.", link: "/messages/" + created.id } });
+    return created;
+  });
+  revalidatePath("/messages");
+  revalidatePath("/messages/requests");
+  back("/messages/" + conversation.id, "ok", "Request accepted. You can now chat.");
+}
+
+export async function sendDirectMessageAction(fd: FormData) {
+  const user = await requireUser();
+  const parsed = z.object({ conversationId: z.string().min(1), body: z.string().trim().min(1).max(4000) }).safeParse(Object.fromEntries(fd));
+  if (!parsed.success) back("/messages", "error", "Messages must be between 1 and 4,000 characters.");
+  if (!rateLimit("direct-message:" + user.id, 60, 60_000)) back("/messages/" + parsed.data.conversationId, "error", "You are sending messages too quickly.");
+  const membership = await db.conversationMember.findFirst({
+    where: { conversationId: parsed.data.conversationId, userId: user.id },
+    select: { conversationId: true },
+  });
+  if (!membership) back("/messages", "error", "Conversation not found.");
+  const otherMembers = await db.conversationMember.findMany({ where: { conversationId: membership.conversationId, userId: { not: user.id } }, select: { userId: true } });
+  const otherIds = otherMembers.map((m) => m.userId);
+  const blocks = await db.userBlock.findMany({ where: { OR: [{ blockerId: user.id, blockedId: { in: otherIds } }, { blockerId: { in: otherIds }, blockedId: user.id }] } });
+  if (blocks.length) back("/messages/" + membership.conversationId, "error", "Messaging is unavailable in this conversation.");
+  await db.directMessage.create({ data: { conversationId: membership.conversationId, senderId: user.id, body: parsed.data.body } });
+  await db.conversationMember.updateMany({ where: { conversationId: membership.conversationId, userId: user.id }, data: { lastReadAt: new Date() } });
+  revalidatePath("/messages");
+  revalidatePath("/messages/" + membership.conversationId);
+  back("/messages/" + membership.conversationId, "ok", "Message sent.");
+}
+
+export async function saveMessagingPreferencesAction(fd: FormData) {
+  const user = await requireUser();
+  const discoverable = fd.get("discoverable") === "on";
+  const allowMessagesFromEveryone = fd.get("allowMessagesFromEveryone") === "on";
+  await db.studentMessagingPreference.upsert({
+    where: { userId: user.id },
+    create: { userId: user.id, discoverable, allowMessagesFromEveryone },
+    update: { discoverable, allowMessagesFromEveryone },
+  });
+  revalidatePath("/students");
+  revalidatePath("/messages/settings");
+  back("/messages/settings", "ok", "Your privacy settings have been saved.");
+}
+
+export async function blockStudentAction(fd: FormData) {
+  const user = await requireUser();
+  const blockedId = String(fd.get("blockedId") ?? "");
+  if (!blockedId || blockedId === user.id) back("/messages", "error", "Invalid account.");
+  await db.userBlock.upsert({
+    where: { blockerId_blockedId: { blockerId: user.id, blockedId } },
+    create: { blockerId: user.id, blockedId },
+    update: {},
+  });
+  revalidatePath("/students");
+  revalidatePath("/messages");
+  back("/messages", "ok", "This student has been blocked. They cannot message you.");
+}
+
+export async function reportStudentAction(fd: FormData) {
+  const user = await requireUser();
+  const parsed = z.object({
+    reportedUserId: z.string().min(1),
+    conversationId: z.string().optional(),
+    reason: z.string().trim().min(3).max(120),
+    details: z.string().trim().max(2000).optional(),
+  }).safeParse(Object.fromEntries(fd));
+  if (!parsed.success || parsed.data.reportedUserId === user.id) back("/messages", "error", "Please provide a valid report.");
+  if (parsed.data.conversationId) {
+    const member = await db.conversationMember.findFirst({ where: { conversationId: parsed.data.conversationId, userId: user.id } });
+    if (!member) back("/messages", "error", "Conversation not found.");
+  }
+  await db.messageReport.create({ data: { reporterId: user.id, reportedUserId: parsed.data.reportedUserId, conversationId: parsed.data.conversationId || null, reason: parsed.data.reason, details: parsed.data.details || "" } });
+  back(parsed.data.conversationId ? "/messages/" + parsed.data.conversationId : "/students", "ok", "Report submitted to the Student Council for review.");
+}
