@@ -137,7 +137,7 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
     try {
       const result = await sendDirectMediaMessageAction(form);
       if (result?.error) throw new Error(result.error);
-      setFile(null); setRecorded(null); setCaption("");
+      setFile(null); setRecorded(null); setCaption(""); setReplyTarget(null);
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not send the attachment.");
