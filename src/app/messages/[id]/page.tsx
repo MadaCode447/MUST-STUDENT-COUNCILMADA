@@ -69,7 +69,7 @@ export default async function ConversationPage({ params, searchParams }: { param
               {message.mediaUrl && message.mediaType === "audio" && <div className="mb-2 min-w-56"><audio controls preload="metadata" src={message.mediaUrl} className="w-full"/><p className="mt-1 text-xs text-slate-500">Voice note</p></div>}
               {message.mediaUrl && message.mediaType === "file" && <a href={message.mediaUrl} target="_blank" rel="noreferrer" className="mb-2 flex items-center gap-2 rounded-xl border border-slate-200 bg-white/70 p-3 text-sm font-medium text-slate-700 hover:bg-white"><i className="fa-solid fa-file-arrow-down text-lg" aria-hidden="true"/><span className="min-w-0 break-all">{message.mediaName ?? "Download attachment"}</span></a>}
               {message.body && <MessageBody body={message.body}/>}
-              <div className="mt-1 flex items-center justify-end gap-1 whitespace-nowrap text-[10px] leading-none text-slate-500"><span>{new Date(message.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>{mine && <i className={"fa-solid fa-check-double " + (seen ? "text-blue-500" : "text-slate-400")} aria-label={seen ? "Seen" : "Sent"}/>}</div>
+              <span className="ml-2 inline-flex items-center gap-1 whitespace-nowrap align-baseline text-[10px] leading-none text-slate-500"><span>{new Date(message.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>{mine && <i className={"fa-solid fa-check-double " + (seen ? "text-blue-500" : "text-slate-400")} aria-label={seen ? "Seen" : "Sent"}/>}</span>
             </MessageControls>
           </div>;
         })}
