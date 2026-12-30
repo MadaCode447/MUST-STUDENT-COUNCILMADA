@@ -8,12 +8,12 @@ const quickReactions = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 
 export function MessageBody({ body }: { body: string }) {
   return <span className="whitespace-pre-wrap break-words text-[15px] leading-snug text-slate-900">
-    {body.split(/(@[\\p{L}\\p{N}_.-]+)/gu).map((part, index) =>
+    {body.split(/(@[\p{L}\p{N}_.-]+)/gu).map((part, index) =>
       part.startsWith("@")
         ? <span key={index} className="font-semibold text-fuchsia-700">{part}</span>
         : <span key={index}>{part}</span>
     )}
-  </p>;
+  </span>;
 }
 
 export function MessageControls({ messageId, body, senderName, reactions, currentUserId, children, className = "", bubbleClassName = "" }: {
