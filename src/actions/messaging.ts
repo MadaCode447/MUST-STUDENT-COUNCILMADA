@@ -6,7 +6,6 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/auth";
 
 function back(path: string, key: "ok" | "error", message: string): never {
   redirect(path + "?" + key + "=" + encodeURIComponent(message));
@@ -41,6 +40,7 @@ export async function sendMessageRequestAction(fd: FormData) {
       const created = await tx.conversation.create({ data: {} });
       await tx.conversationMember.createMany({ data: [{ conversationId: created.id, userId: user.id }, { conversationId: created.id, userId: recipient.id }] });
       await tx.directMessage.create({ data: { conversationId: created.id, senderId: user.id, body: parsed.data.introduction } });
+      await tx.notification.create({ data: { userId: recipient.id, title: "New message", body: user.name + " sent you a message.", link: "/messages/" + created.id } });
       return created;
     });
     revalidatePath("/messages");
@@ -52,6 +52,7 @@ export async function sendMessageRequestAction(fd: FormData) {
     create: { senderId: user.id, recipientId: recipient.id, introduction: parsed.data.introduction },
     update: { introduction: parsed.data.introduction, status: "PENDING" },
   });
+  await db.notification.create({ data: { userId: recipient.id, title: "New message request", body: user.name + " wants to connect with you.", link: "/messages/requests" } });
   revalidatePath("/messages/requests");
   back("/students", "ok", "Message request sent. You can chat once the student accepts.");
 }
@@ -79,6 +80,7 @@ export async function respondToMessageRequestAction(fd: FormData) {
     const created = await tx.conversation.create({ data: { requestId: request.id } });
     await tx.conversationMember.createMany({ data: [{ conversationId: created.id, userId: user.id }, { conversationId: created.id, userId: request.senderId }] });
     await tx.directMessage.create({ data: { conversationId: created.id, senderId: request.senderId, body: request.introduction } });
+    await tx.notification.create({ data: { userId: request.senderId, title: "Message request accepted", body: user.name + " accepted your request.", link: "/messages/" + created.id } });
     return created;
   });
   revalidatePath("/messages");
