@@ -126,7 +126,7 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
       form.set("mediaType", kindOverride || data.kind);
       form.set("mediaName", selected.name || data.fileName);
       form.set("mediaSize", String(selected.size));
-      form.set("body", caption);
+      form.set("body", caption);\n      if (replyTarget) form.set("replyToId", replyTarget.id);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed.");
       setBusy(false);
