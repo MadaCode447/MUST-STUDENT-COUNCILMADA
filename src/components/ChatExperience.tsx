@@ -3,8 +3,11 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { sendDirectMediaMessageAction, sendDirectMessageAction } from "@/actions/messaging";
+import { ReplyPreview } from "@/components/MessageInteractions";
 
-type Props = { conversationId: string; children: ReactNode };
+type MentionableUser = { id: string; name: string };
+type ReplyTarget = { id: string; body: string; senderName: string };
+type Props = { conversationId: string; children: ReactNode; mentionableUsers?: MentionableUser[] };
 const themes = [
   { id: "classic", label: "Classic", background: "#eaf2e9", mine: "#d9fdd3" },
   { id: "midnight", label: "Midnight", background: "#17212b", mine: "#2b5278" },
@@ -14,11 +17,13 @@ const themes = [
 ];
 type Presence = { typing: boolean; recording: boolean };
 
-export function ChatExperience({ conversationId, children }: Props) {
+export function ChatExperience({ conversationId, children, mentionableUsers = [] }: Props) {
   const [theme, setTheme] = useState("classic");
   const [file, setFile] = useState<File | null>(null);
   const [caption, setCaption] = useState("");
   const [body, setBody] = useState("");
+  const [replyTarget, setReplyTarget] = useState<ReplyTarget | null>(null);
+  const [mentionSearch, setMentionSearch] = useState<string | null>(null);
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -59,7 +64,7 @@ export function ChatExperience({ conversationId, children }: Props) {
       if (recorder.current?.state === "recording") void updatePresence("recording");
     }, 3000);
     return () => {
-      window.clearInterval(recordingHeartbeatId);
+      window.removeEventListener("must:reply-to-message", onReply);\n      window.clearInterval(recordingHeartbeatId);
       active = false;
       window.clearInterval(pollId);
       window.clearInterval(refreshId);
@@ -145,7 +150,7 @@ export function ChatExperience({ conversationId, children }: Props) {
     setBusy(true); setError(""); void updatePresence("idle");
     const form = new FormData();
     form.set("conversationId", conversationId);
-    form.set("body", body);
+    form.set("body", body);\n    if (replyTarget) form.set("replyToId", replyTarget.id);
     try {
       const result = await sendDirectMessageAction(form);
       if (result?.error) throw new Error(result.error);
@@ -173,9 +178,9 @@ export function ChatExperience({ conversationId, children }: Props) {
       {presence.recording ? "Recording audio…" : "Typing…"}
     </div>}
     <div className="border-t border-slate-200 bg-white p-3 sm:p-4">
-      <form onSubmit={sendText} className="flex items-end gap-2">
+      {replyTarget && <ReplyPreview body={replyTarget.body} senderName={replyTarget.senderName} onCancel={() => setReplyTarget(null)}/> }\n      <form onSubmit={sendText} className="flex items-end gap-2">
         <input type="hidden" name="conversationId" value={conversationId}/>
-        <textarea name="body" value={body} onChange={e => { setBody(e.target.value); void updatePresence(e.target.value.trim() ? "typing" : "idle"); }} onBlur={() => { if (!recording) void updatePresence("idle"); }} maxLength={4000} rows={1} disabled={busy} className="max-h-32 min-h-12 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-fuchsia-400 focus:ring-2 focus:ring-rose-100" placeholder="Write a message..."/>
+        <textarea name="body" value={body} onChange={e => { const next = e.target.value; setBody(next); const match = next.match(/(?:^|\\s)@([^\\s@]*)$/); setMentionSearch(match ? match[1] : null); void updatePresence(next.trim() ? "typing" : "idle"); }} onBlur={() => { if (!recording) void updatePresence("idle"); }} maxLength={4000} rows={1} disabled={busy} className="max-h-32 min-h-12 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-fuchsia-400 focus:ring-2 focus:ring-rose-100" placeholder="Write a message..."/>
         <button disabled={busy} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gradient-to-tr from-fuchsia-600 via-rose-500 to-amber-400 text-white shadow-sm hover:brightness-105 disabled:opacity-60" type="submit" aria-label="Send message"><i className="fa-solid fa-paper-plane" aria-hidden="true"/></button>
       </form>
       <div className="mt-2 flex flex-wrap items-center gap-2">
