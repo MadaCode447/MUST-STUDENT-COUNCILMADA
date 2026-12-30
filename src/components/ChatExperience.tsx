@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { sendDirectMediaMessageAction, sendDirectMessageAction } from "@/actions/messaging";
 
 type Props = { conversationId: string; children: ReactNode };
@@ -39,14 +39,17 @@ export function ChatExperience({ conversationId, children }: Props) {
     try {
       const mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.current = mediaStream;
-      const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "audio/webm";
+      const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find(type => MediaRecorder.isTypeSupported(type));
+      if (!mime) throw new Error("This browser does not support voice-note recording.");
       const mediaRecorder = new MediaRecorder(mediaStream, { mimeType: mime });
       recorder.current = mediaRecorder;
       chunks.current = [];
       mediaRecorder.ondataavailable = event => { if (event.data.size) chunks.current.push(event.data); };
       mediaRecorder.onstop = () => {
-        const blob = new Blob(chunks.current, { type: "audio/webm" });
-        setRecorded(new File([blob], "voice-note.webm", { type: "audio/webm" }));
+        const audioType = mediaRecorder.mimeType.startsWith("audio/mp4") ? "audio/mp4" : "audio/webm";
+        const extension = audioType === "audio/mp4" ? "m4a" : "webm";
+        const blob = new Blob(chunks.current, { type: audioType });
+        setRecorded(new File([blob], "voice-note." + extension, { type: audioType }));
         stream.current?.getTracks().forEach(track => track.stop());
         stream.current = null;
       };
@@ -102,7 +105,7 @@ export function ChatExperience({ conversationId, children }: Props) {
         {themes.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
       </select>
     </div>
-    <div style={{ backgroundColor: activeTheme.background, ["--chat-outgoing" as string]: activeTheme.mine }} className="min-h-[48vh] space-y-3 px-3 py-5 sm:min-h-[58vh] sm:px-6">
+    <div style={{ backgroundColor: activeTheme.background, ["--chat-outgoing"]: activeTheme.mine } as CSSProperties} className="min-h-[48vh] space-y-3 px-3 py-5 sm:min-h-[58vh] sm:px-6">
       {children}
     </div>
     <div className="border-t border-slate-200 bg-white p-3 sm:p-4">
