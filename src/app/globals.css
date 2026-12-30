@@ -2666,3 +2666,19 @@ body *:not(i):not(svg):not(path):not([class*="fa-"]) {
 input, textarea, select, button {
   font-family: var(--font-application) !important;
 }
+
+
+/* Keep mobile drawer navigation labels beside their icons, left-aligned. */
+.mobile-drawer-links a,
+.mobile-nav-group-links a {
+  justify-content: flex-start;
+}
+.mobile-drawer-links a > svg:first-child,
+.mobile-nav-group-links a > svg:first-child {
+  flex: 0 0 auto;
+}
+.mobile-drawer-links a > svg:last-child,
+.mobile-nav-group-links a > svg:last-child {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
