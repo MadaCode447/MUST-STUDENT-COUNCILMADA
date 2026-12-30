@@ -55,7 +55,11 @@ export function ChatExperience({ conversationId, children }: Props) {
     void poll();
     const pollId = window.setInterval(poll, 2200);
     const refreshId = window.setInterval(() => router.refresh(), 5000);
+    const recordingHeartbeatId = window.setInterval(() => {
+      if (recorder.current?.state === "recording") void updatePresence("recording");
+    }, 3000);
     return () => {
+      window.clearInterval(recordingHeartbeatId);
       active = false;
       window.clearInterval(pollId);
       window.clearInterval(refreshId);
