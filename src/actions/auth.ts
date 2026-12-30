@@ -11,6 +11,7 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { sameProgramme } from "@/lib/programmes";
 import { studentEmailFromRegNumber } from "@/lib/student-email";
+import { fileFrom, uploadFile } from "@/lib/storage";
 
 const registerSchema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -140,9 +141,16 @@ export async function updateProfileAction(fd: FormData) {
     yearOfStudy: z.coerce.number().int().min(1).max(8).optional(),
   }).safeParse(Object.fromEntries(fd));
   if (!p.success) go("/dashboard/profile", { error: p.error.issues[0].message });
+  let avatarUrl: string | undefined;
+  try {
+    const avatar = fileFrom(fd, "avatar");
+    if (avatar && avatar.size > 0) avatarUrl = (await uploadFile(avatar, "image")) ?? undefined;
+  } catch (error) {
+    go("/dashboard/profile", { error: error instanceof Error ? error.message : "The profile picture could not be uploaded." });
+  }
   await db.user.update({
     where: { id: user.id },
-    data: { ...p.data, phone: p.data.phone || null, emailNotifications: fd.get("emailNotifications") === "on" },
+    data: { ...p.data, phone: p.data.phone || null, emailNotifications: fd.get("emailNotifications") === "on", ...(avatarUrl ? { avatarUrl } : {}) },
   });
   go("/dashboard/profile", { ok: "Profile updated." });
 }

@@ -11,7 +11,14 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
     <Container className="max-w-xl">
       <h1 className="text-3xl font-bold">My profile</h1>
       <Flash {...q} />
-      <form action={updateProfileAction} className="card mt-4 space-y-4">
+      <form action={updateProfileAction} encType="multipart/form-data" className="card mt-4 space-y-4">
+        <div className="flex items-center gap-4">
+          <div className="h-20 w-20 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-slate-100">
+            {u.avatarUrl ? <img src={u.avatarUrl} alt="Your profile picture" className="h-full w-full object-cover" /> : <div className="grid h-full w-full place-items-center text-xl font-semibold text-slate-500">{u.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("")}</div>}
+          </div>
+          <div className="min-w-0"><p className="font-semibold">Profile picture</p><p className="text-sm text-slate-500">Upload a JPG, PNG or WebP image (maximum 5 MB).</p></div>
+        </div>
+        <label className="block text-sm font-medium">Choose profile picture<input className="mt-2 block w-full text-sm" type="file" name="avatar" accept="image/jpeg,image/png,image/webp" /></label>
         <p className="text-sm text-slate-500">{u.email} · {u.regNumber}{u.faculty && ` · ${u.faculty}`}</p>
         <Field label="Full name" name="name" defaultValue={u.name} required />
         <Field label="Phone" name="phone" defaultValue={u.phone} />
