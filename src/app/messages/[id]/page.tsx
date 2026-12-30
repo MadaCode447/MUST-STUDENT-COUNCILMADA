@@ -56,7 +56,6 @@ export default async function ConversationPage({ params, searchParams }: { param
           </div>;
         })}
         {messages.length === 0 && <p className="mx-auto w-fit rounded-full bg-white/80 px-4 py-2 text-xs text-slate-500">Say hello to start chatting.</p>}
-        {(blockedByMe || blockedMe) && <p className="mx-auto max-w-md rounded-xl bg-amber-100 p-3 text-center text-sm text-amber-900">{blockedByMe ? "You blocked this student." : "This student has blocked you."} Messaging is disabled.</p>}
       </ChatExperience>}
       {(blockedByMe || blockedMe) && <div className="min-h-[48vh] bg-[#eaf2e9] px-3 py-5 sm:min-h-[58vh] sm:px-6"><p className="mx-auto max-w-md rounded-xl bg-amber-100 p-3 text-center text-sm text-amber-900">{blockedByMe ? "You blocked this student." : "This student has blocked you."} Messaging is disabled.</p></div>}
     </section>
