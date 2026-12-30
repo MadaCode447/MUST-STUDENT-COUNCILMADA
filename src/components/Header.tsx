@@ -65,7 +65,7 @@ export async function Header() {
 
           <details className="account-menu">
             <summary className="account-menu-trigger" aria-label={user ? "Open account menu" : "Open sign in menu"}>
-              <span className="account-avatar">{user ? initials : <i className="fa-regular fa-user" aria-hidden="true" />}</span>
+              <span className="account-avatar">{user?.avatarUrl ? <img src={user.avatarUrl} alt="" className="h-full w-full rounded-full object-cover" /> : user ? initials : <i className="fa-regular fa-user" aria-hidden="true" />}</span>
               <span className="account-trigger-label">{user ? "My account" : "Account"}</span>
               <i className="fa-solid fa-chevron-down account-chevron" aria-hidden="true" />
             </summary>
@@ -73,7 +73,7 @@ export async function Header() {
               {user ? (
                 <>
                   <div className="account-menu-identity">
-                    <span className="account-avatar account-avatar-large">{initials}</span>
+                    <span className="account-avatar account-avatar-large">{user.avatarUrl ? <img src={user.avatarUrl} alt="" className="h-full w-full rounded-full object-cover" /> : initials}</span>
                     <span className="account-identity-copy">
                       <strong>{user.name}</strong>
                       <span>{user.email}</span>
