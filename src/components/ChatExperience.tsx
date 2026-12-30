@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { sendDirectMediaMessageAction, sendDirectMessageAction } from "@/actions/messaging";
 
@@ -30,7 +30,7 @@ export function ChatExperience({ conversationId, children }: Props) {
   const stream = useRef<MediaStream | null>(null);
   const activeTheme = themes.find(t => t.id === theme) ?? themes[0];
 
-  async function updatePresence(status: "typing" | "recording" | "idle") {
+  const updatePresence = useCallback(async (status: "typing" | "recording" | "idle") => {
     try {
       await fetch("/api/messages/presence", {
         method: "POST",
@@ -39,7 +39,7 @@ export function ChatExperience({ conversationId, children }: Props) {
         keepalive: status === "idle",
       });
     } catch {}
-  }
+  }, [conversationId]);
 
   useEffect(() => {
     try { setTheme(localStorage.getItem("must-chat-theme-" + conversationId) || "classic"); } catch {}
@@ -66,7 +66,7 @@ export function ChatExperience({ conversationId, children }: Props) {
       void updatePresence("idle");
       stream.current?.getTracks().forEach(track => track.stop());
     };
-  }, [conversationId, router]);
+  }, [conversationId, router, updatePresence]);
 
   function changeTheme(value: string) {
     setTheme(value);
