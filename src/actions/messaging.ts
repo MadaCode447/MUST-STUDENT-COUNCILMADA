@@ -153,3 +153,21 @@ export async function reportStudentAction(fd: FormData) {
   await db.messageReport.create({ data: { reporterId: user.id, reportedUserId: parsed.data.reportedUserId, conversationId: parsed.data.conversationId || null, reason: parsed.data.reason, details: parsed.data.details || "" } });
   back(parsed.data.conversationId ? "/messages/" + parsed.data.conversationId : "/students", "ok", "Report submitted to the Student Council for review.");
 }
+
+
+export async function unblockStudentAction(fd: FormData) {
+  const user = await requireUser();
+  const blockedId = String(fd.get("blockedId") ?? "");
+  const returnTo = String(fd.get("returnTo") ?? "/messages/settings");
+  if (!blockedId || blockedId === user.id) back("/messages/settings", "error", "Invalid account.");
+  const safeReturnTo = returnTo === "/messages/settings" || /^\/messages\/[a-zA-Z0-9_-]+$/.test(returnTo)
+    ? returnTo
+    : "/messages/settings";
+  const result = await db.userBlock.deleteMany({ where: { blockerId: user.id, blockedId } });
+  if (result.count === 0) back(safeReturnTo, "error", "This student is not on your blocked list.");
+  revalidatePath("/students");
+  revalidatePath("/messages");
+  revalidatePath("/messages/settings");
+  revalidatePath(safeReturnTo);
+  back(safeReturnTo, "ok", "Student unblocked. You can message each other again, subject to their privacy settings.");
+}
