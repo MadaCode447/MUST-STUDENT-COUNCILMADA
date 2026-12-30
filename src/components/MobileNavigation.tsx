@@ -23,7 +23,7 @@ const PRIMARY: Item[] = [
   ["/feedback", "Contact Us"],
 ];
 
-export function MobileNavigation({ groups, showMessages = false }: { groups: Group[]; showMessages?: boolean }) {
+export function MobileNavigation({ groups, showMessages = false, unreadMessageCount = 0 }: { groups: Group[]; showMessages?: boolean; unreadMessageCount?: number }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -64,7 +64,7 @@ export function MobileNavigation({ groups, showMessages = false }: { groups: Gro
               <button type="submit">Search</button>
             </form>
             <nav className="mobile-drawer-links">
-              {PRIMARY.filter(([href]) => href !== "/messages" || showMessages).map(([href, label]) => <Link key={href} href={href} onClick={() => setOpen(false)}><Icon name={NAV_ICONS[href] ?? "folder"} className="mr-3 w-5 text-must-600" />{label}<Icon name="chevron-right" className="ml-auto text-xs text-slate-400" /></Link>)}
+              {PRIMARY.filter(([href]) => href !== "/messages" || showMessages).map(([href, label]) => <Link key={href} href={href} onClick={() => setOpen(false)}><Icon name={NAV_ICONS[href] ?? "folder"} className="mr-3 w-5 text-must-600" />{label}{href === "/messages" && unreadMessageCount > 0 && <span className="ml-auto mr-2 min-w-5 rounded-full bg-rose-600 px-1.5 py-0.5 text-center text-[10px] font-bold leading-none text-white">{unreadMessageCount > 99 ? "99+" : unreadMessageCount}</span>}<Icon name="chevron-right" className="text-xs text-slate-400" /></Link>)}
             </nav>
             <div className="mobile-drawer-section-label">MORE SERVICES</div>
             {groups.map((group) => (
