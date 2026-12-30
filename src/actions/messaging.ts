@@ -90,7 +90,7 @@ export async function respondToMessageRequestAction(fd: FormData) {
 
 export async function sendDirectMessageAction(fd: FormData) {
   const user = await requireUser();
-  const parsed = z.object({ conversationId: z.string().min(1), body: z.string().trim().min(1).max(4000) }).safeParse(Object.fromEntries(fd));
+  const parsed = z.object({ conversationId: z.string().min(1), body: z.string().trim().min(1).max(4000), replyToId: z.string().max(100).optional() }).safeParse(Object.fromEntries(fd));
   if (!parsed.success) return { error: "Messages must be between 1 and 4,000 characters." };
   if (!rateLimit("direct-message:" + user.id, 60, 60_000)) return { error: "You are sending messages too quickly." };
   const membership = await db.conversationMember.findFirst({
@@ -98,11 +98,15 @@ export async function sendDirectMessageAction(fd: FormData) {
     select: { conversationId: true },
   });
   if (!membership) return { error: "Conversation not found." };
+  if (parsed.data.replyToId) {
+    const original = await db.directMessage.findFirst({ where: { id: parsed.data.replyToId, conversationId: membership.conversationId }, select: { id: true } });
+    if (!original) return { error: "The message you are replying to is no longer available." };
+  }
   const otherMembers = await db.conversationMember.findMany({ where: { conversationId: membership.conversationId, userId: { not: user.id } }, select: { userId: true } });
   const otherIds = otherMembers.map((m) => m.userId);
   const blocks = await db.userBlock.findMany({ where: { OR: [{ blockerId: user.id, blockedId: { in: otherIds } }, { blockerId: { in: otherIds }, blockedId: user.id }] } });
   if (blocks.length) return { error: "Messaging is unavailable in this conversation." };
-  await db.directMessage.create({ data: { conversationId: membership.conversationId, senderId: user.id, body: parsed.data.body } });
+  await db.directMessage.create({ data: { conversationId: membership.conversationId, senderId: user.id, body: parsed.data.body, replyToId: parsed.data.replyToId || null } });
   await db.conversationMember.updateMany({ where: { conversationId: membership.conversationId, userId: user.id }, data: { lastReadAt: new Date() } });
   revalidatePath("/messages");
   revalidatePath("/messages/" + membership.conversationId);
@@ -119,11 +123,16 @@ export async function sendDirectMediaMessageAction(fd: FormData) {
     mediaName: z.string().trim().min(1).max(180),
     mediaSize: z.coerce.number().int().positive().max(45 * 1024 * 1024),
     body: z.string().trim().max(1000).optional(),
+    replyToId: z.string().max(100).optional(),
   }).safeParse(Object.fromEntries(fd));
   if (!parsed.success) return { error: "The attachment details are invalid." };
   if (!rateLimit("direct-media-message:" + user.id, 20, 60_000)) return { error: "You are sending attachments too quickly." };
   const membership = await db.conversationMember.findFirst({ where: { conversationId: parsed.data.conversationId, userId: user.id }, select: { conversationId: true } });
   if (!membership) return { error: "Conversation not found." };
+  if (parsed.data.replyToId) {
+    const original = await db.directMessage.findFirst({ where: { id: parsed.data.replyToId, conversationId: membership.conversationId }, select: { id: true } });
+    if (!original) return { error: "The message you are replying to is no longer available." };
+  }
   const otherMembers = await db.conversationMember.findMany({ where: { conversationId: membership.conversationId, userId: { not: user.id } }, select: { userId: true } });
   const otherIds = otherMembers.map((m) => m.userId);
   const blocks = await db.userBlock.findMany({ where: { OR: [{ blockerId: user.id, blockedId: { in: otherIds } }, { blockerId: { in: otherIds }, blockedId: user.id }] } });
@@ -136,7 +145,7 @@ export async function sendDirectMediaMessageAction(fd: FormData) {
   }
   await db.directMessage.create({ data: {
     conversationId: membership.conversationId, senderId: user.id, body: parsed.data.body || "",
-    mediaUrl: parsed.data.mediaUrl, mediaType: parsed.data.mediaType, mediaName: parsed.data.mediaName, mediaSize: parsed.data.mediaSize,
+    mediaUrl: parsed.data.mediaUrl, mediaType: parsed.data.mediaType, mediaName: parsed.data.mediaName, mediaSize: parsed.data.mediaSize, replyToId: parsed.data.replyToId || null,
   }});
   await db.conversationMember.updateMany({ where: { conversationId: membership.conversationId, userId: user.id }, data: { lastReadAt: new Date() } });
   revalidatePath("/messages");
@@ -205,4 +214,20 @@ export async function unblockStudentAction(fd: FormData) {
   revalidatePath("/messages/settings");
   revalidatePath(safeReturnTo);
   back(safeReturnTo, "ok", "Student unblocked. You can message each other again, subject to their privacy settings.");
+}
+
+
+export async function toggleMessageReactionAction(fd: FormData) {
+  const user = await requireUser();
+  const parsed = z.object({ messageId: z.string().min(1).max(100), emoji: z.string().min(1).max(16) }).safeParse(Object.fromEntries(fd));
+  if (!parsed.success) return { error: "Invalid reaction." };
+  const message = await db.directMessage.findUnique({ where: { id: parsed.data.messageId }, select: { id: true, conversationId: true } });
+  if (!message) return { error: "Message not found." };
+  const member = await db.conversationMember.findFirst({ where: { conversationId: message.conversationId, userId: user.id }, select: { id: true } });
+  if (!member) return { error: "Conversation not found." };
+  const existing = await db.messageReaction.findUnique({ where: { messageId_userId_emoji: { messageId: message.id, userId: user.id, emoji: parsed.data.emoji } } });
+  if (existing) await db.messageReaction.delete({ where: { id: existing.id } });
+  else await db.messageReaction.create({ data: { messageId: message.id, userId: user.id, emoji: parsed.data.emoji } });
+  revalidatePath("/messages/" + message.conversationId);
+  return { success: true };
 }
