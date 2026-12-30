@@ -1254,3 +1254,15 @@ model MessageReport {
   @@index([status, createdAt])
   @@index([reportedUserId])
 }
+
+
+model SavedStudent {
+  id        String   @id @default(cuid())
+  ownerId   String
+  studentId String
+  nickname  String   @db.VarChar(60)
+  createdAt DateTime @default(now())
+  @@unique([ownerId, studentId])
+  @@index([ownerId, createdAt])
+  @@index([studentId])
+}
