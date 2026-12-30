@@ -4,7 +4,8 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { Container, Flash } from "@/components/ui";
 import { fmtDateTime } from "@/lib/utils";
-import { blockStudentAction, reportStudentAction, sendDirectMessageAction, unblockStudentAction } from "@/actions/messaging";
+import { blockStudentAction, reportStudentAction, unblockStudentAction } from "@/actions/messaging";
+import { ChatExperience } from "@/components/ChatExperience";
 
 export const metadata = { title: "Private Conversation" };
 
@@ -39,28 +40,24 @@ export default async function ConversationPage({ params, searchParams }: { param
         {blockedByMe ? <form action={unblockStudentAction}><input type="hidden" name="blockedId" value={otherId}/><input type="hidden" name="returnTo" value={"/messages/" + id}/><button className="rounded-full border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50" type="submit"><i className="fa-solid fa-unlock mr-1" aria-hidden="true"/>Unblock</button></form> : !blockedMe && <form action={blockStudentAction}><input type="hidden" name="blockedId" value={otherId} /><button className="grid h-9 w-9 place-items-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-red-600" type="submit" aria-label="Block student" title="Block student"><i className="fa-solid fa-ban" aria-hidden="true" /></button></form>}
       </header>
 
-      <div className="min-h-[48vh] space-y-3 bg-[#eaf2e9] px-3 py-5 sm:min-h-[58vh] sm:px-6">
+      {!blockedByMe && !blockedMe && <ChatExperience conversationId={id}>
         <div className="mx-auto mb-5 w-fit rounded-full bg-white/80 px-3 py-1 text-[11px] font-medium text-slate-500 shadow-sm">Your private conversation</div>
         {messages.map((message) => {
           const mine = message.senderId === user.id;
           return <div key={message.id} className={mine ? "flex justify-end" : "flex justify-start"}>
             <div className={mine ? "max-w-[88%] rounded-2xl rounded-br-md bg-[#d9fdd3] px-3.5 py-2.5 shadow-sm sm:max-w-[72%]" : "max-w-[88%] rounded-2xl rounded-bl-md bg-white px-3.5 py-2.5 shadow-sm sm:max-w-[72%]"}>
-              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-800">{message.body}</p>
+              {message.mediaUrl && message.mediaType === "image" && <a href={message.mediaUrl} target="_blank" rel="noreferrer"><img src={message.mediaUrl} alt={message.mediaName ?? "Shared image"} className="mb-2 max-h-80 max-w-full rounded-xl object-contain"/></a>}
+              {message.mediaUrl && message.mediaType === "video" && <video controls preload="metadata" src={message.mediaUrl} className="mb-2 max-h-80 max-w-full rounded-xl"/>}
+              {message.mediaUrl && message.mediaType === "audio" && <div className="mb-2 min-w-56"><audio controls preload="metadata" src={message.mediaUrl} className="w-full"/><p className="mt-1 text-xs text-slate-500">Voice note</p></div>}
+              {message.mediaUrl && message.mediaType === "file" && <a href={message.mediaUrl} target="_blank" rel="noreferrer" className="mb-2 flex items-center gap-2 rounded-xl border border-slate-200 bg-white/70 p-3 text-sm font-medium text-slate-700 hover:bg-white"><i className="fa-solid fa-file-arrow-down text-lg" aria-hidden="true"/><span className="min-w-0 break-all">{message.mediaName ?? "Download attachment"}</span></a>}
+              {message.body && <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-800">{message.body}</p>}
               <p className="mt-1 text-right text-[10px] text-slate-500">{fmtDateTime(message.createdAt)} {mine && <i className="fa-solid fa-check ml-1 text-emerald-700" aria-label="Sent" />}</p>
             </div>
           </div>;
         })}
         {messages.length === 0 && <p className="mx-auto w-fit rounded-full bg-white/80 px-4 py-2 text-xs text-slate-500">Say hello to start chatting.</p>}
         {(blockedByMe || blockedMe) && <p className="mx-auto max-w-md rounded-xl bg-amber-100 p-3 text-center text-sm text-amber-900">{blockedByMe ? "You blocked this student." : "This student has blocked you."} Messaging is disabled.</p>}
-      </div>
-
-      {!blockedByMe && !blockedMe && <form action={sendDirectMessageAction} className="flex items-end gap-2 border-t border-slate-200 bg-white p-3 sm:p-4">
-        <input type="hidden" name="conversationId" value={id} />
-        <label htmlFor="message-body" className="sr-only">Your message</label>
-        <textarea id="message-body" name="body" required maxLength={4000} rows={1} className="max-h-32 min-h-12 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" placeholder="Write a message..." />
-        <button className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-emerald-600 text-white shadow-sm transition hover:bg-emerald-700" type="submit" aria-label="Send message" title="Send message"><i className="fa-solid fa-paper-plane" aria-hidden="true" /></button>
-      </form>}
-    </section>
+      </ChatExperience>}\n      {(blockedByMe || blockedMe) && <div className="min-h-[48vh] bg-[#eaf2e9] px-3 py-5 sm:min-h-[58vh] sm:px-6"><p className="mx-auto max-w-md rounded-xl bg-amber-100 p-3 text-center text-sm text-amber-900">{blockedByMe ? "You blocked this student." : "This student has blocked you."} Messaging is disabled.</p></div>}\n    </section>
 
     <details className="mt-4 text-sm"><summary className="cursor-pointer text-slate-600">Report this student</summary><form action={reportStudentAction} className="card mt-2 space-y-2"><input type="hidden" name="reportedUserId" value={otherId}/><input type="hidden" name="conversationId" value={id}/><label className="block text-sm font-medium" htmlFor="report-reason">Reason</label><select id="report-reason" name="reason" className="input w-full" required><option value="">Choose a reason</option><option>Harassment or bullying</option><option>Threatening or abusive messages</option><option>Spam or scams</option><option>Inappropriate content</option><option>Other</option></select><textarea name="details" rows={3} maxLength={2000} className="input w-full" placeholder="Add details (optional)"/><button className="btn btn-sm" type="submit">Submit report</button></form></details>
   </Container>;
