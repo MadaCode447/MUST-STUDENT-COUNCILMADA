@@ -94,6 +94,7 @@ model User {
   email              String    @unique
   passwordHash       String
   name               String
+  avatarUrl          String?
   regNumber          String?   @unique
   faculty            String?
   programme          String?
