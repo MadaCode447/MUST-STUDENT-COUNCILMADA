@@ -109,6 +109,39 @@ export async function sendDirectMessageAction(fd: FormData) {
   back("/messages/" + membership.conversationId, "ok", "Message sent.");
 }
 
+
+export async function sendDirectMediaMessageAction(fd: FormData) {
+  const user = await requireUser();
+  const parsed = z.object({
+    conversationId: z.string().min(1).max(100),
+    mediaUrl: z.string().url().max(2048),
+    mediaType: z.enum(["image", "video", "audio", "file"]),
+    mediaName: z.string().trim().min(1).max(180),
+    mediaSize: z.coerce.number().int().positive().max(45 * 1024 * 1024),
+    body: z.string().trim().max(1000).optional(),
+  }).safeParse(Object.fromEntries(fd));
+  if (!parsed.success) back("/messages", "error", "The attachment details are invalid.");
+  if (!rateLimit("direct-media-message:" + user.id, 20, 60_000)) back("/messages/" + parsed.data.conversationId, "error", "You are sending attachments too quickly.");
+  const membership = await db.conversationMember.findFirst({ where: { conversationId: parsed.data.conversationId, userId: user.id }, select: { conversationId: true } });
+  if (!membership) back("/messages", "error", "Conversation not found.");
+  const otherMembers = await db.conversationMember.findMany({ where: { conversationId: membership.conversationId, userId: { not: user.id } }, select: { userId: true } });
+  const otherIds = otherMembers.map((m) => m.userId);
+  const blocks = await db.userBlock.findMany({ where: { OR: [{ blockerId: user.id, blockedId: { in: otherIds } }, { blockerId: { in: otherIds }, blockedId: user.id }] } });
+  if (blocks.length) back("/messages/" + membership.conversationId, "error", "Messaging is unavailable in this conversation.");
+  const url = new URL(parsed.data.mediaUrl);
+  if (url.protocol !== "https:" || !process.env.S3_PUBLIC_URL || url.origin !== new URL(process.env.S3_PUBLIC_URL).origin) {
+    back("/messages/" + membership.conversationId, "error", "The uploaded attachment could not be verified.");
+  }
+  await db.directMessage.create({ data: {
+    conversationId: membership.conversationId, senderId: user.id, body: parsed.data.body || "",
+    mediaUrl: parsed.data.mediaUrl, mediaType: parsed.data.mediaType, mediaName: parsed.data.mediaName, mediaSize: parsed.data.mediaSize,
+  }});
+  await db.conversationMember.updateMany({ where: { conversationId: membership.conversationId, userId: user.id }, data: { lastReadAt: new Date() } });
+  revalidatePath("/messages");
+  revalidatePath("/messages/" + membership.conversationId);
+  back("/messages/" + membership.conversationId, "ok", "Attachment sent.");
+}
+
 export async function saveMessagingPreferencesAction(fd: FormData) {
   const user = await requireUser();
   const discoverable = fd.get("discoverable") === "on";
