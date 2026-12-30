@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { Container, Flash } from "@/components/ui";
-import { fmtDateTime } from "@/lib/utils";
 import { blockStudentAction, reportStudentAction, unblockStudentAction } from "@/actions/messaging";
 import { ChatExperience } from "@/components/ChatExperience";
 import { MessageBody, MessageControls } from "@/components/MessageInteractions";
@@ -60,7 +59,7 @@ export default async function ConversationPage({ params, searchParams }: { param
             <span className={"grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-tr from-fuchsia-100 to-amber-100 text-[10px] font-bold text-fuchsia-800 " + (mine ? "order-2" : "")}>
               {senderAvatar ? <img src={senderAvatar} alt={senderName} className="h-full w-full object-cover"/> : senderInitials}
             </span>
-            <div className={mine ? "order-1 flex w-fit min-w-0 max-w-[82%] flex-col rounded-2xl rounded-br-md bg-[var(--chat-outgoing)] px-3 py-2 shadow-sm sm:max-w-[72%]" : "flex w-fit min-w-0 max-w-[82%] flex-col rounded-2xl rounded-bl-md bg-white px-3 py-2 shadow-sm sm:max-w-[72%]"}>
+            <MessageControls messageId={message.id} body={message.body} senderName={senderName} reactions={message.reactions} currentUserId={user.id} className={mine ? "order-1 w-fit max-w-[82%] rounded-2xl rounded-br-md bg-[var(--chat-outgoing)] px-3 py-2 shadow-sm sm:max-w-[72%]" : "w-fit max-w-[82%] rounded-2xl rounded-bl-md bg-white px-3 py-2 shadow-sm sm:max-w-[72%]"}>
               {message.replyTo && <a href={"#message-" + message.replyTo.id} className="mb-2 block rounded-lg border-l-4 border-fuchsia-500 bg-fuchsia-50 px-2.5 py-1.5 hover:bg-fuchsia-100">
                 <span className="block text-[10px] font-bold text-fuchsia-700">Reply to {replySender}</span>
                 <span className="block truncate text-xs text-slate-600">{message.replyTo.body || "Attachment"}</span>
@@ -71,8 +70,7 @@ export default async function ConversationPage({ params, searchParams }: { param
               {message.mediaUrl && message.mediaType === "file" && <a href={message.mediaUrl} target="_blank" rel="noreferrer" className="mb-2 flex items-center gap-2 rounded-xl border border-slate-200 bg-white/70 p-3 text-sm font-medium text-slate-700 hover:bg-white"><i className="fa-solid fa-file-arrow-down text-lg" aria-hidden="true"/><span className="min-w-0 break-all">{message.mediaName ?? "Download attachment"}</span></a>}
               {message.body && <MessageBody body={message.body}/>}
               <div className="mt-1 flex items-center justify-end gap-1 whitespace-nowrap text-[10px] leading-none text-slate-500"><span>{new Date(message.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>{mine && <i className={"fa-solid fa-check-double " + (seen ? "text-blue-500" : "text-slate-400")} aria-label={seen ? "Seen" : "Sent"}/>}</div>
-              <MessageControls messageId={message.id} body={message.body} senderName={senderName} reactions={message.reactions} currentUserId={user.id}/>
-            </div>
+            </MessageControls>
           </div>;
         })}
         {messages.length === 0 && <p className="mx-auto w-fit rounded-full bg-white/80 px-4 py-2 text-xs text-slate-500">Say hello to start chatting.</p>}
