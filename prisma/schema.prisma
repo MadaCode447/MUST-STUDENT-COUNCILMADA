@@ -1200,7 +1200,11 @@ model DirectMessage {
   conversationId String
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   senderId       String
-  body           String       @db.VarChar(4000)
+  body           String       @default("") @db.VarChar(4000)
+  mediaUrl       String?
+  mediaType      String?
+  mediaName      String?
+  mediaSize      Int?
   createdAt      DateTime     @default(now())
 
   @@index([conversationId, createdAt])
