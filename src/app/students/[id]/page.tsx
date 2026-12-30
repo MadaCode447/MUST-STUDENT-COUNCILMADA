@@ -17,7 +17,7 @@ export default async function StudentProfilePage({ params, searchParams }: { par
   const [saved, pending, conversation, blocked] = await Promise.all([
     db.savedStudent.findUnique({ where: { ownerId_studentId: { ownerId: viewer.id, studentId: student.id } } }),
     db.messageRequest.findFirst({ where: { senderId: viewer.id, recipientId: student.id, status: "PENDING" } }),
-    db.conversation.findFirst({ where: { members: { some: { userId: viewer.id } }, AND: { members: { some: { userId: student.id } } }, select: { id: true } }),
+    db.conversation.findFirst({ where: { members: { some: { userId: viewer.id } }, AND: { members: { some: { userId: student.id } } } }, select: { id: true } }),
     db.userBlock.findFirst({ where: { OR: [{ blockerId: viewer.id, blockedId: student.id }, { blockerId: student.id, blockedId: viewer.id }] } }),
   ]);
   const initials = student.name.split(/\s+/).slice(0,2).map((part) => part[0] ?? "").join("").toUpperCase();
