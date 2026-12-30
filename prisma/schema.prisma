@@ -1208,9 +1208,27 @@ model DirectMessage {
   mediaType      String?
   mediaName      String?
   mediaSize      Int?
+  replyToId      String?
+  replyTo        DirectMessage?  @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies        DirectMessage[] @relation("MessageReplies")
+  reactions      MessageReaction[]
   createdAt      DateTime     @default(now())
 
   @@index([conversationId, createdAt])
+  @@index([replyToId])
+}
+
+model MessageReaction {
+  id        String        @id @default(cuid())
+  messageId String
+  message   DirectMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emoji     String        @db.VarChar(16)
+  createdAt DateTime      @default(now())
+
+  @@unique([messageId, userId, emoji])
+  @@index([messageId])
 }
 
 model UserBlock {
