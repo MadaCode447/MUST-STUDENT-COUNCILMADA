@@ -7,7 +7,7 @@ type Reaction = { emoji: string; userId: string };
 const quickReactions = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 
 export function MessageBody({ body }: { body: string }) {
-  return <p className="whitespace-pre-wrap break-words text-[15px] leading-snug text-slate-900">
+  return <span className="whitespace-pre-wrap break-words text-[15px] leading-snug text-slate-900">
     {body.split(/(@[\\p{L}\\p{N}_.-]+)/gu).map((part, index) =>
       part.startsWith("@")
         ? <span key={index} className="font-semibold text-fuchsia-700">{part}</span>
