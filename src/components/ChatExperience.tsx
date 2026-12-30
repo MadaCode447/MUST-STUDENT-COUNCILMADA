@@ -64,7 +64,8 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
       if (recorder.current?.state === "recording") void updatePresence("recording");
     }, 3000);
     return () => {
-      window.removeEventListener("must:reply-to-message", onReply);\n      window.clearInterval(recordingHeartbeatId);
+      window.removeEventListener("must:reply-to-message", onReply);
+      window.clearInterval(recordingHeartbeatId);
       active = false;
       window.clearInterval(pollId);
       window.clearInterval(refreshId);
@@ -126,7 +127,8 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
       form.set("mediaType", kindOverride || data.kind);
       form.set("mediaName", selected.name || data.fileName);
       form.set("mediaSize", String(selected.size));
-      form.set("body", caption);\n      if (replyTarget) form.set("replyToId", replyTarget.id);
+      form.set("body", caption);
+      if (replyTarget) form.set("replyToId", replyTarget.id);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed.");
       setBusy(false);
@@ -150,7 +152,8 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
     setBusy(true); setError(""); void updatePresence("idle");
     const form = new FormData();
     form.set("conversationId", conversationId);
-    form.set("body", body);\n    if (replyTarget) form.set("replyToId", replyTarget.id);
+    form.set("body", body);
+    if (replyTarget) form.set("replyToId", replyTarget.id);
     try {
       const result = await sendDirectMessageAction(form);
       if (result?.error) throw new Error(result.error);
@@ -178,12 +181,13 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
       {presence.recording ? "Recording audio…" : "Typing…"}
     </div>}
     <div className="border-t border-slate-200 bg-white p-3 sm:p-4">
-      {replyTarget && <ReplyPreview body={replyTarget.body} senderName={replyTarget.senderName} onCancel={() => setReplyTarget(null)}/> }\n      <form onSubmit={sendText} className="flex items-end gap-2">
+      {replyTarget && <ReplyPreview body={replyTarget.body} senderName={replyTarget.senderName} onCancel={() => setReplyTarget(null)}/> }
+      <form onSubmit={sendText} className="flex items-end gap-2">
         <input type="hidden" name="conversationId" value={conversationId}/>
-        <textarea name="body" value={body} onChange={e => { const next = e.target.value; setBody(next); const match = next.match(/(?:^|\\s)@([^\\s@]*)$/); setMentionSearch(match ? match[1] : null); void updatePresence(next.trim() ? "typing" : "idle"); }} onBlur={() => { if (!recording) void updatePresence("idle"); }} maxLength={4000} rows={1} disabled={busy} className="max-h-32 min-h-12 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-fuchsia-400 focus:ring-2 focus:ring-rose-100" placeholder="Write a message..."/>
+        <textarea name="body" value={body} onChange={e => { const next = e.target.value; setBody(next); const match = next.match(/(?:^|\s)@([^\s@]*)$/); setMentionSearch(match ? match[1] : null); void updatePresence(next.trim() ? "typing" : "idle"); }} onBlur={() => { if (!recording) void updatePresence("idle"); }} maxLength={4000} rows={1} disabled={busy} className="max-h-32 min-h-12 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-fuchsia-400 focus:ring-2 focus:ring-rose-100" placeholder="Write a message..."/>
         <button disabled={busy} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gradient-to-tr from-fuchsia-600 via-rose-500 to-amber-400 text-white shadow-sm hover:brightness-105 disabled:opacity-60" type="submit" aria-label="Send message"><i className="fa-solid fa-paper-plane" aria-hidden="true"/></button>
       </form>
-      {mentionSearch !== null && mentionableUsers.filter(person => person.name.toLowerCase().includes(mentionSearch.toLowerCase())).length > 0 && <div className="mt-2 flex flex-wrap gap-2 rounded-xl border border-fuchsia-100 bg-fuchsia-50 p-2">{mentionableUsers.filter(person => person.name.toLowerCase().includes(mentionSearch.toLowerCase())).map(person => <button key={person.id} type="button" onClick={() => { setBody(current => current.replace(/(?:^|\\s)@[^\\s@]*$/, match => match.startsWith(" ") ? " @" + person.name + " " : "@" + person.name + " ")); setMentionSearch(null); }} className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-fuchsia-700 shadow-sm">@{person.name}</button>)}</div>}
+      {mentionSearch !== null && mentionableUsers.filter(person => person.name.toLowerCase().includes(mentionSearch.toLowerCase())).length > 0 && <div className="mt-2 flex flex-wrap gap-2 rounded-xl border border-fuchsia-100 bg-fuchsia-50 p-2">{mentionableUsers.filter(person => person.name.toLowerCase().includes(mentionSearch.toLowerCase())).map(person => <button key={person.id} type="button" onClick={() => { setBody(current => current.replace(/(?:^|\s)@[^\s@]*$/, match => match.startsWith(" ") ? " @" + person.name + " " : "@" + person.name + " ")); setMentionSearch(null); }} className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-fuchsia-700 shadow-sm">@{person.name}</button>)}</div>}
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <label className="cursor-pointer rounded-full border border-rose-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-rose-50">
           <i className="fa-solid fa-paperclip mr-1.5 text-rose-500" aria-hidden="true"/>Attach
