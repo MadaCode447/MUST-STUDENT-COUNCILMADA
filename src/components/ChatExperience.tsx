@@ -160,6 +160,8 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
       const result = await sendDirectMessageAction(form);
       if (result?.error) throw new Error(result.error);
       setBody("");
+      setReplyTarget(null);
+      setMentionSearch(null);
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not send the message.");
