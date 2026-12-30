@@ -47,6 +47,8 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
   }, [conversationId]);
 
   useEffect(() => {
+    const onReply = (event: Event) => setReplyTarget((event as CustomEvent<ReplyTarget>).detail);
+    window.addEventListener("must:reply-to-message", onReply);
     try { setTheme(localStorage.getItem("must-chat-theme-" + conversationId) || "classic"); } catch {}
     let active = true;
     const poll = async () => {
