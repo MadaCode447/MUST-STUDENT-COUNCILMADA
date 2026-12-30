@@ -7,7 +7,7 @@ import { Icon, type IconName } from "@/components/Icon";
 type Item = [href: string, label: string];
 type Group = { label: string; items: Item[] };
 
-const NAV_ICONS: Record<string, IconName> = { "/": "home", "/leadership": "users", "/news": "newspaper", "/events": "calendar", "/elections": "vote", "/tickets": "ticket", "/fundraising": "wallet", "/societies": "users", "/lost-and-found": "folder", "/feedback": "message", "/welfare": "bed", "/hostels": "building", "/academic-affairs": "graduation-cap", "/documents": "file", "/register": "vote", "/transparency": "circle-info" };
+const NAV_ICONS: Record<string, IconName> = { "/": "home", "/leadership": "users", "/news": "newspaper", "/events": "calendar", "/elections": "vote", "/tickets": "ticket", "/fundraising": "wallet", "/societies": "users", "/lost-and-found": "folder", "/feedback": "message", "/welfare": "bed", "/hostels": "building", "/academic-affairs": "graduation-cap", "/documents": "file", "/register": "vote", "/transparency": "circle-info", "/messages": "message" };
 
 const PRIMARY: Item[] = [
   ["/", "Home"],
@@ -16,13 +16,14 @@ const PRIMARY: Item[] = [
   ["/events", "Events"],
   ["/elections", "Elections"],
   ["/tickets", "My Tickets"],
+  ["/messages", "My Messages"],
   ["/fundraising", "Fundraising"],
   ["/societies", "Societies"],
   ["/lost-and-found", "Lost & Found"],
   ["/feedback", "Contact Us"],
 ];
 
-export function MobileNavigation({ groups }: { groups: Group[] }) {
+export function MobileNavigation({ groups, showMessages = false }: { groups: Group[]; showMessages?: boolean }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -63,7 +64,7 @@ export function MobileNavigation({ groups }: { groups: Group[] }) {
               <button type="submit">Search</button>
             </form>
             <nav className="mobile-drawer-links">
-              {PRIMARY.map(([href, label]) => <Link key={href} href={href} onClick={() => setOpen(false)}><Icon name={NAV_ICONS[href] ?? "folder"} className="mr-3 w-5 text-must-600" />{label}<Icon name="chevron-right" className="ml-auto text-xs text-slate-400" /></Link>)}
+              {PRIMARY.filter(([href]) => href !== "/messages" || showMessages).map(([href, label]) => <Link key={href} href={href} onClick={() => setOpen(false)}><Icon name={NAV_ICONS[href] ?? "folder"} className="mr-3 w-5 text-must-600" />{label}<Icon name="chevron-right" className="ml-auto text-xs text-slate-400" /></Link>)}
             </nav>
             <div className="mobile-drawer-section-label">MORE SERVICES</div>
             {groups.map((group) => (
