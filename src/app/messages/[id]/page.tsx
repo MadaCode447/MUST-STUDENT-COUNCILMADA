@@ -59,7 +59,7 @@ export default async function ConversationPage({ params, searchParams }: { param
             <span className={"grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-tr from-fuchsia-100 to-amber-100 text-[10px] font-bold text-fuchsia-800 " + (mine ? "order-2" : "")}>
               {senderAvatar ? <img src={senderAvatar} alt={senderName} className="h-full w-full object-cover"/> : senderInitials}
             </span>
-            <MessageControls messageId={message.id} body={message.body} senderName={senderName} reactions={message.reactions} currentUserId={user.id} className={mine ? "order-1 w-fit max-w-[82%] rounded-2xl rounded-br-md bg-[var(--chat-outgoing)] px-3 py-2 shadow-sm sm:max-w-[72%]" : "w-fit max-w-[82%] rounded-2xl rounded-bl-md bg-white px-3 py-2 shadow-sm sm:max-w-[72%]"}>
+            <MessageControls messageId={message.id} body={message.body} senderName={senderName} reactions={message.reactions} currentUserId={user.id} className={mine ? "order-1 w-fit max-w-[82%] sm:max-w-[72%]" : "w-fit max-w-[82%] sm:max-w-[72%]"} bubbleClassName={mine ? "w-fit max-w-full rounded-2xl rounded-br-md bg-[var(--chat-outgoing)] px-3 py-2 shadow-sm" : "w-fit max-w-full rounded-2xl rounded-bl-md bg-white px-3 py-2 shadow-sm"}>
               {message.replyTo && <a href={"#message-" + message.replyTo.id} className="mb-2 block rounded-lg border-l-4 border-fuchsia-500 bg-fuchsia-50 px-2.5 py-1.5 hover:bg-fuchsia-100">
                 <span className="block text-[10px] font-bold text-fuchsia-700">Reply to {replySender}</span>
                 <span className="block truncate text-xs text-slate-600">{message.replyTo.body || "Attachment"}</span>
