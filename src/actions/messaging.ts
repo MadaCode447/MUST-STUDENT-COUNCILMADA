@@ -123,11 +123,16 @@ export async function sendDirectMediaMessageAction(fd: FormData) {
     mediaName: z.string().trim().min(1).max(180),
     mediaSize: z.coerce.number().int().positive().max(45 * 1024 * 1024),
     body: z.string().trim().max(1000).optional(),
+    replyToId: z.string().max(100).optional(),
   }).safeParse(Object.fromEntries(fd));
   if (!parsed.success) return { error: "The attachment details are invalid." };
   if (!rateLimit("direct-media-message:" + user.id, 20, 60_000)) return { error: "You are sending attachments too quickly." };
   const membership = await db.conversationMember.findFirst({ where: { conversationId: parsed.data.conversationId, userId: user.id }, select: { conversationId: true } });
   if (!membership) return { error: "Conversation not found." };
+  if (parsed.data.replyToId) {
+    const original = await db.directMessage.findFirst({ where: { id: parsed.data.replyToId, conversationId: membership.conversationId }, select: { id: true } });
+    if (!original) return { error: "The message you are replying to is no longer available." };
+  }
   const otherMembers = await db.conversationMember.findMany({ where: { conversationId: membership.conversationId, userId: { not: user.id } }, select: { userId: true } });
   const otherIds = otherMembers.map((m) => m.userId);
   const blocks = await db.userBlock.findMany({ where: { OR: [{ blockerId: user.id, blockedId: { in: otherIds } }, { blockerId: { in: otherIds }, blockedId: user.id }] } });
@@ -140,7 +145,7 @@ export async function sendDirectMediaMessageAction(fd: FormData) {
   }
   await db.directMessage.create({ data: {
     conversationId: membership.conversationId, senderId: user.id, body: parsed.data.body || "",
-    mediaUrl: parsed.data.mediaUrl, mediaType: parsed.data.mediaType, mediaName: parsed.data.mediaName, mediaSize: parsed.data.mediaSize,
+    mediaUrl: parsed.data.mediaUrl, mediaType: parsed.data.mediaType, mediaName: parsed.data.mediaName, mediaSize: parsed.data.mediaSize, replyToId: parsed.data.replyToId || null,
   }});
   await db.conversationMember.updateMany({ where: { conversationId: membership.conversationId, userId: user.id }, data: { lastReadAt: new Date() } });
   revalidatePath("/messages");
