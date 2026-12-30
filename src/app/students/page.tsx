@@ -43,7 +43,8 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
         <Link href={"/students/" + student.id} className="flex items-center gap-3 hover:opacity-80">
           <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full bg-slate-100">{student.avatarUrl ? <img src={student.avatarUrl} alt="" className="h-full w-full object-cover" /> : <span className="grid h-full w-full place-items-center font-semibold text-slate-500">{student.name.split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase()}</span>}</div>
           <div className="min-w-0"><h2 className="truncate font-semibold">{student.name}</h2><p className="text-xs text-slate-500">{student.programme || "Programme not provided"}{student.yearOfStudy ? " · Year " + student.yearOfStudy : ""}</p></div>
-        </div>
+        </Link>
+        {saved.has(student.id) ? <p className="text-xs font-medium text-emerald-700">Saved as “{saved.get(student.id)}”</p> : <form action={saveStudentNicknameAction} className="flex gap-2"><input type="hidden" name="studentId" value={student.id}/><input type="hidden" name="returnTo" value="/students"/><input className="input min-w-0 flex-1 text-sm" name="nickname" maxLength={60} required placeholder="Your nickname (e.g. My Babe ❤️)"/><button className="btn btn-sm" type="submit" aria-label={"Save " + student.name}><i className="fa-solid fa-bookmark"/></button></form>}
         {pending.has(student.id) ? <span className="text-sm text-slate-500">Request pending</span> : <details className="mt-auto">
           <summary className="btn btn-sm inline-flex cursor-pointer list-none">Send message request</summary>
           <form action={sendMessageRequestAction} className="mt-3 space-y-2">
