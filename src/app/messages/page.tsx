@@ -25,7 +25,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
     const otherId = otherByConversation.find((m) => m.conversationId === membership.conversationId)?.userId;
     const person = otherId ? peopleById.get(otherId) : null;
     return { membership, person, last: membership.conversation.messages[0] };
-  }).filter(({ person, last }) => !query || (person?.name ?? "").toLocaleLowerCase().includes(query) || (last?.body ?? "").toLocaleLowerCase().includes(query));
+  }).filter(({ person, last }) => !query || (person?.name ?? "").toLocaleLowerCase().includes(query) || (last?.body ?? last?.mediaName ?? "").toLocaleLowerCase().includes(query));
 
   return <Container>
     <Flash {...params} />
