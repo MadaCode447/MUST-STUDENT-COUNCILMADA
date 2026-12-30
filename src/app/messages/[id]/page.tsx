@@ -27,7 +27,8 @@ export default async function ConversationPage({ params, searchParams }: { param
   if (!otherId) notFound();
   const other = await db.user.findUnique({ where: { id: otherId }, select: { name: true, avatarUrl: true, programme: true } });
   if (!other) notFound();
-  const [blockedByMe, blockedMe] = await Promise.all([
+  const [savedNickname, blockedByMe, blockedMe] = await Promise.all([
+    db.savedStudent.findUnique({ where: { ownerId_studentId: { ownerId: user.id, studentId: otherId } }, select: { nickname: true } }),
     db.userBlock.findUnique({ where: { blockerId_blockedId: { blockerId: user.id, blockedId: otherId } } }),
     db.userBlock.findUnique({ where: { blockerId_blockedId: { blockerId: otherId, blockedId: user.id } } }),
   ]);
@@ -41,7 +42,7 @@ export default async function ConversationPage({ params, searchParams }: { param
       <header className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-5">
         <Link href="/messages" aria-label="Back to messages" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-slate-100"><i className="fa-solid fa-arrow-left" aria-hidden="true" /></Link>
         <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-tr from-fuchsia-100 to-amber-100 text-sm font-bold text-fuchsia-800">{other.avatarUrl ? <img src={other.avatarUrl} alt="" className="h-full w-full object-cover" /> : initials}</span>
-        <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-slate-900">{other.name}</span><span className="block truncate text-xs text-slate-500">{other.programme ?? "MUST student"}</span></span>
+        <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-slate-900">{savedNickname?.nickname ?? other.name}</span><span className="block truncate text-xs text-slate-500">{savedNickname ? other.name + " · " : ""}{other.programme ?? "MUST student"}</span></span>
         {blockedByMe ? <form action={unblockStudentAction}><input type="hidden" name="blockedId" value={otherId}/><input type="hidden" name="returnTo" value={"/messages/" + id}/><button className="rounded-full border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50" type="submit"><i className="fa-solid fa-unlock mr-1" aria-hidden="true"/>Unblock</button></form> : !blockedMe && <form action={blockStudentAction}><input type="hidden" name="blockedId" value={otherId} /><button className="grid h-9 w-9 place-items-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-red-600" type="submit" aria-label="Block student" title="Block student"><i className="fa-solid fa-ban" aria-hidden="true" /></button></form>}
       </header>
 
