@@ -52,7 +52,7 @@ export default async function ConversationPage({ params, searchParams }: { param
           const sender = senderById.get(message.senderId);
           const senderName = sender?.name ?? (mine ? user.name : other.name);
           const senderAvatar = sender?.avatarUrl;
-          const senderInitials = senderName.trim().split(/\\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toUpperCase();
+          const senderInitials = senderName.trim().split(/\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toUpperCase();
           const seen = !!(mine && peerLastReadAt && peerLastReadAt >= message.createdAt);
           const replySender = message.replyTo ? senderById.get(message.replyTo.senderId)?.name ?? "Student" : "";
           return <div id={"message-" + message.id} key={message.id} className={mine ? "flex items-end justify-end gap-2" : "flex items-end justify-start gap-2"}>
