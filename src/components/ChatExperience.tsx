@@ -64,25 +64,27 @@ export function ChatExperience({ conversationId, children }: Props) {
 
   async function uploadAndSend(selected: File, kindOverride?: string) {
     setBusy(true); setError("");
+    let form: FormData;
     try {
       const ticket = await fetch("/api/messages/upload", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId, contentType: selected.type, size: selected.size, fileName: selected.name }) });
       const data = await ticket.json();
       if (!ticket.ok) throw new Error(data.error || "Could not prepare the upload.");
       const put = await fetch(data.uploadUrl, { method: "PUT", headers: { "Content-Type": selected.type }, body: selected });
       if (!put.ok) throw new Error("Storage rejected the upload. Please try again.");
-      const form = new FormData();
+      form = new FormData();
       form.set("conversationId", conversationId);
       form.set("mediaUrl", data.publicUrl);
       form.set("mediaType", kindOverride || data.kind);
       form.set("mediaName", selected.name || data.fileName);
       form.set("mediaSize", String(selected.size));
       form.set("body", caption);
-      // Let the server action perform its redirect after the upload succeeds.
-      await sendDirectMediaMessageAction(form);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed.");
       setBusy(false);
+      return;
     }
+    // Keep the redirect from the server action outside the upload error handler.
+    await sendDirectMediaMessageAction(form);
   }
 
   async function sendText(event: FormEvent<HTMLFormElement>) {
