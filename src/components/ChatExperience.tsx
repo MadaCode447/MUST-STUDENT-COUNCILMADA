@@ -234,7 +234,8 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
     }
   }
 
-  return <div className="overflow-hidden bg-white">\n    <div style={{ backgroundColor: "#f0f2f5", ["--chat-outgoing"]: "#dbeafe" } as CSSProperties} className="min-h-[55vh] space-y-3 px-3 py-5 sm:min-h-[62vh] sm:px-6">
+  return <div className="overflow-hidden bg-white">
+    <div style={{ backgroundColor: "#f0f2f5", ["--chat-outgoing"]: "#dbeafe" } as CSSProperties} className="min-h-[55vh] space-y-3 px-3 py-5 sm:min-h-[62vh] sm:px-6">
       {children}
       <div ref={bottomRef} aria-hidden="true" />
     </div>
