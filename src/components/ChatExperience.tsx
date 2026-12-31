@@ -8,17 +8,9 @@ import { ReplyPreview } from "@/components/MessageInteractions";
 type MentionableUser = { id: string; name: string };
 type ReplyTarget = { id: string; body: string; senderName: string };
 type Props = { conversationId: string; children: ReactNode; mentionableUsers?: MentionableUser[] };
-const themes = [
-  { id: "classic", label: "Classic", background: "#eaf2e9", mine: "#d9fdd3" },
-  { id: "midnight", label: "Midnight", background: "#17212b", mine: "#2b5278" },
-  { id: "ocean", label: "Ocean", background: "#dceef8", mine: "#c4e5f7" },
-  { id: "lavender", label: "Lavender", background: "#eee8f7", mine: "#e1d5f4" },
-  { id: "sand", label: "Sand", background: "#f3eadb", mine: "#ead8b9" },
-];
 type Presence = { typing: boolean; recording: boolean };
 
 export function ChatExperience({ conversationId, children, mentionableUsers = [] }: Props) {
-  const theme = "classic";
   const [file, setFile] = useState<File | null>(null);
   const [caption, setCaption] = useState("");
   const [body, setBody] = useState("");
@@ -39,7 +31,6 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
   const recorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
   const stream = useRef<MediaStream | null>(null);
-  const activeTheme = themes[0];
 
   useEffect(() => {
     if (!recorded) { setPreviewUrl(""); return; }
