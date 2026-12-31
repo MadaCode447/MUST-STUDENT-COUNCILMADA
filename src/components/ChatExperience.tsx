@@ -192,7 +192,10 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
       const data = await ticket.json();
       if (!ticket.ok) throw new Error(data.error || "Could not prepare the upload.");
       const put = await fetch(data.uploadUrl, { method: "PUT", headers: { "Content-Type": selected.type }, body: selected });
-      if (!put.ok) throw new Error("Storage rejected the upload. Please try again.");
+      if (!put.ok) {
+        const detail = (await put.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 280);
+        throw new Error("Storage upload failed (" + put.status + "). " + (detail || "Check the Supabase bucket and upload permissions."));
+      }
       form = new FormData();
       form.set("conversationId", conversationId);
       form.set("mediaUrl", data.publicUrl);
