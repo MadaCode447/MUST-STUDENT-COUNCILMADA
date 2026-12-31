@@ -247,12 +247,12 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
     }
   }
 
-  return <div className="flex min-h-[68vh] flex-col overflow-hidden rounded-2xl border border-fuchsia-100 bg-white shadow-sm sm:min-h-[70vh]">
+  return <div className="flex h-[78dvh] min-h-[420px] max-h-[900px] flex-col overflow-hidden rounded-2xl border border-fuchsia-100 bg-white shadow-sm">
     <div className="flex items-center justify-between gap-3 border-b border-fuchsia-100 bg-gradient-to-r from-fuchsia-50 via-rose-50 to-amber-50 px-4 py-2.5">
       <span className="bg-gradient-to-r from-fuchsia-600 via-rose-500 to-amber-500 bg-clip-text text-xs font-bold text-transparent"><i className="fa-solid fa-palette mr-2" aria-hidden="true"/>Instagram-style chat</span>
       <select aria-label="Chat appearance" value={theme} onChange={event => changeTheme(event.target.value)} className="rounded-full border border-fuchsia-200 bg-white px-3 py-1.5 text-xs font-semibold text-fuchsia-700 outline-none focus:ring-2 focus:ring-fuchsia-100">{themes.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select>
     </div>
-    <div style={{ backgroundColor: activeTheme.background, ["--chat-outgoing"]: activeTheme.mine } as CSSProperties} className="min-h-[55vh] max-h-[68vh] flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 py-5 sm:min-h-[62vh] sm:px-6">
+    <div style={{ backgroundColor: activeTheme.background, ["--chat-outgoing"]: activeTheme.mine } as CSSProperties} className="min-h-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto overscroll-contain px-3 py-5 sm:px-6">
       {children}
       <div ref={bottomRef} aria-hidden="true" />
     </div>
@@ -260,7 +260,7 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
       <i className={"fa-solid " + (presence.recording ? "fa-microphone" : "fa-ellipsis") + " mr-2"} aria-hidden="true"/>
       {presence.recording ? "Recording audio…" : "Typing…"}
     </div>}
-    <div className="sticky bottom-0 z-10 mt-auto border-t border-fuchsia-100 bg-white p-3 shadow-[0_-4px_14px_rgba(217,70,239,.06)] sm:p-4">
+    <div className="relative z-10 shrink-0 border-t border-fuchsia-100 bg-white p-3 shadow-[0_-4px_14px_rgba(217,70,239,.06)] sm:p-4">
       {replyTarget && <ReplyPreview body={replyTarget.body} senderName={replyTarget.senderName} onCancel={() => setReplyTarget(null)}/> }
       <form onSubmit={sendText} className="flex items-end gap-1.5 sm:gap-2">
         <input type="hidden" name="conversationId" value={conversationId}/>
