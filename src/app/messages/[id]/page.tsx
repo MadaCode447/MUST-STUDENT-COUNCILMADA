@@ -16,7 +16,7 @@ export default async function ConversationPage({ params, searchParams }: { param
   const membership = await db.conversationMember.findFirst({ where: { conversationId: id, userId: user.id } });
   if (!membership) notFound();
   const [members, messages] = await Promise.all([
-    db.conversationMember.findMany({ where: { conversationId: id }, select: { userId: true, lastReadAt: true } }),
+    db.conversationMember.findMany({ where: { conversationId: id }, select: { userId: true, lastReadAt: true, typingUntil: true, recordingUntil: true } }),
     db.directMessage.findMany({ where: { conversationId: id }, orderBy: { createdAt: "desc" }, take: 200, include: { replyTo: { select: { id: true, body: true, senderId: true } }, reactions: { select: { emoji: true, userId: true } } } }),
   ]);
   messages.reverse();
@@ -34,15 +34,38 @@ export default async function ConversationPage({ params, searchParams }: { param
   ]);
   if (!blockedByMe && !blockedMe) await db.conversationMember.updateMany({ where: { conversationId: id, userId: user.id }, data: { lastReadAt: new Date() } });
   const peerLastReadAt = otherMember?.lastReadAt;
+  const peerTyping = !!otherMember?.typingUntil && otherMember.typingUntil > new Date();
+  const peerRecording = !!otherMember?.recordingUntil && otherMember.recordingUntil > new Date();
   const initials = other.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toUpperCase();
+  const inboxMemberships = await db.conversationMember.findMany({ where: { userId: user.id }, include: { conversation: { include: { messages: { orderBy: { createdAt: "desc" }, take: 1 } } } }, orderBy: { joinedAt: "desc" } });
+  const inboxPeerRows = await db.conversationMember.findMany({ where: { conversationId: { in: inboxMemberships.map((item) => item.conversationId) }, userId: { not: user.id } }, select: { conversationId: true, userId: true, typingUntil: true, recordingUntil: true } });
+  const inboxPeerIds = [...new Set(inboxPeerRows.map((item) => item.userId))];
+  const inboxPeople = await db.user.findMany({ where: { id: { in: inboxPeerIds } }, select: { id: true, name: true, avatarUrl: true } });
+  const inboxPersonById = new Map(inboxPeople.map((person) => [person.id, person]));
+  const inboxNicknames = await db.savedStudent.findMany({ where: { ownerId: user.id, studentId: { in: inboxPeerIds } }, select: { studentId: true, nickname: true } });
+  const inboxNicknameById = new Map(inboxNicknames.map((item) => [item.studentId, item.nickname]));
+  const inboxItems = inboxMemberships.map((item) => {
+    const peerId = inboxPeerRows.find((peer) => peer.conversationId === item.conversationId)?.userId;
+    const peer = peerId ? inboxPersonById.get(peerId) : null;
+    const last = item.conversation.messages[0];
+    const peerPresence = inboxPeerRows.find((entry) => entry.conversationId === item.conversationId);
+    const activeNow = !!peerPresence && ((peerPresence.typingUntil && peerPresence.typingUntil > new Date()) || (peerPresence.recordingUntil && peerPresence.recordingUntil > new Date()));
+    return { id: item.conversationId, peer, nickname: peerId ? inboxNicknameById.get(peerId) : undefined, last, unread: !!(last && last.senderId !== user.id && (!item.lastReadAt || last.createdAt > item.lastReadAt)), activeNow, typing: !!peerPresence?.typingUntil && peerPresence.typingUntil > new Date(), recording: !!peerPresence?.recordingUntil && peerPresence.recordingUntil > new Date() };
+  }).sort((a, b) => (b.last?.createdAt.getTime() ?? 0) - (a.last?.createdAt.getTime() ?? 0));
 
-  return <Container>
-    <Flash {...q} />
-    <section className="overflow-hidden rounded-2xl border border-[#dfe3e8] bg-white shadow-[0_3px_18px_rgba(0,0,0,.055)]">
+  return <Container className="!max-w-none !px-0 !py-0">
+    <div className="px-4 pt-3 sm:px-6"><Flash {...q} /></div>
+    <section className="grid min-h-[calc(100dvh-155px)] overflow-hidden border-y border-[#e4e6eb] bg-white md:min-h-[78vh] md:rounded-2xl md:border md:shadow-[0_2px_12px_rgba(0,0,0,.045)] md:grid-cols-[300px_minmax(0,1fr)] lg:grid-cols-[340px_minmax(0,1fr)]">
+      <aside className="hidden min-h-0 border-r border-[#e4e6eb] bg-white md:block">
+        <div className="border-b border-[#e4e6eb] p-4"><div className="flex items-center justify-between"><h2 className="text-2xl font-bold text-[#050505]">Chats</h2><Link href="/messages/requests" className="text-xs font-semibold text-[#0866ff] hover:underline">Requests</Link></div><form action="/messages" method="get" className="mt-3"><input name="q" aria-label="Search conversations" placeholder="Search Messenger" className="w-full rounded-full bg-[#f0f2f5] px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-100"/></form></div>
+        <nav aria-label="Your conversations" className="max-h-[68vh] overflow-y-auto p-2">{inboxItems.map((item) => { const peerName = item.peer?.name ?? "Student account"; const initials = peerName.trim().split(/\s+/).slice(0,2).map((part) => part[0] ?? "").join("").toUpperCase(); return <Link key={item.id} href={"/messages/" + item.id} aria-current={item.id === id ? "page" : undefined} className={"flex items-center gap-3 rounded-xl px-3 py-3 transition " + (item.id === id ? "bg-[#e7f3ff]" : "hover:bg-[#f0f2f5]")}><span className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-[#e7f3ff] text-sm font-bold text-[#0866ff]">{item.peer?.avatarUrl ? <img src={item.peer.avatarUrl} alt="" className="h-full w-full object-cover"/> : initials}{item.unread && <i className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-[#1877f2]"/>}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-[#050505]">{item.nickname ?? peerName}</span><span className="mt-1 block truncate text-xs text-[#65676b]">{item.recording ? "Recording audio…" : item.typing ? "Typing…" : item.last ? (item.last.senderId === user.id ? "You: " : "") + (item.last.body || item.last.mediaName || "Attachment") : "Start your conversation"}</span></span>{item.unread && <span className="h-2 w-2 shrink-0 rounded-full bg-[#1877f2]"/>}{item.activeNow && <span className="h-2.5 w-2.5 shrink-0 rounded-full border-2 border-white bg-[#31a24c]" aria-label="Active"/>}</Link>; })}{inboxItems.length === 0 && <p className="p-4 text-sm text-[#65676b]">Your conversations will appear here.</p>}</nav>
+        <div className="border-t border-[#e4e6eb] p-3"><Link href="/messages" className="text-xs font-semibold text-[#0866ff] hover:underline">Open full inbox</Link></div>
+      </aside>
+      <div className="min-w-0">
       <header className="flex items-center gap-3 border-b border-[#e4e6eb] bg-white px-4 py-3 sm:px-5">
         <Link href="/messages" aria-label="Back to messages" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-slate-100"><i className="fa-solid fa-arrow-left" aria-hidden="true" /></Link>
         <Link href={"/students/" + otherId} aria-label={"View " + other.name + " profile"} title="View profile" className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-[#e7f3ff] text-sm font-bold text-[#0866ff] ring-offset-2 transition hover:ring-2 hover:ring-[#1877f2]">{other.avatarUrl ? <img src={other.avatarUrl} alt={other.name} className="h-full w-full object-cover" /> : initials}</Link>
-        <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-slate-900">{savedNickname?.nickname ?? other.name}</span><span className="block truncate text-xs text-slate-500">{savedNickname ? other.name + " · " : ""}{other.programme ?? "MUST student"}</span></span>
+        <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-slate-900">{savedNickname?.nickname ?? other.name}</span><span className="block truncate text-xs text-slate-500">{peerRecording ? "Recording audio…" : peerTyping ? "Typing…" : (savedNickname ? other.name + " · " : "") + (other.programme ?? "MUST student")}</span></span>
         {blockedByMe ? <form action={unblockStudentAction}><input type="hidden" name="blockedId" value={otherId}/><input type="hidden" name="returnTo" value={"/messages/" + id}/><button className="rounded-full border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50" type="submit"><i className="fa-solid fa-unlock mr-1" aria-hidden="true"/>Unblock</button></form> : !blockedMe && <form action={blockStudentAction}><input type="hidden" name="blockedId" value={otherId} /><button className="grid h-9 w-9 place-items-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-red-600" type="submit" aria-label="Block student" title="Block student"><i className="fa-solid fa-ban" aria-hidden="true" /></button></form>}
       </header>
 
@@ -77,6 +100,7 @@ export default async function ConversationPage({ params, searchParams }: { param
         {messages.length === 0 && <p className="mx-auto w-fit rounded-full bg-white/80 px-4 py-2 text-xs text-slate-500">Say hello to start chatting.</p>}
       </ChatExperience>}
       {(blockedByMe || blockedMe) && <div className="min-h-[48vh] bg-[#eaf2e9] px-3 py-5 sm:min-h-[58vh] sm:px-6"><p className="mx-auto max-w-md rounded-xl bg-amber-100 p-3 text-center text-sm text-amber-900">{blockedByMe ? "You blocked this student." : "This student has blocked you."} Messaging is disabled.</p></div>}
+          </div>
     </section>
 
     <details className="mt-4 text-sm"><summary className="cursor-pointer text-slate-600">Report this student</summary><form action={reportStudentAction} className="card mt-2 space-y-2"><input type="hidden" name="reportedUserId" value={otherId}/><input type="hidden" name="conversationId" value={id}/><label className="block text-sm font-medium" htmlFor="report-reason">Reason</label><select id="report-reason" name="reason" className="input w-full" required><option value="">Choose a reason</option><option>Harassment or bullying</option><option>Threatening or abusive messages</option><option>Spam or scams</option><option>Inappropriate content</option><option>Other</option></select><textarea name="details" rows={3} maxLength={2000} className="input w-full" placeholder="Add details (optional)"/><button className="btn btn-sm" type="submit">Submit report</button></form></details>
