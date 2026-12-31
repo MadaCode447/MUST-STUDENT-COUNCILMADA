@@ -55,7 +55,7 @@ export function MessageControls({ messageId, body, senderName, reactions, curren
     count: reactions.filter(item => item.emoji === emoji).length,
     mine: reactions.some(item => item.emoji === emoji && item.userId === currentUserId),
   })).filter(item => item.count > 0);
-  return <div className={"relative min-w-0 " + className} onTouchStart={startLongPress} onTouchEnd={clearLongPress} onTouchMove={clearLongPress} onContextMenu={event => { event.preventDefault(); openPicker(); }}>
+  return <div className={"relative min-w-0 group/message " + className} onTouchStart={startLongPress} onTouchEnd={clearLongPress} onTouchMove={clearLongPress} onContextMenu={event => { event.preventDefault(); openPicker(); }}>
     <div className={bubbleClassName}>{children}</div>
     <div className="mt-1 flex w-fit flex-wrap items-center gap-1 opacity-0 transition-opacity group-hover/message:opacity-100 focus-within:opacity-100 max-sm:opacity-100">
     {pickerOpen && <div className="absolute bottom-full left-0 z-20 mb-2 flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-1.5 shadow-lg">
