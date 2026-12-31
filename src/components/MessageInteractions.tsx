@@ -16,7 +16,9 @@ export function MessageBody({ body }: { body: string }) {
   </span>;
 }
 
-export function MessageControls({ messageId, body, senderName, reactions, currentUserId, children, className = "", bubbleClassName = "" }: {
+export function MessageControls({ conversationId, isMine, messageId, body, senderName, reactions, currentUserId, children, className = "", bubbleClassName = "" }: {
+  conversationId: string;
+  isMine: boolean;
   messageId: string;
   body: string;
   senderName: string;
@@ -78,6 +80,8 @@ export function MessageControls({ messageId, body, senderName, reactions, curren
     </div>
     {pickerOpen && <div className="absolute bottom-full left-0 z-30 mb-2 flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-1.5 shadow-xl">
       {quickReactions.map(emoji => <button key={emoji} type="button" disabled={pending} onClick={() => react(emoji)} aria-label={"React " + emoji} className="rounded-full p-1 text-xl hover:scale-125 disabled:opacity-50">{emoji}</button>)}
+      <button type="button" onClick={() => remove("me")} className="rounded-full px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100">Delete for me</button>
+      {isMine && <button type="button" onClick={() => remove("everyone")} className="rounded-full px-2 py-1 text-[11px] font-semibold text-red-600 hover:bg-red-50">Delete for everyone</button>}
       <button type="button" onClick={reply} aria-label="Reply to message" className="ml-1 grid h-8 w-8 place-items-center rounded-full text-[#c026d3] hover:bg-fuchsia-50"><i className="fa-solid fa-reply" aria-hidden="true"/></button>
       <button type="button" onClick={() => setPickerOpen(false)} aria-label="Close message actions" className="grid h-7 w-7 place-items-center rounded-full text-xs text-slate-400 hover:bg-slate-100"><i className="fa-solid fa-xmark" aria-hidden="true"/></button>
     </div>}
