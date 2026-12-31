@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition, type ReactNode } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { clearConversationForMeAction, deleteDirectMessageAction, toggleMessageReactionAction } from "@/actions/messaging";
 
 type Reaction = { emoji: string; userId: string };
@@ -72,7 +72,7 @@ export function MessageControls({ isMine, messageId, body, senderName, reactions
     >
       <i className="fa-solid fa-ellipsis" aria-hidden="true"/>
     </button>
-    {menuOpen && <div className="absolute right-0 top-full z-40 mt-1 w-[min(82vw,240px)] overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-xl">
+    {menuOpen && <div className="relative z-20 ml-auto mt-2 w-[min(82vw,240px)] overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-xl">
       {reactionOpen ? <>
         <div className="flex items-center justify-between px-2 py-1">
           <span className="text-xs font-semibold text-slate-600">React to message</span>
