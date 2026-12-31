@@ -38,10 +38,10 @@ export default async function ConversationPage({ params, searchParams }: { param
 
   return <Container>
     <Flash {...q} />
-    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <header className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-5">
+    <section className="overflow-hidden rounded-2xl border border-[#dfe3e8] bg-white shadow-[0_3px_18px_rgba(0,0,0,.055)]">
+      <header className="flex items-center gap-3 border-b border-[#e4e6eb] bg-white px-4 py-3 sm:px-5">
         <Link href="/messages" aria-label="Back to messages" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-slate-100"><i className="fa-solid fa-arrow-left" aria-hidden="true" /></Link>
-        <Link href={"/students/" + otherId} aria-label={"View " + other.name + " profile"} title="View profile" className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-tr from-fuchsia-100 to-amber-100 text-sm font-bold text-fuchsia-800 ring-offset-2 transition hover:ring-2 hover:ring-fuchsia-300">{other.avatarUrl ? <img src={other.avatarUrl} alt={other.name} className="h-full w-full object-cover" /> : initials}</Link>
+        <Link href={"/students/" + otherId} aria-label={"View " + other.name + " profile"} title="View profile" className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-[#e7f3ff] text-sm font-bold text-[#0866ff] ring-offset-2 transition hover:ring-2 hover:ring-[#1877f2]">{other.avatarUrl ? <img src={other.avatarUrl} alt={other.name} className="h-full w-full object-cover" /> : initials}</Link>
         <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-slate-900">{savedNickname?.nickname ?? other.name}</span><span className="block truncate text-xs text-slate-500">{savedNickname ? other.name + " · " : ""}{other.programme ?? "MUST student"}</span></span>
         {blockedByMe ? <form action={unblockStudentAction}><input type="hidden" name="blockedId" value={otherId}/><input type="hidden" name="returnTo" value={"/messages/" + id}/><button className="rounded-full border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50" type="submit"><i className="fa-solid fa-unlock mr-1" aria-hidden="true"/>Unblock</button></form> : !blockedMe && <form action={blockStudentAction}><input type="hidden" name="blockedId" value={otherId} /><button className="grid h-9 w-9 place-items-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-red-600" type="submit" aria-label="Block student" title="Block student"><i className="fa-solid fa-ban" aria-hidden="true" /></button></form>}
       </header>
@@ -57,12 +57,12 @@ export default async function ConversationPage({ params, searchParams }: { param
           const seen = !!(mine && peerLastReadAt && peerLastReadAt >= message.createdAt);
           const replySender = message.replyTo ? senderById.get(message.replyTo.senderId)?.name ?? "Student" : "";
           return <div id={"message-" + message.id} key={message.id} className={mine ? "flex items-end justify-end gap-2" : "flex items-end justify-start gap-2"}>
-            <Link href={mine ? "/dashboard/profile" : "/students/" + message.senderId} aria-label={"View " + senderName + " profile"} title="View profile" className={"grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-tr from-fuchsia-100 to-amber-100 text-[10px] font-bold text-fuchsia-800 ring-offset-2 transition hover:ring-2 hover:ring-fuchsia-300 " + (mine ? "order-2" : "")}>
+            <Link href={mine ? "/dashboard/profile" : "/students/" + message.senderId} aria-label={"View " + senderName + " profile"} title="View profile" className={"grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-[#e7f3ff] text-[10px] font-bold text-[#0866ff] ring-offset-2 transition hover:ring-2 hover:ring-fuchsia-300 " + (mine ? "order-2" : "")}>
               {senderAvatar ? <img src={senderAvatar} alt={senderName} className="h-full w-full object-cover"/> : senderInitials}
             </Link>
-            <MessageControls messageId={message.id} body={message.body} senderName={senderName} reactions={message.reactions} currentUserId={user.id} className={mine ? "order-1 w-fit max-w-[82%] sm:max-w-[72%]" : "w-fit max-w-[82%] sm:max-w-[72%]"} bubbleClassName={mine ? "w-fit max-w-full rounded-2xl rounded-br-md bg-[var(--chat-outgoing)] px-3 py-2 shadow-sm" : "w-fit max-w-full rounded-2xl rounded-bl-md bg-white px-3 py-2 shadow-sm"}>
-              {message.replyTo && <a href={"#message-" + message.replyTo.id} className="mb-2 block rounded-lg border-l-4 border-fuchsia-500 bg-fuchsia-50 px-2.5 py-1.5 hover:bg-fuchsia-100">
-                <span className="block text-[10px] font-bold text-fuchsia-700">Reply to {replySender}</span>
+            <MessageControls messageId={message.id} body={message.body} senderName={senderName} reactions={message.reactions} currentUserId={user.id} className={mine ? "order-1 w-fit max-w-[82%] sm:max-w-[72%]" : "w-fit max-w-[82%] sm:max-w-[72%]"} bubbleClassName={mine ? "w-fit max-w-full rounded-2xl rounded-br-md bg-[#dbeafe] px-3 py-2 shadow-sm" : "w-fit max-w-full rounded-2xl rounded-bl-md bg-white px-3 py-2 shadow-sm"}>
+              {message.replyTo && <a href={"#message-" + message.replyTo.id} className="mb-2 block rounded-lg border-l-4 border-[#1877f2] bg-[#eef5ff] px-2.5 py-1.5 hover:bg-fuchsia-100">
+                <span className="block text-[10px] font-bold text-[#0866ff]">Reply to {replySender}</span>
                 <span className="block truncate text-xs text-slate-600">{message.replyTo.body || "Attachment"}</span>
               </a>}
               {message.mediaUrl && message.mediaType === "image" && <a href={message.mediaUrl} target="_blank" rel="noreferrer"><img src={message.mediaUrl} alt={message.mediaName ?? "Shared image"} className="mb-2 max-h-80 max-w-full rounded-xl object-contain"/></a>}
