@@ -28,6 +28,9 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [recording, setRecording] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const [previewUrl, setPreviewUrl] = useState("");
+  const cancelRecording = useRef(false);
   const [recorded, setRecorded] = useState<File | null>(null);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -37,6 +40,20 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
   const chunks = useRef<Blob[]>([]);
   const stream = useRef<MediaStream | null>(null);
   const activeTheme = themes.find(t => t.id === theme) ?? themes[0];
+
+  useEffect(() => {
+    if (!recorded) { setPreviewUrl(""); return; }
+    const url = URL.createObjectURL(recorded);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [recorded]);
+
+  useEffect(() => {
+    if (!recording) return;
+    const started = Date.now();
+    const timer = window.setInterval(() => setRecordingSeconds(Math.floor((Date.now() - started) / 1000)), 250);
+    return () => window.clearInterval(timer);
+  }, [recording]);
 
   const updatePresence = useCallback(async (status: "typing" | "recording" | "idle") => {
     try {
@@ -90,33 +107,79 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
 
   async function startRecording() {
     setError("");
+    setRecorded(null);
+    setRecordingSeconds(0);
+    cancelRecording.current = false;
+    if (!window.isSecureContext) {
+      setError("Microphone access requires a secure HTTPS connection. Open the website using its HTTPS address.");
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setError("This browser does not support voice recording. Please update Chrome or use a supported browser.");
+      return;
+    }
     try {
-      const mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Call getUserMedia directly from the microphone button interaction
+      // so Android Chrome can display its native permission prompt.
+      const mediaStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
       stream.current = mediaStream;
-      const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find(type => MediaRecorder.isTypeSupported(type));
-      if (!mime) throw new Error("This browser does not support voice-note recording.");
-      const mediaRecorder = new MediaRecorder(mediaStream, { mimeType: mime });
+      const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"]
+        .find(type => MediaRecorder.isTypeSupported(type));
+      const mediaRecorder = mime ? new MediaRecorder(mediaStream, { mimeType: mime }) : new MediaRecorder(mediaStream);
       recorder.current = mediaRecorder;
       chunks.current = [];
-      mediaRecorder.ondataavailable = event => { if (event.data.size) chunks.current.push(event.data); };
-      mediaRecorder.onstop = () => {
-        const audioType = mediaRecorder.mimeType.startsWith("audio/mp4") ? "audio/mp4" : "audio/webm";
-        const extension = audioType === "audio/mp4" ? "m4a" : "webm";
-        const blob = new Blob(chunks.current, { type: audioType });
-        setRecorded(new File([blob], "voice-note." + extension, { type: audioType }));
-        stream.current?.getTracks().forEach(track => track.stop());
+      mediaRecorder.ondataavailable = event => { if (event.data.size > 0) chunks.current.push(event.data); };
+      mediaRecorder.onerror = () => {
+        setError("The browser could not record audio. Please check microphone access and try again.");
+        setRecording(false);
+        mediaStream.getTracks().forEach(track => track.stop());
         stream.current = null;
+        void updatePresence("idle");
       };
-      mediaRecorder.start();
+      mediaRecorder.onstop = () => {
+        const actualType = mediaRecorder.mimeType || chunks.current[0]?.type || "audio/webm";
+        const audioType = actualType.toLowerCase().includes("mp4") ? "audio/mp4"
+          : actualType.toLowerCase().includes("ogg") ? "audio/ogg" : "audio/webm";
+        const extension = audioType === "audio/mp4" ? "m4a" : audioType === "audio/ogg" ? "ogg" : "webm";
+        const blob = new Blob(chunks.current, { type: audioType });
+        if (!cancelRecording.current && blob.size > 0) {
+          setRecorded(new File([blob], "voice-note." + extension, { type: audioType }));
+        }
+        mediaStream.getTracks().forEach(track => track.stop());
+        stream.current = null;
+        setRecording(false);
+        void updatePresence("idle");
+      };
+      mediaRecorder.start(250);
       setRecording(true);
       void updatePresence("recording");
-    } catch {
-      setError("Microphone access was not available. Allow microphone permission and try again.");
+    } catch (error) {
+      const name = error instanceof Error ? error.name : "";
+      if (name === "NotAllowedError" || name === "PermissionDeniedError" || name === "SecurityError") {
+        setError("Microphone permission was denied. In Android Chrome, open the site controls beside the address, choose Permissions, allow Microphone, then try again.");
+      } else if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+        setError("No microphone was found on this device.");
+      } else if (name === "NotReadableError" || name === "TrackStartError") {
+        setError("Your microphone is currently being used by another app. Close that app and try again.");
+      } else {
+        setError(error instanceof Error ? error.message : "Could not start recording. Check your microphone permission and try again.");
+      }
+      stream.current?.getTracks().forEach(track => track.stop());
+      stream.current = null;
     }
   }
 
-  function stopRecording() {
-    if (recorder.current && recorder.current.state !== "inactive") recorder.current.stop();
+  function stopRecording(cancel = false) {
+    cancelRecording.current = cancel;
+    const current = recorder.current;
+    if (current && current.state !== "inactive") current.stop();
+    else {
+      stream.current?.getTracks().forEach(track => track.stop());
+      stream.current = null;
+      setRecording(false);
+    }
     setRecording(false);
     void updatePresence("idle");
   }
@@ -204,18 +267,21 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
           <button type="button" onClick={() => setEmojiOpen(open => !open)} aria-label="Choose an emoji" aria-expanded={emojiOpen} className="grid h-11 w-9 place-items-center rounded-full text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"><i className="fa-regular fa-face-smile text-xl" aria-hidden="true"/></button>
           {emojiOpen && <div className="absolute bottom-12 left-0 z-20 grid w-60 grid-cols-6 gap-1 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl sm:w-64">{emojis.map(emoji => <button key={emoji} type="button" onClick={() => { setBody(current => current + emoji); setEmojiOpen(false); void updatePresence("typing"); }} className="grid h-9 w-9 place-items-center rounded-lg text-xl hover:bg-rose-50" aria-label={"Insert " + emoji}>{emoji}</button>)}</div>}
         </div>
-        <textarea name="body" value={body} onChange={e => { const next = e.target.value; setBody(next); const match = next.match(/(?:^|\s)@([^\s@]*)$/); setMentionSearch(match ? match[1] : null); void updatePresence(next.trim() ? "typing" : "idle"); }} onBlur={() => { if (!recording) void updatePresence("idle"); }} maxLength={4000} rows={1} disabled={busy} className="max-h-32 min-h-11 min-w-0 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm outline-none focus:border-fuchsia-400 focus:ring-2 focus:ring-rose-100 sm:px-4" placeholder="Write a message..."/>
+        <textarea name="body" value={body} onChange={e => { const next = e.target.value; setBody(next); const match = next.match(/(?:^|\s)@([^\s@]*)$/); setMentionSearch(match ? match[1] : null); void updatePresence(next.trim() ? "typing" : "idle"); }} onBlur={() => { if (!recording) void updatePresence("idle"); }} maxLength={4000} rows={1} disabled={busy} className="max-h-32 min-h-11 min-w-0 flex-1 resize-y rounded-[22px] border border-[#e5e7eb] bg-[#f0f2f5] px-4 py-3 text-sm text-[#1c1e21] outline-none placeholder:text-[#65676b] focus:border-[#1877f2] focus:bg-white focus:ring-2 focus:ring-blue-100" placeholder="Write a message..."/>
         {!body.trim() && !recording
           ? <button type="button" disabled={busy} onClick={startRecording} className="grid h-11 w-10 shrink-0 place-items-center rounded-full text-slate-600 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50" aria-label="Record voice note" title="Record voice note"><i className="fa-solid fa-microphone text-lg" aria-hidden="true"/></button>
           : recording
             ? <button type="button" onClick={stopRecording} className="grid h-11 w-10 shrink-0 place-items-center rounded-full bg-rose-50 text-rose-700" aria-label="Stop recording" title="Stop recording"><i className="fa-solid fa-stop" aria-hidden="true"/></button>
-            : <button disabled={busy} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-tr from-fuchsia-600 via-rose-500 to-amber-400 text-white shadow-sm hover:brightness-105 disabled:opacity-60" type="submit" aria-label="Send message"><i className="fa-solid fa-paper-plane" aria-hidden="true"/></button>}
+            : <button disabled={busy} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-tr from-[#1877f2] to-[#0866ff] text-white shadow-sm hover:brightness-105 disabled:opacity-60" type="submit" aria-label="Send message"><i className="fa-solid fa-paper-plane" aria-hidden="true"/></button>}
       </form>
-      {recording && <p className="mt-2 text-xs font-semibold text-rose-600" aria-live="polite">Recording voice note… Tap stop when finished.</p>}
+      {recording && <div className="mt-2 flex items-center justify-between rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700" aria-live="polite">
+          <span><i className="fa-solid fa-circle mr-2 animate-pulse" aria-hidden="true"/>Recording · {Math.floor(recordingSeconds / 60).toString().padStart(2, "0")}:{(recordingSeconds % 60).toString().padStart(2, "0")}</span>
+          <button type="button" onClick={() => stopRecording(true)} className="rounded-full px-3 py-1 text-rose-700 hover:bg-rose-100">Cancel</button>
+        </div>
       {mentionSearch !== null && mentionableUsers.filter(person => person.name.toLowerCase().includes(mentionSearch.toLowerCase())).length > 0 && <div className="mt-2 flex flex-wrap gap-2 rounded-xl border border-fuchsia-100 bg-fuchsia-50 p-2">{mentionableUsers.filter(person => person.name.toLowerCase().includes(mentionSearch.toLowerCase())).map(person => <button key={person.id} type="button" onClick={() => { setBody(current => current.replace(/(?:^|\s)@[^\s@]*$/, match => match.startsWith(" ") ? " @" + person.name + " " : "@" + person.name + " ")); setMentionSearch(null); }} className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-fuchsia-700 shadow-sm">@{person.name}</button>)}</div>}
       {(file || recorded) && <div className="mt-3 rounded-xl border border-rose-100 bg-rose-50/50 p-3">
         <p className="truncate text-sm font-medium text-slate-700">{(recorded || file)?.name}</p>
-        {recorded && <audio controls src={URL.createObjectURL(recorded)} className="mt-2 w-full"/>}
+        {recorded && <audio controls preload="metadata" src={previewUrl} className="mt-2 w-full"/>}
         <input value={caption} onChange={e => setCaption(e.target.value)} maxLength={1000} placeholder="Add a caption (optional)" className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"/>
         <div className="mt-2 flex gap-2">
           <button type="button" disabled={busy} onClick={() => uploadAndSend(recorded || file!)} className="btn btn-sm">{busy ? "Sending…" : "Send attachment"}</button>
