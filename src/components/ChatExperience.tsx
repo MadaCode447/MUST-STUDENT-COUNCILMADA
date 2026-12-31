@@ -229,8 +229,8 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
     }
   }
 
-  return <div className="overflow-hidden bg-white">
-    <div style={{ backgroundColor: "#f0f2f5", ["--chat-outgoing"]: "#dbeafe" } as CSSProperties} className="min-h-[55vh] space-y-3 px-3 py-5 sm:min-h-[62vh] sm:px-6">
+  return <div className="flex min-h-[68vh] flex-col overflow-hidden bg-white sm:min-h-[70vh]">
+    <div style={{ backgroundColor: "#f0f2f5", ["--chat-outgoing"]: "#dbeafe" } as CSSProperties} className="min-h-[55vh] max-h-[68vh] flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 py-5 sm:min-h-[62vh] sm:px-6">
       {children}
       <div ref={bottomRef} aria-hidden="true" />
     </div>
@@ -238,7 +238,7 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
       <i className={"fa-solid " + (presence.recording ? "fa-microphone" : "fa-ellipsis") + " mr-2"} aria-hidden="true"/>
       {presence.recording ? "Recording audio…" : "Typing…"}
     </div>}
-    <div className="border-t border-[#e4e6eb] bg-white p-3 sm:p-4">
+    <div className="sticky bottom-0 z-10 mt-auto border-t border-[#e4e6eb] bg-white p-3 shadow-[0_-4px_14px_rgba(0,0,0,.035)] sm:p-4">
       {replyTarget && <ReplyPreview body={replyTarget.body} senderName={replyTarget.senderName} onCancel={() => setReplyTarget(null)}/> }
       <form onSubmit={sendText} className="flex items-end gap-1.5 sm:gap-2">
         <input type="hidden" name="conversationId" value={conversationId}/>
@@ -250,7 +250,7 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
           <button type="button" onClick={() => setEmojiOpen(open => !open)} aria-label="Choose an emoji" aria-expanded={emojiOpen} className="grid h-11 w-9 place-items-center rounded-full text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"><i className="fa-regular fa-face-smile text-xl" aria-hidden="true"/></button>
           {emojiOpen && <div className="absolute bottom-12 left-0 z-20 grid w-60 grid-cols-6 gap-1 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl sm:w-64">{emojis.map(emoji => <button key={emoji} type="button" onClick={() => { setBody(current => current + emoji); setEmojiOpen(false); void updatePresence("typing"); }} className="grid h-9 w-9 place-items-center rounded-lg text-xl hover:bg-rose-50" aria-label={"Insert " + emoji}>{emoji}</button>)}</div>}
         </div>
-        <textarea name="body" value={body} onChange={e => { const next = e.target.value; setBody(next); const match = next.match(/(?:^|\s)@([^\s@]*)$/); setMentionSearch(match ? match[1] : null); void updatePresence(next.trim() ? "typing" : "idle"); }} onBlur={() => { if (!recording) void updatePresence("idle"); }} maxLength={4000} rows={1} disabled={busy} className="max-h-32 min-h-11 min-w-0 flex-1 resize-y rounded-[22px] border border-transparent bg-[#f0f2f5] px-4 py-3 text-sm text-[#1c1e21] outline-none placeholder:text-[#65676b] focus:border-[#1877f2] focus:bg-white focus:ring-2 focus:ring-blue-100" placeholder="Write a message..."/>
+        <textarea name="body" value={body} onChange={e => { const next = e.target.value; setBody(next); const match = next.match(/(?:^|\s)@([^\s@]*)$/); setMentionSearch(match ? match[1] : null); void updatePresence(next.trim() ? "typing" : "idle"); }} onBlur={() => { if (!recording) void updatePresence("idle"); }} maxLength={4000} rows={1} disabled={busy} className="max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-[22px] border border-transparent bg-[#f0f2f5] px-4 py-3 text-sm text-[#1c1e21] outline-none placeholder:text-[#65676b] focus:border-[#1877f2] focus:bg-white focus:ring-2 focus:ring-blue-100" placeholder="Write a message..."/>
         {!body.trim() && !recording
           ? <button type="button" disabled={busy} onClick={startRecording} className="grid h-11 w-10 shrink-0 place-items-center rounded-full text-slate-600 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50" aria-label="Record voice note" title="Record voice note"><i className="fa-solid fa-microphone text-lg" aria-hidden="true"/></button>
           : recording
