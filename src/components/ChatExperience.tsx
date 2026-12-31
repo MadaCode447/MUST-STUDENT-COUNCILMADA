@@ -91,11 +91,6 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
     };
   }, [conversationId, router, updatePresence]);
 
-  function changeTheme(value: string) {
-    setTheme(value);
-    try { localStorage.setItem("must-chat-theme-" + conversationId, value); } catch {}
-  }
-
   async function startRecording() {
     setError("");
     setRecorded(null);
