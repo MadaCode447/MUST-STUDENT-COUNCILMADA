@@ -51,7 +51,7 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "auto", block: "end" });
-  }, [children]);
+  }, [conversationId]);
 
   useEffect(() => {
     const onReply = (event: Event) => setReplyTarget((event as CustomEvent<ReplyTarget>).detail);
