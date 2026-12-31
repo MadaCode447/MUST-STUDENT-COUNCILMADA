@@ -29,6 +29,9 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
   const [error, setError] = useState("");
   const [recording, setRecording] = useState(false);
   const [recorded, setRecorded] = useState<File | null>(null);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const emojis = ["😀", "😂", "🥹", "😍", "😘", "😊", "😉", "😭", "🥰", "😎", "🤔", "🙏", "❤️", "💕", "🔥", "👍", "👏", "🎉", "💯", "🙌", "😅", "😢", "🤣", "🤗"];
   const [presence, setPresence] = useState<Presence>({ typing: false, recording: false });
   const recorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
@@ -186,22 +189,25 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
     </div>}
     <div className="border-t border-slate-200 bg-white p-3 sm:p-4">
       {replyTarget && <ReplyPreview body={replyTarget.body} senderName={replyTarget.senderName} onCancel={() => setReplyTarget(null)}/> }
-      <form onSubmit={sendText} className="flex items-end gap-2">
+      <form onSubmit={sendText} className="flex items-end gap-1.5 sm:gap-2">
         <input type="hidden" name="conversationId" value={conversationId}/>
-        <textarea name="body" value={body} onChange={e => { const next = e.target.value; setBody(next); const match = next.match(/(?:^|\s)@([^\s@]*)$/); setMentionSearch(match ? match[1] : null); void updatePresence(next.trim() ? "typing" : "idle"); }} onBlur={() => { if (!recording) void updatePresence("idle"); }} maxLength={4000} rows={1} disabled={busy} className="max-h-32 min-h-12 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-fuchsia-400 focus:ring-2 focus:ring-rose-100" placeholder="Write a message..."/>
-        <button disabled={busy} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gradient-to-tr from-fuchsia-600 via-rose-500 to-amber-400 text-white shadow-sm hover:brightness-105 disabled:opacity-60" type="submit" aria-label="Send message"><i className="fa-solid fa-paper-plane" aria-hidden="true"/></button>
-      </form>
-      {mentionSearch !== null && mentionableUsers.filter(person => person.name.toLowerCase().includes(mentionSearch.toLowerCase())).length > 0 && <div className="mt-2 flex flex-wrap gap-2 rounded-xl border border-fuchsia-100 bg-fuchsia-50 p-2">{mentionableUsers.filter(person => person.name.toLowerCase().includes(mentionSearch.toLowerCase())).map(person => <button key={person.id} type="button" onClick={() => { setBody(current => current.replace(/(?:^|\s)@[^\s@]*$/, match => match.startsWith(" ") ? " @" + person.name + " " : "@" + person.name + " ")); setMentionSearch(null); }} className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-fuchsia-700 shadow-sm">@{person.name}</button>)}</div>}
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <label className="cursor-pointer rounded-full border border-rose-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-rose-50">
-          <i className="fa-solid fa-paperclip mr-1.5 text-rose-500" aria-hidden="true"/>Attach
+        <label className="grid h-11 w-9 shrink-0 cursor-pointer place-items-center rounded-full text-slate-500 transition hover:bg-rose-50 hover:text-rose-600" title="Attach a file">
+          <i className="fa-solid fa-paperclip text-lg" aria-hidden="true"/>
           <input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,application/pdf,text/plain,text/csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx" disabled={busy} onChange={e => { const chosen = e.target.files?.[0]; if (chosen) { setFile(chosen); setRecorded(null); } e.currentTarget.value = ""; }}/>
         </label>
-        {!recording
-          ? <button type="button" disabled={busy} onClick={startRecording} className="rounded-full border border-rose-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-rose-50"><i className="fa-solid fa-microphone mr-1.5 text-rose-500" aria-hidden="true"/>Voice note</button>
-          : <button type="button" onClick={stopRecording} className="rounded-full bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700"><i className="fa-solid fa-stop mr-1.5" aria-hidden="true"/>Stop recording</button>}
-        {recording && <span className="text-xs font-semibold text-rose-600">Recording…</span>}
-      </div>
+        <div className="relative shrink-0">
+          <button type="button" onClick={() => setEmojiOpen(open => !open)} aria-label="Choose an emoji" aria-expanded={emojiOpen} className="grid h-11 w-9 place-items-center rounded-full text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"><i className="fa-regular fa-face-smile text-xl" aria-hidden="true"/></button>
+          {emojiOpen && <div className="absolute bottom-12 left-0 z-20 grid w-60 grid-cols-6 gap-1 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl sm:w-64">{emojis.map(emoji => <button key={emoji} type="button" onClick={() => { setBody(current => current + emoji); setEmojiOpen(false); void updatePresence("typing"); }} className="grid h-9 w-9 place-items-center rounded-lg text-xl hover:bg-rose-50" aria-label={"Insert " + emoji}>{emoji}</button>)}</div>}
+        </div>
+        <textarea name="body" value={body} onChange={e => { const next = e.target.value; setBody(next); const match = next.match(/(?:^|\s)@([^\s@]*)$/); setMentionSearch(match ? match[1] : null); void updatePresence(next.trim() ? "typing" : "idle"); }} onBlur={() => { if (!recording) void updatePresence("idle"); }} maxLength={4000} rows={1} disabled={busy} className="max-h-32 min-h-11 min-w-0 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm outline-none focus:border-fuchsia-400 focus:ring-2 focus:ring-rose-100 sm:px-4" placeholder="Write a message..."/>
+        {!body.trim() && !recording
+          ? <button type="button" disabled={busy} onClick={startRecording} className="grid h-11 w-10 shrink-0 place-items-center rounded-full text-slate-600 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50" aria-label="Record voice note" title="Record voice note"><i className="fa-solid fa-microphone text-lg" aria-hidden="true"/></button>
+          : recording
+            ? <button type="button" onClick={stopRecording} className="grid h-11 w-10 shrink-0 place-items-center rounded-full bg-rose-50 text-rose-700" aria-label="Stop recording" title="Stop recording"><i className="fa-solid fa-stop" aria-hidden="true"/></button>
+            : <button disabled={busy} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-tr from-fuchsia-600 via-rose-500 to-amber-400 text-white shadow-sm hover:brightness-105 disabled:opacity-60" type="submit" aria-label="Send message"><i className="fa-solid fa-paper-plane" aria-hidden="true"/></button>}
+      </form>
+      {recording && <p className="mt-2 text-xs font-semibold text-rose-600" aria-live="polite">Recording voice note… Tap stop when finished.</p>}
+      {mentionSearch !== null && mentionableUsers.filter(person => person.name.toLowerCase().includes(mentionSearch.toLowerCase())).length > 0 && <div className="mt-2 flex flex-wrap gap-2 rounded-xl border border-fuchsia-100 bg-fuchsia-50 p-2">{mentionableUsers.filter(person => person.name.toLowerCase().includes(mentionSearch.toLowerCase())).map(person => <button key={person.id} type="button" onClick={() => { setBody(current => current.replace(/(?:^|\s)@[^\s@]*$/, match => match.startsWith(" ") ? " @" + person.name + " " : "@" + person.name + " ")); setMentionSearch(null); }} className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-fuchsia-700 shadow-sm">@{person.name}</button>)}</div>}
       {(file || recorded) && <div className="mt-3 rounded-xl border border-rose-100 bg-rose-50/50 p-3">
         <p className="truncate text-sm font-medium text-slate-700">{(recorded || file)?.name}</p>
         {recorded && <audio controls src={URL.createObjectURL(recorded)} className="mt-2 w-full"/>}
