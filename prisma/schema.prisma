@@ -121,6 +121,7 @@ model User {
   candidacies   Candidate[]
   officeholds   Officeholder[]
   messageReactions MessageReaction[]
+  messageDeletions MessageDeletion[]
 }
 
 /// Official list of enrolled students, imported from the Registrar. Source of truth for voter eligibility.
@@ -1212,6 +1213,7 @@ model DirectMessage {
   replyTo        DirectMessage?  @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
   replies        DirectMessage[] @relation("MessageReplies")
   reactions      MessageReaction[]
+  deletions      MessageDeletion[]
   createdAt      DateTime     @default(now())
 
   @@index([conversationId, createdAt])
