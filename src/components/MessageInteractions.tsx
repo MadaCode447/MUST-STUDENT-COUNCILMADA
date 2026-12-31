@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition, type ReactNode } from "react";
-import { toggleMessageReactionAction } from "@/actions/messaging";
+import { clearConversationForMeAction, deleteDirectMessageAction, toggleMessageReactionAction } from "@/actions/messaging";
 
 type Reaction = { emoji: string; userId: string };
 const quickReactions = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
@@ -16,7 +16,8 @@ export function MessageBody({ body }: { body: string }) {
   </span>;
 }
 
-export function MessageControls({ messageId, body, senderName, reactions, currentUserId, children, className = "", bubbleClassName = "" }: {
+export function MessageControls({ isMine, messageId, body, senderName, reactions, currentUserId, children, className = "", bubbleClassName = "" }: {
+  isMine: boolean;
   messageId: string;
   body: string;
   senderName: string;
@@ -44,6 +45,15 @@ export function MessageControls({ messageId, body, senderName, reactions, curren
     }));
     setPickerOpen(false);
   }
+  function remove(mode: "me" | "everyone") {
+    const label = mode === "everyone" ? "Delete this message for everyone?" : "Delete this message from your chat?";
+    if (!window.confirm(label)) return;
+    const fd = new FormData();
+    fd.set("messageId", messageId);
+    fd.set("mode", mode);
+    setPickerOpen(false);
+    startTransition(async () => { await deleteDirectMessageAction(fd); });
+  }
   function react(emoji: string) {
     const fd = new FormData();
     fd.set("messageId", messageId);
@@ -69,6 +79,8 @@ export function MessageControls({ messageId, body, senderName, reactions, curren
     </div>
     {pickerOpen && <div className="absolute bottom-full left-0 z-30 mb-2 flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-1.5 shadow-xl">
       {quickReactions.map(emoji => <button key={emoji} type="button" disabled={pending} onClick={() => react(emoji)} aria-label={"React " + emoji} className="rounded-full p-1 text-xl hover:scale-125 disabled:opacity-50">{emoji}</button>)}
+      <button type="button" onClick={() => remove("me")} className="rounded-full px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100">Delete for me</button>
+      {isMine && <button type="button" onClick={() => remove("everyone")} className="rounded-full px-2 py-1 text-[11px] font-semibold text-red-600 hover:bg-red-50">Delete for everyone</button>}
       <button type="button" onClick={reply} aria-label="Reply to message" className="ml-1 grid h-8 w-8 place-items-center rounded-full text-[#c026d3] hover:bg-fuchsia-50"><i className="fa-solid fa-reply" aria-hidden="true"/></button>
       <button type="button" onClick={() => setPickerOpen(false)} aria-label="Close message actions" className="grid h-7 w-7 place-items-center rounded-full text-xs text-slate-400 hover:bg-slate-100"><i className="fa-solid fa-xmark" aria-hidden="true"/></button>
     </div>}
@@ -86,4 +98,20 @@ export function ReplyPreview({ body, senderName, onCancel }: { body: string; sen
     </div>
     {onCancel && <button type="button" onClick={onCancel} aria-label="Cancel reply" className="grid h-7 w-7 place-items-center rounded-full text-slate-500 hover:bg-white"><i className="fa-solid fa-xmark" aria-hidden="true"/></button>}
   </div>;
+}
+
+
+export function ClearConversationButton({ conversationId }: { conversationId: string }) {
+  const [pending, startTransition] = useTransition();
+  function clear() {
+    if (!window.confirm("Clear this chat from your account? The other person will keep their messages.")) return;
+    const fd = new FormData();
+    fd.set("conversationId", conversationId);
+    startTransition(async () => { await clearConversationForMeAction(fd); });
+  }
+  return <button type="button" onClick={clear} disabled={pending}
+    className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+    aria-label="Clear chat" title="Clear chat">
+    <i className="fa-solid fa-broom" aria-hidden="true" />
+  </button>;
 }

@@ -121,6 +121,7 @@ model User {
   candidacies   Candidate[]
   officeholds   Officeholder[]
   messageReactions MessageReaction[]
+  messageDeletions MessageDeletion[]
 }
 
 /// Official list of enrolled students, imported from the Registrar. Source of truth for voter eligibility.
@@ -1212,6 +1213,7 @@ model DirectMessage {
   replyTo        DirectMessage?  @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
   replies        DirectMessage[] @relation("MessageReplies")
   reactions      MessageReaction[]
+  deletions      MessageDeletion[]
   createdAt      DateTime     @default(now())
 
   @@index([conversationId, createdAt])
@@ -1265,4 +1267,18 @@ model SavedStudent {
   @@unique([ownerId, studentId])
   @@index([ownerId, createdAt])
   @@index([studentId])
+}
+
+
+/// Per-user message hiding. Deleting for me never removes the other participant's copy.
+model MessageDeletion {
+  id        String        @id @default(cuid())
+  messageId String
+  message   DirectMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime      @default(now())
+
+  @@unique([messageId, userId])
+  @@index([userId, createdAt])
 }
