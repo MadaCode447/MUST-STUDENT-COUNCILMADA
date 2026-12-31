@@ -264,9 +264,9 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
       {replyTarget && <ReplyPreview body={replyTarget.body} senderName={replyTarget.senderName} onCancel={() => setReplyTarget(null)}/> }
       <form onSubmit={sendText} className="flex items-end gap-1.5 sm:gap-2">
         <input type="hidden" name="conversationId" value={conversationId}/>
-        <label className="grid h-11 w-9 shrink-0 cursor-pointer place-items-center rounded-full text-slate-500 transition hover:bg-fuchsia-50 hover:text-fuchsia-600" title="Attach a file">
+        <label className="relative grid h-11 w-9 shrink-0 cursor-pointer place-items-center rounded-full text-slate-500 transition hover:bg-fuchsia-50 hover:text-fuchsia-600" title="Attach a file">
           <i className="fa-solid fa-paperclip text-lg" aria-hidden="true"/>
-          <input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,application/pdf,text/plain,text/csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx" disabled={busy} onChange={e => { const chosen = e.target.files?.[0]; if (chosen) { setFile(chosen); setRecorded(null); } e.currentTarget.value = ""; }}/>
+          <input type="file" aria-label="Choose an attachment" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,application/pdf,text/plain,text/csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx" disabled={busy} onChange={e => { const chosen = e.target.files?.[0]; if (chosen) { setFile(chosen); setRecorded(null); setError(""); } e.currentTarget.value = ""; }}/>
         </label>
         <div className="relative shrink-0">
           <button type="button" onClick={() => setEmojiOpen(open => !open)} aria-label="Choose an emoji" aria-expanded={emojiOpen} className="grid h-11 w-9 place-items-center rounded-full text-fuchsia-500 transition hover:bg-fuchsia-50 hover:text-fuchsia-700"><i className="fa-regular fa-face-smile text-xl" aria-hidden="true"/></button>
