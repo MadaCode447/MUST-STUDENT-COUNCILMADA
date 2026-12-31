@@ -17,7 +17,7 @@ export default async function ConversationPage({ params, searchParams }: { param
   if (!membership) notFound();
   const [members, messages] = await Promise.all([
     db.conversationMember.findMany({ where: { conversationId: id }, select: { userId: true, lastReadAt: true, typingUntil: true, recordingUntil: true } }),
-    db.directMessage.findMany({ where: { conversationId: id }, where: { deletions: { none: { userId: user.id } } }, orderBy: { createdAt: "desc" }, take: 200, include: { replyTo: { select: { id: true, body: true, senderId: true } }, reactions: { select: { emoji: true, userId: true } } } }),
+    db.directMessage.findMany({ where: { conversationId: id, deletions: { none: { userId: user.id } } }, orderBy: { createdAt: "desc" }, take: 200, include: { replyTo: { select: { id: true, body: true, senderId: true } }, reactions: { select: { emoji: true, userId: true } } } }),
   ]);
   messages.reverse();
   const senders = await db.user.findMany({ where: { id: { in: [...new Set(messages.map((message) => message.senderId))] } }, select: { id: true, name: true, avatarUrl: true } });
@@ -66,6 +66,7 @@ export default async function ConversationPage({ params, searchParams }: { param
         <Link href="/messages" aria-label="Back to messages" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-slate-100"><i className="fa-solid fa-arrow-left" aria-hidden="true" /></Link>
         <Link href={"/students/" + otherId} aria-label={"View " + other.name + " profile"} title="View profile" className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-tr from-fuchsia-100 to-amber-100 text-sm font-bold text-fuchsia-600 ring-offset-2 transition hover:ring-2 hover:ring-fuchsia-400">{other.avatarUrl ? <img src={other.avatarUrl} alt={other.name} className="h-full w-full object-cover" /> : initials}</Link>
         <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-slate-900">{savedNickname?.nickname ?? other.name}</span><span className="block truncate text-xs text-slate-500">{peerRecording ? "Recording audio…" : peerTyping ? "Typing…" : (savedNickname ? other.name + " · " : "") + (other.programme ?? "MUST student")}</span></span>
+        {!blockedByMe && !blockedMe && <ClearConversationButton conversationId={id} />}
         {blockedByMe ? <form action={unblockStudentAction}><input type="hidden" name="blockedId" value={otherId}/><input type="hidden" name="returnTo" value={"/messages/" + id}/><button className="rounded-full border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50" type="submit"><i className="fa-solid fa-unlock mr-1" aria-hidden="true"/>Unblock</button></form> : !blockedMe && <form action={blockStudentAction}><input type="hidden" name="blockedId" value={otherId} /><button className="grid h-9 w-9 place-items-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-red-600" type="submit" aria-label="Block student" title="Block student"><i className="fa-solid fa-ban" aria-hidden="true" /></button></form>}
       </header>
 
