@@ -16,8 +16,7 @@ export function MessageBody({ body }: { body: string }) {
   </span>;
 }
 
-export function MessageControls({ conversationId, isMine, messageId, body, senderName, reactions, currentUserId, children, className = "", bubbleClassName = "" }: {
-  conversationId: string;
+export function MessageControls({ isMine, messageId, body, senderName, reactions, currentUserId, children, className = "", bubbleClassName = "" }: {
   isMine: boolean;
   messageId: string;
   body: string;
