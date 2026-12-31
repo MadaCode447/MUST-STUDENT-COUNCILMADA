@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { Container, Flash } from "@/components/ui";
 import { blockStudentAction, reportStudentAction, unblockStudentAction } from "@/actions/messaging";
 import { ChatExperience } from "@/components/ChatExperience";
-import { MessageBody, MessageControls } from "@/components/MessageInteractions";
+import { ClearConversationButton, MessageBody, MessageControls } from "@/components/MessageInteractions";
 
 export const metadata = { title: "Private Conversation" };
 
@@ -17,7 +17,7 @@ export default async function ConversationPage({ params, searchParams }: { param
   if (!membership) notFound();
   const [members, messages] = await Promise.all([
     db.conversationMember.findMany({ where: { conversationId: id }, select: { userId: true, lastReadAt: true, typingUntil: true, recordingUntil: true } }),
-    db.directMessage.findMany({ where: { conversationId: id }, orderBy: { createdAt: "desc" }, take: 200, include: { replyTo: { select: { id: true, body: true, senderId: true } }, reactions: { select: { emoji: true, userId: true } } } }),
+    db.directMessage.findMany({ where: { conversationId: id }, where: { deletions: { none: { userId: user.id } } }, orderBy: { createdAt: "desc" }, take: 200, include: { replyTo: { select: { id: true, body: true, senderId: true } }, reactions: { select: { emoji: true, userId: true } } } }),
   ]);
   messages.reverse();
   const senders = await db.user.findMany({ where: { id: { in: [...new Set(messages.map((message) => message.senderId))] } }, select: { id: true, name: true, avatarUrl: true } });
@@ -37,7 +37,7 @@ export default async function ConversationPage({ params, searchParams }: { param
   const peerTyping = !!otherMember?.typingUntil && otherMember.typingUntil > new Date();
   const peerRecording = !!otherMember?.recordingUntil && otherMember.recordingUntil > new Date();
   const initials = other.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toUpperCase();
-  const inboxMemberships = await db.conversationMember.findMany({ where: { userId: user.id }, include: { conversation: { include: { messages: { orderBy: { createdAt: "desc" }, take: 1 } } } }, orderBy: { joinedAt: "desc" } });
+  const inboxMemberships = await db.conversationMember.findMany({ where: { userId: user.id }, include: { conversation: { include: { messages: { where: { deletions: { none: { userId: user.id } } }, orderBy: { createdAt: "desc" }, take: 1 } } } }, orderBy: { joinedAt: "desc" } });
   const inboxPeerRows = await db.conversationMember.findMany({ where: { conversationId: { in: inboxMemberships.map((item) => item.conversationId) }, userId: { not: user.id } }, select: { conversationId: true, userId: true, typingUntil: true, recordingUntil: true } });
   const inboxPeerIds = [...new Set(inboxPeerRows.map((item) => item.userId))];
   const inboxPeople = await db.user.findMany({ where: { id: { in: inboxPeerIds } }, select: { id: true, name: true, avatarUrl: true } });
@@ -83,7 +83,7 @@ export default async function ConversationPage({ params, searchParams }: { param
             <Link href={mine ? "/dashboard/profile" : "/students/" + message.senderId} aria-label={"View " + senderName + " profile"} title="View profile" className={"grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-tr from-fuchsia-100 to-amber-100 text-[10px] font-bold text-fuchsia-600 ring-offset-2 transition hover:ring-2 hover:ring-fuchsia-300 " + (mine ? "order-2" : "")}>
               {senderAvatar ? <img src={senderAvatar} alt={senderName} className="h-full w-full object-cover"/> : senderInitials}
             </Link>
-            <MessageControls messageId={message.id} body={message.body} senderName={senderName} reactions={message.reactions} currentUserId={user.id} className={mine ? "order-1 w-fit max-w-[82%] sm:max-w-[72%]" : "w-fit max-w-[82%] sm:max-w-[72%]"} bubbleClassName={mine ? "w-fit max-w-full rounded-2xl rounded-br-md bg-[var(--chat-outgoing)] px-3 py-2 shadow-sm" : "w-fit max-w-full rounded-2xl rounded-bl-md bg-white px-3 py-2 shadow-sm"}>
+            <MessageControls conversationId={id} isMine={mine} messageId={message.id} body={message.body} senderName={senderName} reactions={message.reactions} currentUserId={user.id} className={mine ? "order-1 w-fit max-w-[82%] sm:max-w-[72%]" : "w-fit max-w-[82%] sm:max-w-[72%]"} bubbleClassName={mine ? "w-fit max-w-full rounded-2xl rounded-br-md bg-[var(--chat-outgoing)] px-3 py-2 shadow-sm" : "w-fit max-w-full rounded-2xl rounded-bl-md bg-white px-3 py-2 shadow-sm"}>
               {message.replyTo && <a href={"#message-" + message.replyTo.id} className="mb-2 block rounded-lg border-l-4 border-fuchsia-400 bg-fuchsia-50 px-2.5 py-1.5 hover:bg-rose-100">
                 <span className="block text-[10px] font-bold text-fuchsia-600">Reply to {replySender}</span>
                 <span className="block truncate text-xs text-slate-600">{message.replyTo.body || "Attachment"}</span>
