@@ -57,12 +57,12 @@ export function MessageControls({ messageId, body, senderName, reactions, curren
   })).filter(item => item.count > 0);
   return <div className={"relative min-w-0 " + className} onTouchStart={startLongPress} onTouchEnd={clearLongPress} onTouchMove={clearLongPress} onContextMenu={event => { event.preventDefault(); openPicker(); }}>
     <div className={bubbleClassName}>{children}</div>
-    <div className="mt-1 flex w-fit flex-wrap items-center gap-1">
+    <div className="mt-1 flex w-fit flex-wrap items-center gap-1 opacity-0 transition-opacity group-hover/message:opacity-100 focus-within:opacity-100 max-sm:opacity-100">
     {pickerOpen && <div className="absolute bottom-full left-0 z-20 mb-2 flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-1.5 shadow-lg">
       {quickReactions.map(emoji => <button key={emoji} type="button" disabled={pending} onClick={() => react(emoji)} aria-label={"React " + emoji} className="rounded-full p-1 text-xl hover:scale-125 disabled:opacity-50">{emoji}</button>)}
       <button type="button" onClick={() => setPickerOpen(false)} aria-label="Close reactions" className="ml-1 grid h-6 w-6 place-items-center rounded-full text-xs text-slate-400 hover:bg-slate-100"><i className="fa-solid fa-xmark" aria-hidden="true"/></button>
     </div>}
-    <button type="button" onClick={reply} className="rounded-full px-2 py-1 text-[10px] font-semibold text-slate-500 hover:bg-slate-100 hover:text-fuchsia-700">
+    <button type="button" onClick={reply} className="rounded-full px-2 py-1 text-[10px] font-semibold text-slate-500 hover:bg-slate-100 hover:text-[#0866ff]">
       <i className="fa-solid fa-reply mr-1" aria-hidden="true"/>Reply
     </button>
     {grouped.map(item => <button key={item.emoji} type="button" disabled={pending} onClick={() => react(item.emoji)} className={"rounded-full border px-2 py-0.5 text-[11px] " + (item.mine ? "border-fuchsia-300 bg-fuchsia-50" : "border-slate-200 bg-white/80")}>{item.emoji} {item.count}</button>)}
