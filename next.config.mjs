@@ -1,4 +1,12 @@
 /** @type {import('next').NextConfig} */
+const storageConnectSource = (() => {
+  try {
+    return process.env.S3_ENDPOINT ? new URL(process.env.S3_ENDPOINT).origin : "";
+  } catch {
+    return "";
+  }
+})();
+
 const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -9,7 +17,7 @@ const securityHeaders = [
     key: "Content-Security-Policy",
     // Tighten img-src to your storage/CDN host once known.
     value:
-      "default-src 'self'; img-src 'self' data: https: ; media-src 'self' https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'" +
+      "default-src 'self'; connect-src 'self'" + (storageConnectSource ? " " + storageConnectSource : "") + "; img-src 'self' data: https: ; media-src 'self' https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'" +
       (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "") +
       "; frame-ancestors 'none'; form-action 'self'; base-uri 'self'",
   },
