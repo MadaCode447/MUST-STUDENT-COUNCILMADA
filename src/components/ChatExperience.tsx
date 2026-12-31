@@ -280,7 +280,7 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
       {recording && <div className="mt-2 flex items-center justify-between rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700" aria-live="polite">
           <span><i className="fa-solid fa-circle mr-2 animate-pulse" aria-hidden="true"/>Recording · {Math.floor(recordingSeconds / 60).toString().padStart(2, "0")}:{(recordingSeconds % 60).toString().padStart(2, "0")}</span>
           <button type="button" onClick={() => stopRecording(true)} className="rounded-full px-3 py-1 text-rose-700 hover:bg-rose-100">Cancel</button>
-        </div>
+        </div>}
       {mentionSearch !== null && mentionableUsers.filter(person => person.name.toLowerCase().includes(mentionSearch.toLowerCase())).length > 0 && <div className="mt-2 flex flex-wrap gap-2 rounded-xl border border-fuchsia-100 bg-fuchsia-50 p-2">{mentionableUsers.filter(person => person.name.toLowerCase().includes(mentionSearch.toLowerCase())).map(person => <button key={person.id} type="button" onClick={() => { setBody(current => current.replace(/(?:^|\s)@[^\s@]*$/, match => match.startsWith(" ") ? " @" + person.name + " " : "@" + person.name + " ")); setMentionSearch(null); }} className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-fuchsia-700 shadow-sm">@{person.name}</button>)}</div>}
       {(file || recorded) && <div className="mt-3 rounded-xl border border-rose-100 bg-rose-50/50 p-3">
         <p className="truncate text-sm font-medium text-slate-700">{(recorded || file)?.name}</p>
