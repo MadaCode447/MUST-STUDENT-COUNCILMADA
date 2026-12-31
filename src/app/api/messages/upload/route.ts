@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     if (origin && origin !== new URL(request.url).origin) return NextResponse.json({ error: "Invalid upload origin." }, { status: 403 });
     const body = await request.json();
     const conversationId = String(body?.conversationId ?? "");
-    const contentType = String(body?.contentType ?? "").toLowerCase();
+    const contentType = String(body?.contentType ?? "").toLowerCase().split(";")[0].trim();
     const size = Number(body?.size);
     const fileName = String(body?.fileName ?? "attachment").replace(/[\\/\u0000-\u001f]/g, "_").slice(0, 180);
     const spec = TYPES[contentType];
@@ -51,6 +51,16 @@ export async function POST(request: Request) {
     const { S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_PUBLIC_URL } = process.env;
     if (!S3_ENDPOINT || !S3_BUCKET || !S3_ACCESS_KEY_ID || !S3_SECRET_ACCESS_KEY || !S3_PUBLIC_URL) return NextResponse.json({ error: "File storage is not configured." }, { status: 503 });
     const endpoint = new URL(S3_ENDPOINT);
+    if (endpoint.protocol !== "https:" || !endpoint.hostname) {
+      return NextResponse.json({ error: "Storage endpoint configuration is invalid. Check the S3_ENDPOINT setting in Vercel." }, { status: 503 });
+    }
+    if (S3_BUCKET !== "Must-uploads") {
+      return NextResponse.json({ error: "The messaging storage bucket is not configured correctly. The bucket name must be exactly Must-uploads." }, { status: 503 });
+    }
+    const publicBase = new URL(S3_PUBLIC_URL);
+    if (publicBase.protocol !== "https:") {
+      return NextResponse.json({ error: "The public storage URL must use HTTPS." }, { status: 503 });
+    }
     const region = S3_REGION || "auto";
     const now = new Date();
     const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
@@ -69,6 +79,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ uploadUrl: `${endpoint.origin}${path}?${query}&X-Amz-Signature=${signature}`, publicUrl: `${S3_PUBLIC_URL.replace(/\/$/, "")}/${key}`, kind: spec.kind, fileName });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not prepare upload.";
-    return NextResponse.json({ error: message }, { status: 403 });
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
