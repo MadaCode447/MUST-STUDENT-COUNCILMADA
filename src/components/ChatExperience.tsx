@@ -274,7 +274,7 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
         {!body.trim() && !recording
           ? <button type="button" disabled={busy} onClick={startRecording} className="grid h-11 w-10 shrink-0 place-items-center rounded-full text-slate-600 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50" aria-label="Record voice note" title="Record voice note"><i className="fa-solid fa-microphone text-lg" aria-hidden="true"/></button>
           : recording
-            ? <button type="button" onClick={stopRecording} className="grid h-11 w-10 shrink-0 place-items-center rounded-full bg-rose-50 text-rose-700" aria-label="Stop recording" title="Stop recording"><i className="fa-solid fa-stop" aria-hidden="true"/></button>
+            ? <button type="button" onClick={() => stopRecording()} className="grid h-11 w-10 shrink-0 place-items-center rounded-full bg-rose-50 text-rose-700" aria-label="Stop recording" title="Stop recording"><i className="fa-solid fa-stop" aria-hidden="true"/></button>
             : <button disabled={busy} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-tr from-[#1877f2] to-[#0866ff] text-white shadow-sm hover:brightness-105 disabled:opacity-60" type="submit" aria-label="Send message"><i className="fa-solid fa-paper-plane" aria-hidden="true"/></button>}
       </form>
       {recording && <div className="mt-2 flex items-center justify-between rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700" aria-live="polite">
