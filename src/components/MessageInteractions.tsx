@@ -62,7 +62,7 @@ export function MessageControls({ messageId, body, senderName, reactions, curren
     onTouchMove={clearLongPress}
     onContextMenu={event => { event.preventDefault(); openPicker(); }}>
     <div className={bubbleClassName}>{children}</div>
-    <div className="pointer-events-none absolute -top-10 left-0 z-20 flex max-w-[min(90vw,320px)] items-center gap-1 rounded-full border border-[#e4e6eb] bg-white px-2 py-1 shadow-lg opacity-0 transition-opacity group-hover/message:pointer-events-auto group-hover/message:opacity-100 group-focus-within/message:pointer-events-auto group-focus-within/message:opacity-100">
+    <div className="invisible mt-1 flex w-fit max-w-[min(90vw,320px)] items-center gap-1 rounded-full border border-[#e4e6eb] bg-white px-2 py-1 opacity-0 shadow-lg transition-opacity group-hover/message:visible group-hover/message:opacity-100 group-focus-within/message:visible group-focus-within/message:opacity-100">
       {quickReactions.slice(0, 3).map(emoji => <button key={emoji} type="button" disabled={pending} onClick={() => react(emoji)} aria-label={"React " + emoji} className="rounded-full p-1 text-lg hover:scale-125 disabled:opacity-50">{emoji}</button>)}
       <button type="button" onClick={reply} className="rounded-full px-2 py-1 text-[11px] font-semibold text-[#0866ff] hover:bg-[#e7f3ff]"><i className="fa-solid fa-reply mr-1" aria-hidden="true"/>Reply</button>
       <button type="button" onClick={openPicker} aria-label="More reactions" className="grid h-7 w-7 place-items-center rounded-full text-slate-500 hover:bg-slate-100"><i className="fa-solid fa-ellipsis" aria-hidden="true"/></button>
