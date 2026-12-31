@@ -9,16 +9,7 @@ type MentionableUser = { id: string; name: string };
 type ReplyTarget = { id: string; body: string; senderName: string };
 type Props = { conversationId: string; children: ReactNode; mentionableUsers?: MentionableUser[] };
 type Presence = { typing: boolean; recording: boolean };
-const themes = [
-  { id: "instagram", label: "Instagram", background: "#ffffff", mine: "linear-gradient(135deg,#f9a8d4 0%,#c084fc 55%,#818cf8 100%)" },
-  { id: "classic", label: "Soft rose", background: "#fff7fb", mine: "#fce7f3" },
-  { id: "midnight", label: "Midnight", background: "#171421", mine: "linear-gradient(135deg,#a855f7,#ec4899)" },
-  { id: "ocean", label: "Ocean", background: "#eff8ff", mine: "#dbeafe" },
-  { id: "lavender", label: "Lavender", background: "#f5f0ff", mine: "#e9d5ff" },
-];
-
 export function ChatExperience({ conversationId, children, mentionableUsers = [] }: Props) {
-  const [theme, setTheme] = useState("instagram");
   const [file, setFile] = useState<File | null>(null);
   const [caption, setCaption] = useState("");
   const [body, setBody] = useState("");
@@ -33,23 +24,14 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
   const cancelRecording = useRef(false);
   const [recorded, setRecorded] = useState<File | null>(null);
   const [emojiOpen, setEmojiOpen] = useState(false);
-  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const messagesScrollRef = useRef<HTMLDivElement | null>(null);
+  const hasInitialScroll = useRef(false);
+  const wasAtBottom = useRef(true);
   const emojis = ["😀", "😂", "🥹", "😍", "😘", "😊", "😉", "😭", "🥰", "😎", "🤔", "🙏", "❤️", "💕", "🔥", "👍", "👏", "🎉", "💯", "🙌", "😅", "😢", "🤣", "🤗"];
   const [presence, setPresence] = useState<Presence>({ typing: false, recording: false });
   const recorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
   const stream = useRef<MediaStream | null>(null);
-  const activeTheme = themes.find(item => item.id === theme) ?? themes[0];
-
-  useEffect(() => {
-    try { setTheme(localStorage.getItem("must-chat-theme-" + conversationId) || "instagram"); } catch {}
-  }, [conversationId]);
-
-  function changeTheme(value: string) {
-    setTheme(value);
-    try { localStorage.setItem("must-chat-theme-" + conversationId, value); } catch {}
-  }
-
   useEffect(() => {
     if (!recorded) { setPreviewUrl(""); return; }
     const url = URL.createObjectURL(recorded);
@@ -75,9 +57,23 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
     } catch {}
   }, [conversationId]);
 
+  // Start at the newest message once. During refreshes, preserve the reader's
+  // position unless they were already at the bottom of the conversation.
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "auto", block: "end" });
+    const pane = messagesScrollRef.current;
+    if (!pane) return;
+    if (!hasInitialScroll.current || wasAtBottom.current) {
+      pane.scrollTop = pane.scrollHeight;
+      wasAtBottom.current = true;
+    }
+    hasInitialScroll.current = true;
   }, [conversationId, children]);
+
+  function handleMessagesScroll() {
+    const pane = messagesScrollRef.current;
+    if (!pane) return;
+    wasAtBottom.current = pane.scrollHeight - pane.scrollTop - pane.clientHeight < 96;
+  }
 
   useEffect(() => {
     const onReply = (event: Event) => setReplyTarget((event as CustomEvent<ReplyTarget>).detail);
@@ -247,20 +243,20 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
     }
   }
 
-  return <div className="flex h-[78dvh] min-h-[420px] max-h-[900px] flex-col overflow-hidden rounded-2xl border border-fuchsia-100 bg-white shadow-sm">
-    <div className="flex items-center justify-between gap-3 border-b border-fuchsia-100 bg-gradient-to-r from-fuchsia-50 via-rose-50 to-amber-50 px-4 py-2.5">
-      <span className="bg-gradient-to-r from-fuchsia-600 via-rose-500 to-amber-500 bg-clip-text text-xs font-bold text-transparent"><i className="fa-solid fa-palette mr-2" aria-hidden="true"/>Instagram-style chat</span>
-      <select aria-label="Chat appearance" value={theme} onChange={event => changeTheme(event.target.value)} className="rounded-full border border-fuchsia-200 bg-white px-3 py-1.5 text-xs font-semibold text-fuchsia-700 outline-none focus:ring-2 focus:ring-fuchsia-100">{themes.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select>
-    </div>
-    <div style={{ backgroundColor: activeTheme.background, ["--chat-outgoing"]: activeTheme.mine } as CSSProperties} className="min-h-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto overscroll-contain px-3 py-5 sm:px-6">
+  return <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-white">
+    <div
+      ref={messagesScrollRef}
+      onScroll={handleMessagesScroll}
+      className="min-h-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto overscroll-y-contain bg-white px-3 py-4 sm:px-6"
+      style={{ ["--chat-outgoing" as string]: "linear-gradient(135deg,#f9a8d4 0%,#c084fc 55%,#818cf8 100%)" } as CSSProperties}
+    >
       {children}
-      <div ref={bottomRef} aria-hidden="true" />
     </div>
     {(presence.typing || presence.recording) && <div className="border-t border-fuchsia-100 bg-white px-4 py-2 text-xs font-semibold text-fuchsia-600" aria-live="polite">
       <i className={"fa-solid " + (presence.recording ? "fa-microphone" : "fa-ellipsis") + " mr-2"} aria-hidden="true"/>
       {presence.recording ? "Recording audio…" : "Typing…"}
     </div>}
-    <div className="relative z-10 shrink-0 border-t border-fuchsia-100 bg-white p-3 shadow-[0_-4px_14px_rgba(217,70,239,.06)] sm:p-4">
+    <div className="relative z-10 shrink-0 border-t border-fuchsia-100 bg-white px-2 pb-[max(.65rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-4px_14px_rgba(217,70,239,.06)] sm:px-4 sm:py-3">
       {replyTarget && <ReplyPreview body={replyTarget.body} senderName={replyTarget.senderName} onCancel={() => setReplyTarget(null)}/> }
       <form onSubmit={sendText} className="flex items-end gap-1.5 sm:gap-2">
         <input type="hidden" name="conversationId" value={conversationId}/>
