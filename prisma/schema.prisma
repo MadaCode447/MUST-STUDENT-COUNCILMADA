@@ -1266,3 +1266,17 @@ model SavedStudent {
   @@index([ownerId, createdAt])
   @@index([studentId])
 }
+
+
+/// Per-user message hiding. Deleting for me never removes the other participant's copy.
+model MessageDeletion {
+  id        String        @id @default(cuid())
+  messageId String
+  message   DirectMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime      @default(now())
+
+  @@unique([messageId, userId])
+  @@index([userId, createdAt])
+}
