@@ -50,6 +50,10 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
   }, [conversationId]);
 
   useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "auto", block: "end" });
+  }, [children]);
+
+  useEffect(() => {
     const onReply = (event: Event) => setReplyTarget((event as CustomEvent<ReplyTarget>).detail);
     window.addEventListener("must:reply-to-message", onReply);
     try { setTheme(localStorage.getItem("must-chat-theme-" + conversationId) || "classic"); } catch {}
@@ -182,6 +186,7 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
     </div>
     <div style={{ backgroundColor: activeTheme.background, ["--chat-outgoing"]: activeTheme.mine } as CSSProperties} className="min-h-[48vh] space-y-3 px-3 py-5 sm:min-h-[58vh] sm:px-6">
       {children}
+      <div ref={bottomRef} aria-hidden="true" />
     </div>
     {(presence.typing || presence.recording) && <div className="border-t border-rose-100 bg-white px-4 py-2 text-xs font-semibold text-rose-500" aria-live="polite">
       <i className={"fa-solid " + (presence.recording ? "fa-microphone" : "fa-ellipsis") + " mr-2"} aria-hidden="true"/>
