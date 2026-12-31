@@ -243,14 +243,7 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
     }
   }
 
-  return <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2.5 sm:px-4">
-      <span className="bg-gradient-to-r from-fuchsia-600 via-rose-500 to-amber-500 bg-clip-text text-xs font-bold text-transparent"><i className="fa-solid fa-palette mr-2 text-rose-500" aria-hidden="true"/>Chat appearance</span>
-      <select aria-label="Chat theme" value={theme} onChange={e => changeTheme(e.target.value)} className="rounded-full border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-fuchsia-400 focus:outline-none">
-        {themes.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-      </select>
-    </div>
-    <div style={{ backgroundColor: activeTheme.background, ["--chat-outgoing"]: activeTheme.mine } as CSSProperties} className="min-h-[48vh] space-y-3 px-3 py-5 sm:min-h-[58vh] sm:px-6">
+  return <div className="overflow-hidden bg-white">\n    <div style={{ backgroundColor: "#f0f2f5", ["--chat-outgoing"]: "#dbeafe" } as CSSProperties} className="min-h-[55vh] space-y-3 px-3 py-5 sm:min-h-[62vh] sm:px-6">
       {children}
       <div ref={bottomRef} aria-hidden="true" />
     </div>
