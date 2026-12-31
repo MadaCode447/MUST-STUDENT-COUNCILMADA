@@ -254,3 +254,64 @@ export async function removeSavedStudentNicknameAction(fd: FormData) {
   revalidatePath("/students"); revalidatePath("/students/saved"); revalidatePath("/messages"); revalidatePath("/messages/" + String(fd.get("conversationId") ?? ""));
   back("/students/saved", "ok", "Student removed from your saved list.");
 }
+
+/** Delete a message from this user's view, or permanently for everyone if they sent it. */
+export async function deleteDirectMessageAction(fd: FormData) {
+  const user = await requireUser();
+  const parsed = z.object({
+    messageId: z.string().min(1).max(100),
+    mode: z.enum(["me", "everyone"]),
+  }).safeParse(Object.fromEntries(fd));
+  if (!parsed.success) return { error: "Invalid delete request." };
+  const message = await db.directMessage.findUnique({
+    where: { id: parsed.data.messageId },
+    select: { id: true, senderId: true, conversationId: true },
+  });
+  if (!message) return { error: "Message not found." };
+  const member = await db.conversationMember.findFirst({
+    where: { conversationId: message.conversationId, userId: user.id },
+    select: { id: true },
+  });
+  if (!member) return { error: "Conversation not found." };
+
+  if (parsed.data.mode === "everyone") {
+    if (message.senderId !== user.id) return { error: "You can only delete your own messages for everyone." };
+    await db.directMessage.deleteMany({
+      where: { id: message.id, conversationId: message.conversationId, senderId: user.id },
+    });
+  } else {
+    await db.messageDeletion.upsert({
+      where: { messageId_userId: { messageId: message.id, userId: user.id } },
+      create: { messageId: message.id, userId: user.id },
+      update: {},
+    });
+  }
+  revalidatePath("/messages");
+  revalidatePath("/messages/" + message.conversationId);
+  return { success: true };
+}
+
+/** Clear only this member's view. The other participant's history is preserved. */
+export async function clearConversationForMeAction(fd: FormData) {
+  const user = await requireUser();
+  const conversationId = String(fd.get("conversationId") ?? "");
+  if (!conversationId || conversationId.length > 100) return { error: "Invalid conversation." };
+  const member = await db.conversationMember.findFirst({
+    where: { conversationId, userId: user.id },
+    select: { id: true },
+  });
+  if (!member) return { error: "Conversation not found." };
+  const messages = await db.directMessage.findMany({
+    where: { conversationId, deletions: { none: { userId: user.id } } },
+    select: { id: true },
+  });
+  if (messages.length) {
+    await db.messageDeletion.createMany({
+      data: messages.map(message => ({ messageId: message.id, userId: user.id })),
+      skipDuplicates: true,
+    });
+  }
+  revalidatePath("/messages");
+  revalidatePath("/messages/" + conversationId);
+  return { success: true };
+}
