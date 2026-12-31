@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition, type ReactNode } from "react";
-import { toggleMessageReactionAction } from "@/actions/messaging";
+import { clearConversationForMeAction, deleteDirectMessageAction, toggleMessageReactionAction } from "@/actions/messaging";
 
 type Reaction = { emoji: string; userId: string };
 const quickReactions = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
@@ -43,6 +43,15 @@ export function MessageControls({ messageId, body, senderName, reactions, curren
       detail: { id: messageId, body: body || "Attachment", senderName },
     }));
     setPickerOpen(false);
+  }
+  function remove(mode: "me" | "everyone") {
+    const label = mode === "everyone" ? "Delete this message for everyone?" : "Delete this message from your chat?";
+    if (!window.confirm(label)) return;
+    const fd = new FormData();
+    fd.set("messageId", messageId);
+    fd.set("mode", mode);
+    setPickerOpen(false);
+    startTransition(async () => { await deleteDirectMessageAction(fd); });
   }
   function react(emoji: string) {
     const fd = new FormData();
@@ -86,4 +95,20 @@ export function ReplyPreview({ body, senderName, onCancel }: { body: string; sen
     </div>
     {onCancel && <button type="button" onClick={onCancel} aria-label="Cancel reply" className="grid h-7 w-7 place-items-center rounded-full text-slate-500 hover:bg-white"><i className="fa-solid fa-xmark" aria-hidden="true"/></button>}
   </div>;
+}
+
+
+export function ClearConversationButton({ conversationId }: { conversationId: string }) {
+  const [pending, startTransition] = useTransition();
+  function clear() {
+    if (!window.confirm("Clear this chat from your account? The other person will keep their messages.")) return;
+    const fd = new FormData();
+    fd.set("conversationId", conversationId);
+    startTransition(async () => { await clearConversationForMeAction(fd); });
+  }
+  return <button type="button" onClick={clear} disabled={pending}
+    className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+    aria-label="Clear chat" title="Clear chat">
+    <i className="fa-solid fa-broom" aria-hidden="true" />
+  </button>;
 }
