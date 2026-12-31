@@ -18,7 +18,7 @@ const themes = [
 type Presence = { typing: boolean; recording: boolean };
 
 export function ChatExperience({ conversationId, children, mentionableUsers = [] }: Props) {
-  const [theme, setTheme] = useState("classic");
+  const theme = "classic";
   const [file, setFile] = useState<File | null>(null);
   const [caption, setCaption] = useState("");
   const [body, setBody] = useState("");
@@ -39,7 +39,7 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
   const recorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
   const stream = useRef<MediaStream | null>(null);
-  const activeTheme = themes.find(t => t.id === theme) ?? themes[0];
+  const activeTheme = themes[0];
 
   useEffect(() => {
     if (!recorded) { setPreviewUrl(""); return; }
@@ -73,7 +73,7 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
   useEffect(() => {
     const onReply = (event: Event) => setReplyTarget((event as CustomEvent<ReplyTarget>).detail);
     window.addEventListener("must:reply-to-message", onReply);
-    try { setTheme(localStorage.getItem("must-chat-theme-" + conversationId) || "classic"); } catch {}
+
     let active = true;
     const poll = async () => {
       try {
@@ -254,15 +254,15 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
       {children}
       <div ref={bottomRef} aria-hidden="true" />
     </div>
-    {(presence.typing || presence.recording) && <div className="border-t border-rose-100 bg-white px-4 py-2 text-xs font-semibold text-rose-500" aria-live="polite">
+    {(presence.typing || presence.recording) && <div className="border-t border-[#e4e6eb] bg-white px-4 py-2 text-xs font-semibold text-rose-500" aria-live="polite">
       <i className={"fa-solid " + (presence.recording ? "fa-microphone" : "fa-ellipsis") + " mr-2"} aria-hidden="true"/>
       {presence.recording ? "Recording audio…" : "Typing…"}
     </div>}
-    <div className="border-t border-slate-200 bg-white p-3 sm:p-4">
+    <div className="border-t border-[#e4e6eb] bg-white p-3 sm:p-4">
       {replyTarget && <ReplyPreview body={replyTarget.body} senderName={replyTarget.senderName} onCancel={() => setReplyTarget(null)}/> }
       <form onSubmit={sendText} className="flex items-end gap-1.5 sm:gap-2">
         <input type="hidden" name="conversationId" value={conversationId}/>
-        <label className="grid h-11 w-9 shrink-0 cursor-pointer place-items-center rounded-full text-slate-500 transition hover:bg-rose-50 hover:text-rose-600" title="Attach a file">
+        <label className="grid h-11 w-9 shrink-0 cursor-pointer place-items-center rounded-full text-slate-500 transition hover:bg-[#e7f3ff] hover:text-[#0866ff]" title="Attach a file">
           <i className="fa-solid fa-paperclip text-lg" aria-hidden="true"/>
           <input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,application/pdf,text/plain,text/csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx" disabled={busy} onChange={e => { const chosen = e.target.files?.[0]; if (chosen) { setFile(chosen); setRecorded(null); } e.currentTarget.value = ""; }}/>
         </label>
@@ -270,7 +270,7 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
           <button type="button" onClick={() => setEmojiOpen(open => !open)} aria-label="Choose an emoji" aria-expanded={emojiOpen} className="grid h-11 w-9 place-items-center rounded-full text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"><i className="fa-regular fa-face-smile text-xl" aria-hidden="true"/></button>
           {emojiOpen && <div className="absolute bottom-12 left-0 z-20 grid w-60 grid-cols-6 gap-1 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl sm:w-64">{emojis.map(emoji => <button key={emoji} type="button" onClick={() => { setBody(current => current + emoji); setEmojiOpen(false); void updatePresence("typing"); }} className="grid h-9 w-9 place-items-center rounded-lg text-xl hover:bg-rose-50" aria-label={"Insert " + emoji}>{emoji}</button>)}</div>}
         </div>
-        <textarea name="body" value={body} onChange={e => { const next = e.target.value; setBody(next); const match = next.match(/(?:^|\s)@([^\s@]*)$/); setMentionSearch(match ? match[1] : null); void updatePresence(next.trim() ? "typing" : "idle"); }} onBlur={() => { if (!recording) void updatePresence("idle"); }} maxLength={4000} rows={1} disabled={busy} className="max-h-32 min-h-11 min-w-0 flex-1 resize-y rounded-[22px] border border-[#e5e7eb] bg-[#f0f2f5] px-4 py-3 text-sm text-[#1c1e21] outline-none placeholder:text-[#65676b] focus:border-[#1877f2] focus:bg-white focus:ring-2 focus:ring-blue-100" placeholder="Write a message..."/>
+        <textarea name="body" value={body} onChange={e => { const next = e.target.value; setBody(next); const match = next.match(/(?:^|\s)@([^\s@]*)$/); setMentionSearch(match ? match[1] : null); void updatePresence(next.trim() ? "typing" : "idle"); }} onBlur={() => { if (!recording) void updatePresence("idle"); }} maxLength={4000} rows={1} disabled={busy} className="max-h-32 min-h-11 min-w-0 flex-1 resize-y rounded-[22px] border border-transparent bg-[#f0f2f5] px-4 py-3 text-sm text-[#1c1e21] outline-none placeholder:text-[#65676b] focus:border-[#1877f2] focus:bg-white focus:ring-2 focus:ring-blue-100" placeholder="Write a message..."/>
         {!body.trim() && !recording
           ? <button type="button" disabled={busy} onClick={startRecording} className="grid h-11 w-10 shrink-0 place-items-center rounded-full text-slate-600 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50" aria-label="Record voice note" title="Record voice note"><i className="fa-solid fa-microphone text-lg" aria-hidden="true"/></button>
           : recording
