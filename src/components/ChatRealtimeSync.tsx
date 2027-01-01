@@ -22,6 +22,7 @@ type Props = {
 };
 
 type LiveClient = ReturnType<typeof createRealtimeClient>;
+let browserClient: LiveClient | null = null;
 
 function LiveQueryWatcher({ conversationId, onPresenceChange }: Props) {
   const router = useRouter();
@@ -46,6 +47,7 @@ function LiveQueryWatcher({ conversationId, onPresenceChange }: Props) {
   }, [fetchSealedQuery, onPresenceChange]);
 
   const refreshQuery = useCallback(() => fetchSealedQuery(), [fetchSealedQuery]);
+  const refreshContent = useCallback(() => router.refresh(), [router]);
 
   if (!sealedQuery) return null;
   return (
@@ -53,7 +55,7 @@ function LiveQueryWatcher({ conversationId, onPresenceChange }: Props) {
       sealedQuery={sealedQuery}
       refreshQuery={refreshQuery}
       onPresenceChange={onPresenceChange}
-      onContentChange={() => router.refresh()}
+      onContentChange={refreshContent}
     />
   );
 }
@@ -111,7 +113,8 @@ export function ChatRealtimeSync({ conversationId, onPresenceChange }: Props) {
   useEffect(() => {
     const url = process.env.NEXT_PUBLIC_NEON_REALTIME_URL;
     if (!url) return;
-    setClient(createRealtimeClient({ url }));
+    if (!browserClient) browserClient = createRealtimeClient({ url });
+    setClient(browserClient);
   }, []);
 
   if (!client) return null;
