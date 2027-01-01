@@ -9,6 +9,7 @@ type MentionableUser = { id: string; name: string };
 type ReplyTarget = { id: string; body: string; senderName: string };
 type Props = { conversationId: string; children: ReactNode; mentionableUsers?: MentionableUser[] };
 type Presence = { typing: boolean; recording: boolean };
+type PendingMessage = { id: string; body: string; createdAt: number; status: "sending" | "sent" | "failed" };
 export function ChatExperience({ conversationId, children, mentionableUsers = [] }: Props) {
   const [file, setFile] = useState<File | null>(null);
   const [caption, setCaption] = useState("");
@@ -29,6 +30,7 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
   const wasAtBottom = useRef(true);
   const emojis = ["😀", "😂", "🥹", "😍", "😘", "😊", "😉", "😭", "🥰", "😎", "🤔", "🙏", "❤️", "💕", "🔥", "👍", "👏", "🎉", "💯", "🙌", "😅", "😢", "🤣", "🤗"];
   const [presence, setPresence] = useState<Presence>({ typing: false, recording: false });
+  const [pendingMessages, setPendingMessages] = useState<PendingMessage[]>([]);
   const recorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
   const stream = useRef<MediaStream | null>(null);
@@ -223,21 +225,33 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
 
   async function sendText(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!body.trim() || busy) return;
-    setBusy(true); setError(""); void updatePresence("idle");
+    const messageText = body.trim();
+    if (!messageText || busy) return;
+    const localId = "local-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+    const reply = replyTarget;
+    setPendingMessages(current => [...current, { id: localId, body: messageText, createdAt: Date.now(), status: "sending" }]);
+    setBody("");
+    setReplyTarget(null);
+    setMentionSearch(null);
+    setBusy(true);
+    setError("");
+    void updatePresence("idle");
     const form = new FormData();
     form.set("conversationId", conversationId);
-    form.set("body", body);
-    if (replyTarget) form.set("replyToId", replyTarget.id);
+    form.set("body", messageText);
+    if (reply) form.set("replyToId", reply.id);
     try {
       const result = await sendDirectMessageAction(form);
       if (result?.error) throw new Error(result.error);
-      setBody("");
-      setReplyTarget(null);
-      setMentionSearch(null);
+      setPendingMessages(current => current.map(message => message.id === localId ? { ...message, status: "sent" } : message));
       router.refresh();
+      window.setTimeout(() => {
+        setPendingMessages(current => current.filter(message => message.id !== localId));
+      }, 1800);
     } catch (e) {
+      setPendingMessages(current => current.map(message => message.id === localId ? { ...message, status: "failed" } : message));
       setError(e instanceof Error ? e.message : "Could not send the message.");
+      setBody(current => current || messageText);
     } finally {
       setBusy(false);
     }
@@ -251,6 +265,15 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
       style={{ ["--chat-outgoing" as string]: "linear-gradient(135deg,#f9a8d4 0%,#c084fc 55%,#818cf8 100%)" } as CSSProperties}
     >
       {children}
+      {pendingMessages.map(message => <div key={message.id} className="flex items-end justify-end gap-2" aria-live="polite">
+        <div className="w-fit max-w-[82%] rounded-2xl rounded-br-md bg-[var(--chat-outgoing)] px-3 py-2 shadow-sm sm:max-w-[72%]">
+          <p className="whitespace-pre-wrap break-words text-[15px] leading-[1.35] text-slate-900">{message.body}</p>
+          <span className="ml-2 inline-flex items-center gap-1 whitespace-nowrap align-baseline text-[10px] leading-none text-slate-600">
+            {new Date(message.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+            {message.status === "sending" ? <><i className="fa-solid fa-clock" aria-hidden="true"/>Sending</> : message.status === "sent" ? <><i className="fa-solid fa-check" aria-hidden="true"/>Sent</> : <><i className="fa-solid fa-circle-exclamation text-red-600" aria-hidden="true"/>Not sent</>}
+          </span>
+        </div>
+      </div>)}
     </div>
     {(presence.typing || presence.recording) && <div className="border-t border-fuchsia-100 bg-white px-4 py-2 text-xs font-semibold text-fuchsia-600" aria-live="polite">
       <i className={"fa-solid " + (presence.recording ? "fa-microphone" : "fa-ellipsis") + " mr-2"} aria-hidden="true"/>
