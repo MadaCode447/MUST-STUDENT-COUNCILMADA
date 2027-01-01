@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { sendDirectMediaMessageAction, sendDirectMessageAction } from "@/actions/messaging";
 import { ReplyPreview } from "@/components/MessageInteractions";
@@ -25,11 +25,10 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
   const [previewUrl, setPreviewUrl] = useState("");
   const cancelRecording = useRef(false);
   const [recorded, setRecorded] = useState<File | null>(null);
-  const [emojiOpen, setEmojiOpen] = useState(false);
+  const composerInputRef = useRef<HTMLTextAreaElement | null>(null);
   const messagesScrollRef = useRef<HTMLDivElement | null>(null);
   const hasInitialScroll = useRef(false);
   const wasAtBottom = useRef(true);
-  const emojis = ["😀", "😂", "🥹", "😍", "😘", "😊", "😉", "😭", "🥰", "😎", "🤔", "🙏", "❤️", "💕", "🔥", "👍", "👏", "🎉", "💯", "🙌", "😅", "😢", "🤣", "🤗"];
   const [presence, setPresence] = useState<Presence>({ typing: false, recording: false });
   const handleLivePresence = useCallback((next: Presence) => setPresence(next), []);
   const [pendingMessages, setPendingMessages] = useState<PendingMessage[]>([]);
@@ -250,13 +249,12 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
       ref={messagesScrollRef}
       onScroll={handleMessagesScroll}
       className="min-h-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto overscroll-y-contain bg-white px-3 py-4 sm:px-6"
-      style={{ ["--chat-outgoing" as string]: "linear-gradient(135deg,#f9a8d4 0%,#c084fc 55%,#818cf8 100%)" } as CSSProperties}
     >
       {children}
       {pendingMessages.map(message => <div key={message.id} className="flex items-end justify-end gap-2" aria-live="polite">
-        <div className="w-fit max-w-[82%] rounded-2xl rounded-br-md bg-[var(--chat-outgoing)] px-3 py-2 shadow-sm sm:max-w-[72%]">
+        <div className="w-fit max-w-[82%] rounded-2xl rounded-br-md border border-blue-500/20 bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-600 px-3 py-2 text-white shadow-md sm:max-w-[72%]">
           <p className="whitespace-pre-wrap break-words text-[15px] leading-[1.35] text-slate-900">{message.body}</p>
-          <span className="ml-2 inline-flex items-center gap-1 whitespace-nowrap align-baseline text-[10px] leading-none text-slate-600">
+          <span className="ml-2 inline-flex items-center gap-1 whitespace-nowrap align-baseline text-[10px] leading-none text-white/85">
             {new Date(message.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
             {message.status === "sending" ? <><i className="fa-solid fa-clock" aria-hidden="true"/>Sending</> : message.status === "sent" ? <><i className="fa-solid fa-check" aria-hidden="true"/>Sent</> : <><i className="fa-solid fa-circle-exclamation text-red-600" aria-hidden="true"/>Not sent</>}
           </span>
@@ -267,7 +265,7 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
       <i className={"fa-solid " + (presence.recording ? "fa-microphone" : "fa-ellipsis") + " mr-2"} aria-hidden="true"/>
       {presence.recording ? "Recording audio…" : "Typing…"}
     </div>}
-    <div className="relative z-10 shrink-0 border-t border-fuchsia-100 bg-white px-2 pb-[max(.65rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-4px_14px_rgba(217,70,239,.06)] sm:px-4 sm:py-3">
+    <div className="sticky bottom-0 z-30 mt-auto w-full shrink-0 border-t border-slate-200 bg-white px-2 pb-[max(.85rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-6px_22px_rgba(15,23,42,.12)] sm:px-4 sm:py-3">
       {replyTarget && <ReplyPreview body={replyTarget.body} senderName={replyTarget.senderName} onCancel={() => setReplyTarget(null)}/> }
       <form onSubmit={sendText} className="flex items-end gap-1.5 sm:gap-2">
         <input type="hidden" name="conversationId" value={conversationId}/>
@@ -275,11 +273,8 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
           <i className="fa-solid fa-paperclip text-lg" aria-hidden="true"/>
           <input type="file" aria-label="Choose an attachment" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,application/pdf,text/plain,text/csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx" disabled={busy} onChange={e => { const chosen = e.target.files?.[0]; if (chosen) { setFile(chosen); setRecorded(null); setError(""); } e.currentTarget.value = ""; }}/>
         </label>
-        <div className="relative shrink-0">
-          <button type="button" onClick={() => setEmojiOpen(open => !open)} aria-label="Choose an emoji" aria-expanded={emojiOpen} className="grid h-11 w-9 place-items-center rounded-full text-fuchsia-500 transition hover:bg-fuchsia-50 hover:text-fuchsia-700"><i className="fa-regular fa-face-smile text-xl" aria-hidden="true"/></button>
-          {emojiOpen && <div className="absolute bottom-12 left-0 z-20 grid w-60 grid-cols-6 gap-1 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl sm:w-64">{emojis.map(emoji => <button key={emoji} type="button" onClick={() => { setBody(current => current + emoji); setEmojiOpen(false); void updatePresence("typing"); }} className="grid h-9 w-9 place-items-center rounded-lg text-xl hover:bg-rose-50" aria-label={"Insert " + emoji}>{emoji}</button>)}</div>}
-        </div>
-        <textarea name="body" value={body} onChange={e => { const next = e.target.value; setBody(next); const match = next.match(/(?:^|\s)@([^\s@]*)$/); setMentionSearch(match ? match[1] : null); void updatePresence(next.trim() ? "typing" : "idle"); }} onBlur={() => { if (!recording) void updatePresence("idle"); }} maxLength={4000} rows={1} disabled={busy} className="max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-[22px] border border-transparent bg-[#fff7fb] px-4 py-3 text-sm text-[#292235] outline-none placeholder:text-[#8b8494] focus:border-fuchsia-400 focus:bg-white focus:ring-2 focus:ring-fuchsia-100" placeholder="Write a message..."/>
+        <button type="button" onClick={() => composerInputRef.current?.focus()} aria-label="Open your phone keyboard for emojis" title="Use your phone keyboard emojis" className="grid h-11 w-9 shrink-0 place-items-center rounded-full text-slate-600 transition hover:bg-sky-50 hover:text-blue-600"><i className="fa-regular fa-face-smile text-xl" aria-hidden="true"/></button>
+        <textarea ref={composerInputRef} name="body" value={body} onChange={e => { const next = e.target.value; setBody(next); const match = next.match(/(?:^|\s)@([^\s@]*)$/); setMentionSearch(match ? match[1] : null); void updatePresence(next.trim() ? "typing" : "idle"); }} onBlur={() => { if (!recording) void updatePresence("idle"); }} maxLength={4000} rows={1} disabled={busy} className="max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-[22px] border border-transparent bg-[#fff7fb] px-4 py-3 text-sm text-[#292235] outline-none placeholder:text-[#8b8494] focus:border-fuchsia-400 focus:bg-white focus:ring-2 focus:ring-fuchsia-100" placeholder="Write a message..."/>
         {!body.trim() && !recording
           ? <button type="button" disabled={busy} onClick={startRecording} className="grid h-11 w-10 shrink-0 place-items-center rounded-full text-slate-600 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50" aria-label="Record voice note" title="Record voice note"><i className="fa-solid fa-microphone text-lg" aria-hidden="true"/></button>
           : recording
