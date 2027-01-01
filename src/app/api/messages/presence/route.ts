@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 
 export const runtime = "nodejs";
-const MAX_PRESENCE_MS = 6500;
+const MAX_PRESENCE_MS = 12000;
 
 async function conversationAccess(conversationId: string, userId: string) {
   const membership = await db.conversationMember.findFirst({
