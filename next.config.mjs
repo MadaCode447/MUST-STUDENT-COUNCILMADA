@@ -6,6 +6,14 @@ const storageConnectSource = (() => {
     return "";
   }
 })();
+const realtimeConnectSources = (() => {
+  try {
+    const origin = new URL(process.env.NEXT_PUBLIC_NEON_REALTIME_URL || "").origin;
+    return origin + " " + origin.replace(/^https:/, "wss:").replace(/^http:/, "ws:");
+  } catch {
+    return "";
+  }
+})();
 
 const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
@@ -17,7 +25,7 @@ const securityHeaders = [
     key: "Content-Security-Policy",
     // Tighten img-src to your storage/CDN host once known.
     value:
-      "default-src 'self'; connect-src 'self'" + (storageConnectSource ? " " + storageConnectSource : "") + "; img-src 'self' data: https: ; media-src 'self' https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'" +
+      "default-src 'self'; connect-src 'self'" + (storageConnectSource ? " " + storageConnectSource : "") + (realtimeConnectSources ? " " + realtimeConnectSources : "") + "; img-src 'self' data: https: ; media-src 'self' https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'" +
       (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "") +
       "; frame-ancestors 'none'; form-action 'self'; base-uri 'self'",
   },
