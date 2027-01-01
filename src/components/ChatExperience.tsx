@@ -271,7 +271,7 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
     }
   }
 
-  return <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-white">
+  return <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden bg-white">
     <ChatRealtimeSync conversationId={conversationId} onPresenceChange={handleLivePresence} />
     <div
       ref={messagesScrollRef}
@@ -293,7 +293,7 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
       <i className={"fa-solid " + (presence.recording ? "fa-microphone" : "fa-ellipsis") + " mr-2"} aria-hidden="true"/>
       {presence.recording ? "Recording audio…" : "Typing…"}
     </div>}
-    <div className="sticky bottom-0 z-30 mt-auto w-full shrink-0 border-t border-slate-200 bg-white px-2 pb-[max(.85rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-6px_22px_rgba(15,23,42,.12)] sm:px-4 sm:py-3">
+    <div className="relative z-30 w-full shrink-0 border-t border-slate-200 bg-white px-2 pb-[max(.85rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-6px_22px_rgba(15,23,42,.12)] sm:px-4 sm:py-3">
       {replyTarget && <ReplyPreview body={replyTarget.body} senderName={replyTarget.senderName} onCancel={() => setReplyTarget(null)}/> }
       <form onSubmit={sendText} className="flex items-end gap-1.5 sm:gap-2">
         <input type="hidden" name="conversationId" value={conversationId}/>
