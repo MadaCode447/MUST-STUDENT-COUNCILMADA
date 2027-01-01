@@ -253,7 +253,7 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
       {children}
       {pendingMessages.map(message => <div key={message.id} className="flex items-end justify-end gap-2" aria-live="polite">
         <div className="w-fit max-w-[82%] rounded-2xl rounded-br-md border border-blue-500/20 bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-600 px-3 py-2 text-white shadow-md sm:max-w-[72%]">
-          <p className="whitespace-pre-wrap break-words text-[15px] leading-[1.35] text-slate-900">{message.body}</p>
+          <p className="whitespace-pre-wrap break-words text-[15px] leading-[1.35] text-white">{message.body}</p>
           <span className="ml-2 inline-flex items-center gap-1 whitespace-nowrap align-baseline text-[10px] leading-none text-white/85">
             {new Date(message.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
             {message.status === "sending" ? <><i className="fa-solid fa-clock" aria-hidden="true"/>Sending</> : message.status === "sent" ? <><i className="fa-solid fa-check" aria-hidden="true"/>Sent</> : <><i className="fa-solid fa-circle-exclamation text-red-600" aria-hidden="true"/>Not sent</>}
