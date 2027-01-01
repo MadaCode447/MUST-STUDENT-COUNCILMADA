@@ -9,7 +9,9 @@ const storageConnectSource = (() => {
 const realtimeConnectSources = (() => {
   try {
     const origin = new URL(process.env.NEXT_PUBLIC_NEON_REALTIME_URL || "").origin;
-    return origin + " " + origin.replace(/^https:/, "wss:").replace(/^http:/, "ws:");
+    const webOrigin = origin.replace(/^wss:/, "https:").replace(/^ws:/, "http:");
+    const socketOrigin = origin.replace(/^https:/, "wss:").replace(/^http:/, "ws:");
+    return webOrigin + " " + socketOrigin;
   } catch {
     return "";
   }
