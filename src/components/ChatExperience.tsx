@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Form
 import { useRouter } from "next/navigation";
 import { sendDirectMediaMessageAction, sendDirectMessageAction } from "@/actions/messaging";
 import { ReplyPreview } from "@/components/MessageInteractions";
+import { ChatRealtimeSync } from "@/components/ChatRealtimeSync";
 
 type MentionableUser = { id: string; name: string };
 type ReplyTarget = { id: string; body: string; senderName: string };
@@ -30,6 +31,7 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
   const wasAtBottom = useRef(true);
   const emojis = ["😀", "😂", "🥹", "😍", "😘", "😊", "😉", "😭", "🥰", "😎", "🤔", "🙏", "❤️", "💕", "🔥", "👍", "👏", "🎉", "💯", "🙌", "😅", "😢", "🤣", "🤗"];
   const [presence, setPresence] = useState<Presence>({ typing: false, recording: false });
+  const handleLivePresence = useCallback((next: Presence) => setPresence(next), []);
   const [pendingMessages, setPendingMessages] = useState<PendingMessage[]>([]);
   const recorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
@@ -81,31 +83,16 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
     const onReply = (event: Event) => setReplyTarget((event as CustomEvent<ReplyTarget>).detail);
     window.addEventListener("must:reply-to-message", onReply);
 
-    let active = true;
-    const poll = async () => {
-      try {
-        const response = await fetch("/api/messages/presence?conversationId=" + encodeURIComponent(conversationId), { cache: "no-store" });
-        if (!response.ok) return;
-        const data = await response.json();
-        if (active) setPresence({ typing: !!data.typing, recording: !!data.recording });
-      } catch {}
-    };
-    void poll();
-    const pollId = window.setInterval(poll, 2200);
-    const refreshId = window.setInterval(() => router.refresh(), 5000);
     const recordingHeartbeatId = window.setInterval(() => {
       if (recorder.current?.state === "recording") void updatePresence("recording");
-    }, 3000);
+    }, 5000);
     return () => {
       window.removeEventListener("must:reply-to-message", onReply);
       window.clearInterval(recordingHeartbeatId);
-      active = false;
-      window.clearInterval(pollId);
-      window.clearInterval(refreshId);
       void updatePresence("idle");
       stream.current?.getTracks().forEach(track => track.stop());
     };
-  }, [conversationId, router, updatePresence]);
+  }, [conversationId, updatePresence]);
 
   async function startRecording() {
     setError("");
@@ -258,6 +245,7 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
   }
 
   return <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-white">
+    <ChatRealtimeSync conversationId={conversationId} onPresenceChange={handleLivePresence} />
     <div
       ref={messagesScrollRef}
       onScroll={handleMessagesScroll}
