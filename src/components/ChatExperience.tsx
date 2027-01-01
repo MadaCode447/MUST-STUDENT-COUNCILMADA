@@ -49,6 +49,34 @@ export function ChatExperience({ conversationId, children, mentionableUsers = []
     return () => window.clearInterval(timer);
   }, [recording]);
 
+  // Keep the chat panel inside the actually visible screen area when the
+  // Android/iOS virtual keyboard opens. Some mobile browsers overlay the
+  // keyboard without resizing fixed 100dvh elements, hiding the composer.
+  useEffect(() => {
+    const panel = composerInputRef.current?.closest<HTMLElement>("[data-chat-viewport]");
+    const viewport = window.visualViewport;
+    if (!panel || !viewport) return;
+
+    const syncVisibleViewport = () => {
+      panel.style.height = Math.max(0, Math.round(viewport.height)) + "px";
+      panel.style.top = Math.max(0, Math.round(viewport.offsetTop)) + "px";
+      panel.style.bottom = "auto";
+    };
+
+    syncVisibleViewport();
+    viewport.addEventListener("resize", syncVisibleViewport);
+    viewport.addEventListener("scroll", syncVisibleViewport);
+    window.addEventListener("resize", syncVisibleViewport);
+    return () => {
+      viewport.removeEventListener("resize", syncVisibleViewport);
+      viewport.removeEventListener("scroll", syncVisibleViewport);
+      window.removeEventListener("resize", syncVisibleViewport);
+      panel.style.height = "";
+      panel.style.top = "";
+      panel.style.bottom = "";
+    };
+  }, [conversationId]);
+
   const updatePresence = useCallback(async (status: "typing" | "recording" | "idle") => {
     try {
       await fetch("/api/messages/presence", {
